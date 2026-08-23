@@ -359,7 +359,7 @@ func claimBinding(ctx context.Context, store db.Storage, projectID int64) (db.Fe
 	}
 	binding, err := store.FederationBindingByProject(ctx, projectID)
 	if errors.Is(err, db.ErrNotFound) {
-		return db.FederationBinding{}, api.NewError(http.StatusNotFound, "federation_not_found", "project is not federated", "", nil)
+		return db.FederationBinding{Role: db.FederationRoleHub, Enabled: true}, nil
 	}
 	if err != nil {
 		return db.FederationBinding{}, internalAPIError(err)
@@ -733,7 +733,7 @@ func requireHubClaimBinding(ctx context.Context, store db.Storage, projectID int
 	}
 	binding, err := store.FederationBindingByProject(ctx, projectID)
 	if errors.Is(err, db.ErrNotFound) {
-		return api.NewError(http.StatusNotFound, "federation_not_found", "project is not a federation hub", "", nil)
+		return nil
 	}
 	if err != nil {
 		return internalAPIError(err)

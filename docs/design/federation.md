@@ -340,10 +340,15 @@ the same daemon.
 
 ## Leases And Write Gates
 
-Leases are hub-authoritative. A spoke forwards acquire, renew, release, and status
-requests to the hub using an enrollment token with `claim` capability. The hub
-derives `holder_instance_uid` from that enrollment token; clients provide the
-human-readable holder string.
+Leases are hub-authoritative for federated projects. A spoke forwards acquire,
+renew, release, and status requests to the hub using an enrollment token with
+`claim` capability. The hub derives `holder_instance_uid` from that enrollment
+token; clients provide the human-readable holder string.
+
+A local project with no federation binding uses the same lease routes against
+this daemon's claim store. Missing a binding is local authority, not
+`federation_not_found`. Ordinary non-federated issue mutations stay ungated;
+revision drift remains how clients notice external edits.
 
 Leases exist for agent coordination, not for general edit permission. An agent
 acquires a lease to signal "I am actively working this issue" and to get

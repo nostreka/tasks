@@ -697,11 +697,15 @@ spoke instead of retrying forever.
 
 ## Leases and write gates
 
-Leases are hub-authoritative. A spoke forwards acquire, renew, release, and
-status requests to the hub with an enrollment token that has lease capability.
-The hub derives `holder_instance_uid` and the human-readable holder from the
-enrollment token. Client-supplied holder strings are ignored for
-enrollment-authenticated lease requests.
+Leases are hub-authoritative for federated projects. A spoke forwards acquire,
+renew, release, and status requests to the hub with an enrollment token that
+has lease capability. The hub derives `holder_instance_uid` and the
+human-readable holder from the enrollment token. Client-supplied holder
+strings are ignored for enrollment-authenticated lease requests.
+
+A local, non-federated project uses the same lease HTTP routes with this
+daemon as the authority. That does not enable federation, persist a binding,
+or claim-gate ordinary local issue mutations.
 
 Use leases when an agent or operator wants to say "I am actively working this
 issue; avoid overlapping non-comment edits until I release it." Holding a lease

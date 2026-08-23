@@ -388,6 +388,145 @@ func TestClaimAuthEnrollmentTokenDoesNotAuthorizeNonClaimRoutes(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.StatusCode, string(raw))
 }
 
+func TestLocalProjectLeaseAcquireStatusReacquireConflictRelease(t *testing.T) {
+	env := testenv.New(t, testenv.WithAuthToken("bootstrap-token"), testenv.WithRequireTokenIdentity())
+	project, issue := createLocalClaimIssue(t, env)
+	_, _, err := env.DB.CreateAPIToken(context.Background(), db.CreateAPITokenParams{
+		PlaintextToken: "alice-token",
+		Actor:          "alice",
+		AdminActor:     db.BootstrapActor,
+	})
+	require.NoError(t, err)
+	_, _, err = env.DB.CreateAPIToken(context.Background(), db.CreateAPITokenParams{
+		PlaintextToken: "bob-token",
+		Actor:          "bob",
+		AdminActor:     db.BootstrapActor,
+	})
+	require.NoError(t, err)
+
+	alice := bearer("alice-token")
+	bob := bearer("bob-token")
+	body := map[string]any{
+		"holder":      "ignored-holder",
+		"client_kind": "seszat",
+		"claim_kind":  "hard",
+		"purpose":     "orchestration",
+	}
+
+	var acquired claimResponseBody
+	resp := claimPost(t, env, project.ID, issue.ShortID, "claim", body, alice, &acquired)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.True(t, acquired.Granted)
+	require.NotNil(t, acquired.Claim)
+	assert.Equal(t, "alice", acquired.Holder.Holder)
+	assert.Equal(t, env.DB.InstanceUID(), acquired.Holder.HolderInstanceUID)
+	assert.Equal(t, "seszat", acquired.Holder.ClientKind)
+	assert.Equal(t, "seszat", acquired.Claim.ClientKind)
+	assert.Equal(t, "hard", acquired.Claim.ClaimKind)
+
+	var status claimStatusBody
+	resp, raw := envDoRaw(t, env, http.MethodGet, claimStatusPath(project.ID, issue.ShortID), nil, alice)
+	require.Equal(t, http.StatusOK, resp.StatusCode, string(raw))
+	require.NoError(t, json.Unmarshal(raw, &status))
+	assert.True(t, status.Held)
+	assert.Equal(t, "alice", status.Holder.Holder)
+	assert.Equal(t, "seszat", status.Holder.ClientKind)
+	require.NotNil(t, status.Claim)
+	assert.Equal(t, acquired.Claim.ClaimUID, status.Claim.ClaimUID)
+
+	var reacquired claimResponseBody
+	resp = claimPost(t, env, project.ID, issue.ShortID, "claim", body, alice, &reacquired)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.True(t, reacquired.Granted)
+	require.NotNil(t, reacquired.Claim)
+	assert.Equal(t, acquired.Claim.ClaimUID, reacquired.Claim.ClaimUID)
+
+	var denied claimResponseBody
+	resp = claimPost(t, env, project.ID, issue.ShortID, "claim", body, bob, &denied)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.False(t, denied.Granted)
+	assert.Equal(t, "alice", denied.Holder.Holder)
+	require.NotNil(t, denied.Claim)
+	assert.Equal(t, acquired.Claim.ClaimUID, denied.Claim.ClaimUID)
+
+	resp, raw = envDoRaw(t, env, http.MethodPost, claimActionPath(project.ID, issue.ShortID, "release"),
+		map[string]any{"client_kind": "seszat"}, bob)
+	assertAPIError(t, resp.StatusCode, raw, http.StatusConflict, "claim_not_held")
+
+	resp, raw = envDoRaw(t, env, http.MethodPatch, issuePathRef(project.ID, issue.ShortID, ""),
+		map[string]any{"title": "external edit"}, bob)
+	require.Equal(t, http.StatusOK, resp.StatusCode, string(raw))
+
+	var released claimResponseBody
+	resp = claimPost(t, env, project.ID, issue.ShortID, "release",
+		map[string]any{"client_kind": "seszat", "reason": "done"}, alice, &released)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.True(t, released.Granted)
+	require.NotNil(t, released.Claim)
+	assert.NotNil(t, released.Claim.ReleasedAt)
+
+	resp, raw = envDoRaw(t, env, http.MethodGet, claimStatusPath(project.ID, issue.ShortID), nil, alice)
+	require.Equal(t, http.StatusOK, resp.StatusCode, string(raw))
+	status = claimStatusBody{}
+	require.NoError(t, json.Unmarshal(raw, &status))
+	assert.False(t, status.Held)
+	assert.Nil(t, status.Claim)
+
+	var timed claimResponseBody
+	resp = claimPost(t, env, project.ID, issue.ShortID, "claim", map[string]any{
+		"client_kind": "seszat",
+		"claim_kind":  "timed",
+		"ttl_seconds": int64(120),
+	}, alice, &timed)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.True(t, timed.Granted)
+
+	var renewed claimResponseBody
+	resp = claimPost(t, env, project.ID, issue.ShortID, "renew", map[string]any{
+		"client_kind": "seszat",
+		"ttl_seconds": int64(300),
+	}, alice, &renewed)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.NotNil(t, renewed.Claim)
+	assert.Equal(t, timed.Claim.ClaimUID, renewed.Claim.ClaimUID)
+
+	resp, raw = envDoRaw(t, env, http.MethodPost, claimActionPath(project.ID, issue.ShortID, "renew"),
+		map[string]any{"client_kind": "seszat", "ttl_seconds": int64(300)}, bob)
+	assertAPIError(t, resp.StatusCode, raw, http.StatusConflict, "claim_not_held")
+
+	var forced claimResponseBody
+	resp = claimPost(t, env, project.ID, issue.ShortID, "force_release",
+		map[string]any{"reason": "operator"}, alice, &forced)
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	assert.True(t, forced.Granted)
+	require.NotNil(t, forced.Claim)
+	assert.NotNil(t, forced.Claim.ReleasedAt)
+
+	_, err = env.DB.FederationBindingByProject(context.Background(), project.ID)
+	assert.ErrorIs(t, err, db.ErrNotFound)
+}
+
+func TestDisabledFederationBindingIsNotLocalLeaseAuthority(t *testing.T) {
+	env := testenv.New(t)
+	project, issue := createClaimHubIssue(t, env)
+	binding, err := env.DB.FederationBindingByProject(context.Background(), project.ID)
+	require.NoError(t, err)
+	binding.Enabled = false
+	_, err = env.DB.UpsertFederationBinding(context.Background(), binding)
+	require.NoError(t, err)
+
+	resp, raw := envDoRaw(t, env, http.MethodPost, claimActionPath(project.ID, issue.ShortID, "claim"),
+		map[string]any{"holder": "agent-a", "client_kind": "cli", "claim_kind": "hard"}, nil)
+	assertAPIError(t, resp.StatusCode, raw, http.StatusConflict, "federated_read_only")
+
+	resp, raw = envDoRaw(t, env, http.MethodGet, claimStatusPath(project.ID, issue.ShortID), nil, nil)
+	assertAPIError(t, resp.StatusCode, raw, http.StatusConflict, "federated_read_only")
+
+	resp, raw = envDoRaw(t, env, http.MethodPost, claimActionPath(project.ID, issue.ShortID, "force_release"),
+		map[string]any{"actor": "admin"}, nil)
+	assertAPIError(t, resp.StatusCode, raw, http.StatusConflict, "federated_read_only")
+}
+
 func TestClaimActionGrantDenyRenewReleaseAndStatus(t *testing.T) {
 	env := testenv.New(t)
 	project, issue := createClaimHubIssue(t, env)
@@ -1042,6 +1181,20 @@ type claimOut struct {
 	ReleaseReason     *string    `json:"release_reason"`
 	Revision          int64      `json:"revision"`
 	UpdatedAt         time.Time  `json:"updated_at"`
+}
+
+func createLocalClaimIssue(t *testing.T, env *testenv.Env) (db.Project, db.Issue) {
+	t.Helper()
+	ctx := context.Background()
+	project, err := env.DB.CreateProject(ctx, "local-project")
+	require.NoError(t, err)
+	issue, _, err := env.DB.CreateIssue(ctx, db.CreateIssueParams{
+		ProjectID: project.ID,
+		Title:     "local lease target",
+		Author:    "tester",
+	})
+	require.NoError(t, err)
+	return project, issue
 }
 
 func createClaimHubIssue(t *testing.T, env *testenv.Env) (db.Project, db.Issue) {
