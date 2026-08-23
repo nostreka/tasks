@@ -39,11 +39,12 @@ visible-state convergence.
 - **Replay horizon**: the hub event ID from which a spoke can bootstrap. History
   before that point is represented by baseline snapshot events rather than by a
   replay-complete event stream.
-- **Lease**: a hub-authoritative write lease for one existing issue. Mutating
-  existing issue work on federated projects, including comments, requires a live
-  lease. Creating new issues remains lease-free because there is no existing
-  issue to lease. The internal storage and audit events still use the `claim`
-  name.
+- **Lease**: exclusive holder on one existing issue. On an enabled federated
+  project the hub is authoritative and a live lease gates non-comment
+  mutations. On a local non-federated project this daemon is the authority
+  among lease participants only; ordinary issue mutations stay ungated.
+  Creating new issues remains lease-free. Internal storage and audit events
+  still use the `claim` name.
 - **Quarantine**: a local operator stop marker for a poisoned federation batch.
   It prevents hot-looping and requires an explicit operator decision.
 
@@ -342,28 +343,29 @@ the same daemon.
 
 Leases are hub-authoritative for federated projects. A spoke forwards acquire,
 renew, release, and status requests to the hub using an enrollment token with
-`claim` capability. The hub derives `holder_instance_uid` from that enrollment
-token; clients provide the human-readable holder string.
+`claim` capability. The hub derives `holder_instance_uid` and the
+human-readable holder from that enrollment identity; a supplied holder string
+is not authoritative.
 
 A local project with no federation binding uses the same lease routes against
 this daemon's claim store. Missing a binding is local authority, not
-`federation_not_found`. Ordinary non-federated issue mutations stay ungated;
-revision drift remains how clients notice external edits.
+`federation_not_found`. That lease is exclusive only among lease participants:
+another principal cannot acquire or release it. Ordinary issue mutations stay
+ungated; clients notice external edits through revision drift and readback.
 
 Leases exist for agent coordination, not for general edit permission. An agent
-acquires a lease to signal "I am actively working this issue" and to get
-temporary exclusivity against other non-comment mutations while the lease is
-live. Status and audit surfaces can then show who is actively working. A lease
-does not replace durable `owner`, does not serialize all collaboration, and is
-not required before ordinary federated edits.
+acquires a lease to signal "I am actively working this issue." Status and audit
+surfaces can then show who is actively working. A lease does not replace
+durable `owner`, does not serialize all collaboration, and is not required
+before ordinary edits.
 
-For federated projects, ordinary edits of existing issues are local-first and
-converge by LWW. Creating new issues is also local-first. A lease is optional
-coordination: when another holder has a live lease on an affected existing
-issue, non-comment mutations are denied until the lease is released or expires.
-Comment creation and comment body edits bypass leases because they remain
-comment-level collaboration and maintenance actions rather than leased issue
-work.
+Mutation claim-gating applies only on enabled federated projects. Ordinary
+edits of existing issues remain local-first and converge by LWW. Creating new
+issues is also local-first. A lease is optional coordination: when another
+holder has a live lease on an affected existing federated issue, non-comment
+mutations are denied until the lease is released or expires. Comment creation
+and comment body edits bypass leases because they remain comment-level
+collaboration and maintenance actions rather than leased issue work.
 
 Spokes refresh cached lease state before checking exclusivity when online.
 When offline, cached hard leases can still be used as a continuity hint, but
@@ -629,19 +631,21 @@ replaced wholesale. The only place `null` acts as a marker is the top-level
 
 A lease answers "who is actively working this issue right now," which is a
 different question from `owner` ("who is responsible"). Leases exist to help
-agents avoid double-work; they are deliberately **not** a prerequisite for
-editing a federated issue. This is the point the implementation and docs were
+agents avoid double-work. On a local non-federated project they grant exclusive
+lease ownership among lease participants only and never gate ordinary
+mutations. On an enabled federated project they are also deliberately **not** a
+prerequisite for every edit. This is the point the implementation and docs were
 realigned to after some early drift toward treating a lease as a write gate.
 
-The reason is the local-first goal. Edits are asynchronous and may happen
-offline, so requiring a live lease before every edit would force a synchronous
-hub round-trip and trade away the offline editing that federation exists to
-preserve. Ordinary edits are therefore always local-first and converge by LWW. A
-lease adds only temporary exclusivity against *conflicting* non-comment work by
-another holder while it is live — the hub guarantees at most one live holder.
-Unleased work is normal and is never a violation; pending or expired leases do
-not block edits; and comment creation or body edits always pass as comment-level
-work.
+The federated reason is the local-first goal. Edits are asynchronous and may
+happen offline, so requiring a live lease before every edit would force a
+synchronous hub round-trip and trade away the offline editing that federation
+exists to preserve. Ordinary edits are therefore always local-first and
+converge by LWW. A federated lease adds only temporary exclusivity against
+*conflicting* non-comment work by another holder while it is live — the hub
+guarantees at most one live holder. Unleased work is normal and is never a
+violation; pending or expired leases do not block edits; and comment creation
+or body edits always pass as comment-level work.
 
 Because the hub cannot reject a mutation that already happened offline, it does
 not try to. When pushed work conflicts with another holder's live lease the hub

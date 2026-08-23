@@ -25,7 +25,7 @@ fresh reads before acting.
 | Pull cursor | Highest hub event ID consumed by a spoke. |
 | Push cursor | Highest spoke-local event ID accepted by the hub. |
 | Replay horizon | Hub event ID from which a spoke can bootstrap. Earlier state is represented by baseline snapshots. |
-| Lease | Hub-authoritative write lease for one existing issue. Internal storage and events still use the `claim` name. |
+| Lease | Exclusive holder on one existing issue. Mutation gating applies only on enabled federated projects. Internal storage still uses `claim`. |
 | Quarantine | Local operator stop marker for a poisoned push batch. |
 
 ## Token boundaries
@@ -700,28 +700,27 @@ spoke instead of retrying forever.
 Leases are hub-authoritative for federated projects. A spoke forwards acquire,
 renew, release, and status requests to the hub with an enrollment token that
 has lease capability. The hub derives `holder_instance_uid` and the
-human-readable holder from the enrollment token. Client-supplied holder
+human-readable holder from the enrollment identity. Client-supplied holder
 strings are ignored for enrollment-authenticated lease requests.
 
 A local, non-federated project uses the same lease HTTP routes with this
-daemon as the authority. That does not enable federation, persist a binding,
-or claim-gate ordinary local issue mutations.
+daemon as the authority. That does not enable federation or persist a binding.
+The lease is exclusive only among lease participants. Ordinary local issue
+mutations stay ungated; revision drift and readback detect external edits.
 
 Use leases when an agent or operator wants to say "I am actively working this
-issue; avoid overlapping non-comment edits until I release it." Holding a lease
-gives temporary exclusivity against other non-comment mutations while the lease
-is live. It also gives status and audit surfaces a clear current holder for
-coordination. It does not grant durable ownership, replace the issue `owner`
-field, serialize all collaboration, or act as a prerequisite for ordinary
-edits.
+issue." Holding a lease gives status and audit surfaces a clear current holder
+for coordination. It does not grant durable ownership, replace the issue
+`owner` field, serialize all collaboration, or act as a prerequisite for
+ordinary edits.
 
-For federated projects, ordinary issue edits are local-first and converge by
-LWW. Creating new issues also stays local-first. A lease is optional
-coordination: when another holder has a live lease on an affected existing
-issue, non-comment mutations are denied until the lease is released or expires.
-Comment creation and comment body edits bypass leases because they remain
-comment-level collaboration and maintenance actions rather than leased issue
-work.
+Mutation claim-gating applies only on enabled federated projects. Ordinary
+issue edits are local-first and converge by LWW. Creating new issues also stays
+local-first. A lease is optional coordination: when another holder has a live
+lease on an affected existing federated issue, non-comment mutations are
+denied until the lease is released or expires. Comment creation and comment
+body edits bypass leases because they remain comment-level collaboration and
+maintenance actions rather than leased issue work.
 
 Spokes refresh cached lease state before checking exclusivity when online.
 When offline, cached hard leases can still be used as a continuity hint, but
