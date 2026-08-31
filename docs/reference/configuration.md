@@ -1,5 +1,5 @@
 ---
-last_edited: 2026-08-20
+last_edited: 2026-08-29
 ---
 
 # Configuration
@@ -21,8 +21,9 @@ bindings, local per-machine overrides, and daemon config.
 | `KATA_AUTHOR` | Default actor for mutations. |
 | `KATA_SERVER` | Remote daemon URL. Skips local discovery and auto-start. |
 | `KATA_AUTH_TOKEN` | Bearer token for daemon API auth. |
-| `KATA_TRUST_PRIVATE_NETWORK` | Set to `1` to permit trusted plaintext bearer use on private non-loopback HTTP. |
+| `KATA_TRUST_PRIVATE_NETWORK` | Set to `1` to permit trusted plaintext bearer use on private non-loopback HTTP. Without it (or `allow_insecure`), a plaintext non-loopback target fails when the client is built, before any request is sent. |
 | `KATA_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES` | Set to `1` to permit tokenless writes and event streams on a literal private-IP daemon bind. |
+| `KATA_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION` | Set to `1` to let database-backed identity tokens administer connectors and external-root bridges. Off by default. |
 | `KATA_ALLOW_INSECURE` | Set to `1` or `true` to allow a configured remote daemon hostname over plain HTTP. Federation uses `kata federation enroll --allow-insecure` and `kata federation join --allow-insecure` instead because enrollment credentials are stored separately. |
 | `KATA_TELEMETRY_ENABLED` | Set to `0` to disable anonymous PostHog telemetry. |
 | `KATA_HTTP_TIMEOUT` | Timeout for configured-remote connectivity probes and non-streaming CLI requests, such as `30s` or `2m`. Defaults to `5s`; raise it for bulk imports. It also overrides the federation sync client's separate 60-second request budget. Larger values increase how long an unreachable remote can delay a command or sync attempt. |
@@ -343,6 +344,40 @@ query parameters before a DSN appears in daemon metadata, health output, import
 output, errors, or per-database namespace hashing. Use environment variables or
 secret-managed configuration rather than committing a credential-bearing DSN.
 
+### Connector instances
+
+Each `[[connector]]` table configures one external-root connector process for
+[issue bridges](cli.md#external-root-bridges):
+
+```toml
+[[connector]]
+id = "notes"
+command = "/usr/local/bin/kata-connector-notes"
+args = ["--workspace-mode"]
+timeout_seconds = 30
+
+[connector.env]
+NOTES_TOKEN = "KATA_NOTES_TOKEN"
+
+[connector.settings]
+workspace = "example-workspace"
+```
+
+`id` is the lowercase instance name used by `kata connector` and
+`kata bridge --connector`; it must be unique. `command` is the absolute path of
+the connector executable and `args` its fixed arguments. `timeout_seconds`
+bounds each connector call (omit it for the default). `connector.env` maps
+child environment variable names to daemon environment variable names; only
+these variables reach the connector process, and their values are redacted from
+connector errors as secrets. `connector.settings` is non-secret JSON-compatible
+configuration passed to the connector on every call. The daemon validates this
+structure at startup and refuses to start on an invalid `[[connector]]` table,
+but it does not run the executable or read the mapped environment sources
+until a connector call needs them; connector health is observed through
+`kata connector status`. The bridge reconciliation workers always run, so
+durable bindings are still handled when their connector is removed from
+configuration.
+
 ### Declarative federation mappings
 
 A spoke daemon can enroll and adopt projects automatically at startup by
@@ -469,6 +504,22 @@ In identity mode, the bootstrap/admin token can manage tokens and perform
 reads, but attributed writes require a DB-backed token. The daemon derives the
 actor from that token.
 
+Connector administration is off for DB-backed tokens by default. To grant it,
+add this setting to the same `[auth]` table:
+
+```toml
+allow_identity_connector_administration = true
+```
+
+Every active DB-backed token can then use all connector and external-root
+bridge routes across the daemon. For attributed mutations, the token actor
+overrides any `actor` in the request body.
+
+This setting changes only DB-backed token authority. The identity-mode
+bootstrap token, browser sessions, trusted-proxy principals, insecure read-only
+requests, and unauthenticated private-network requests still cannot administer
+connectors.
+
 ## Close throttle
 
 kata refuses structurally dangerous close patterns. The parent-completeness
@@ -523,6 +574,8 @@ model    = "nomic-embed-text"
 # fingerprint_salt = ""         # bump to force re-embed when model weights change
 # dims                          # expected vector dimensionality (default 768)
 # batch_size                    # inputs per request (default 64)
+# model_context_tokens          # model's maximum tokens for one input
+# max_batch_tokens              # provider's aggregate input-token cap per request
 # timeout_seconds               # per-request timeout (default 30)
 # trust_private_network = false # allow plaintext HTTP to literal non-public IPs
 ```
@@ -533,6 +586,19 @@ are mutually exclusive. The embedding API key is attached only to requests whose
 origin matches `base_url`, following the same bearer-token trust ladder as
 daemon catalog tokens: HTTPS is always allowed, HTTP to loopback is allowed, and
 HTTP to other private IPs needs `trust_private_network = true`.
+
+Some providers cap the total input tokens across one embedding request as well
+as the number of inputs. Set `model_context_tokens` to the model's per-input
+context limit and `max_batch_tokens` to the provider's aggregate request limit
+when that applies. Kata passes both limits to kit, which conservatively treats
+every input as capable of filling the model context and reduces `batch_size` as
+needed. This avoids repeatable oversized-request errors from providers that
+truncate each input before enforcing their aggregate limit.
+
+Both settings are optional and default to zero. Existing deployments therefore
+keep count-only batching. When either setting is used, both must be positive and
+`max_batch_tokens` must fit at least one `model_context_tokens` input; kit checks
+this during daemon startup before Kata processes documents.
 
 Privacy: configuring an endpoint sends issue titles and bodies to it on every
 embed. That is the consent boundary — the operator who writes this section

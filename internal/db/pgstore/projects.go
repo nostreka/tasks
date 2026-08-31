@@ -14,6 +14,17 @@ import (
 
 const projectSelect = `SELECT id, uid, name, metadata, revision, created_at, deleted_at FROM projects`
 const storedTimeFormat = "2006-01-02T15:04:05.000Z"
+const externalObservationTimeFormat = "2006-01-02T15:04:05.000000000Z"
+
+// importedCommentTimeFormat preserves sub-millisecond comment ordering at
+// PostgreSQL's timestamptz resolution. Imported comment storage and their
+// issue.commented payloads must use the same formatter so replay and
+// federation consumers reconstruct the stored instant exactly.
+const importedCommentTimeFormat = "2006-01-02T15:04:05.000000Z"
+
+func formatImportedCommentTime(value time.Time) string {
+	return value.UTC().Truncate(time.Microsecond).Format(importedCommentTimeFormat)
+}
 
 type rowScanner interface {
 	Scan(...any) error
@@ -218,19 +229,15 @@ func visibleProject(project db.Project, err error) (db.Project, error) {
 }
 
 func scanProject(row rowScanner) (db.Project, error) {
-	var (
-		project   db.Project
-		metadata  string
-		createdAt string
-		deletedAt sql.NullString
-	)
+	var project db.Project
+	var deletedAt storedNullTime
 	err := row.Scan(
 		&project.ID,
 		&project.UID,
 		&project.Name,
-		&metadata,
+		&project.Metadata,
 		&project.Revision,
-		&createdAt,
+		(*storedTime)(&project.CreatedAt),
 		&deletedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -239,18 +246,7 @@ func scanProject(row rowScanner) (db.Project, error) {
 	if err != nil {
 		return db.Project{}, mapSQLError(err, nil)
 	}
-	project.Metadata = db.JSONBlob(metadata)
-	project.CreatedAt, err = parseStoredTime(createdAt)
-	if err != nil {
-		return db.Project{}, fmt.Errorf("parse project created_at: %w", err)
-	}
-	if deletedAt.Valid {
-		value, err := parseStoredTime(deletedAt.String)
-		if err != nil {
-			return db.Project{}, fmt.Errorf("parse project deleted_at: %w", err)
-		}
-		project.DeletedAt = &value
-	}
+	project.DeletedAt = deletedAt.Time
 	return project, nil
 }
 
@@ -271,5 +267,9 @@ func parseStoredTime(value string) (time.Time, error) {
 }
 
 func formatStoredTime(value time.Time) string { return value.UTC().Format(storedTimeFormat) }
+
+func formatExternalObservationTime(value time.Time) string {
+	return value.UTC().Format(externalObservationTimeFormat)
+}
 
 func nowStoredTimestamp() string { return formatStoredTime(time.Now()) }

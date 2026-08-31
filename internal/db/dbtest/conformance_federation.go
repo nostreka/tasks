@@ -1503,6 +1503,54 @@ func checkFederationResetLifecycle(t *testing.T, store db.Storage, backend Backe
 	assert.Equal(t, int64(20), binding.ReplayHorizonEventID)
 	assert.Equal(t, int64(19), binding.PullCursorEventID)
 
+	externalProject, err := store.CreateProject(ctx, "federation-reset-external-history")
+	if err != nil {
+		return err
+	}
+	externalIssue, _, err := store.CreateIssue(ctx, db.CreateIssueParams{
+		ProjectID: externalProject.ID, Title: "external history", Author: "worker",
+	})
+	if err != nil {
+		return err
+	}
+	externalBinding, _, err := store.CreateExternalRootBinding(ctx, db.CreateExternalRootBindingParams{
+		ProjectID: externalProject.ID, IssueID: externalIssue.ID,
+		ConnectorInstance: "notes", ExternalRootKey: "reset-history-root",
+		ExternalAccountKey: "opaque-account-key", Actor: "worker",
+		ReceiveCommentsAfter: time.Date(2026, 8, 23, 1, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		return err
+	}
+	_, _, err = store.UnbindExternalRootBinding(ctx, db.ExternalRootActionParams{
+		BindingID: externalBinding.ID, Actor: "worker",
+	})
+	if err != nil {
+		return err
+	}
+	_, err = store.UpsertFederationBinding(ctx, db.FederationBinding{
+		ProjectID: externalProject.ID, Role: db.FederationRoleSpoke,
+		HubURL: "https://reset-hub.example", HubProjectID: 46, HubProjectUID: externalProject.UID,
+		Enabled: true,
+	})
+	if err != nil {
+		return err
+	}
+	pushCursor, err := store.MaxEventID(ctx)
+	if err != nil {
+		return err
+	}
+	err = store.ResetFederatedProjectIfNoPendingPush(ctx, externalProject.ID, 60, 59,
+		store.InstanceUID(), pushCursor)
+	assert.ErrorIs(t, err, db.ErrFederationResetBlockedByExternalRoot)
+	err = store.ResetFederatedProject(ctx, externalProject.ID, 60, 59)
+	assert.ErrorIs(t, err, db.ErrFederationResetBlockedByExternalRoot)
+	preservedBinding, err := store.ExternalRootBindingByID(ctx, externalBinding.ID)
+	if err != nil {
+		return err
+	}
+	assert.False(t, preservedBinding.Active)
+
 	quarantineProject, err := store.CreateProject(ctx, "federation-reset-quarantine")
 	if err != nil {
 		return err
@@ -2110,9 +2158,122 @@ func federationEnrollmentByID(
 	return db.FederationEnrollment{}, db.ErrNotFound
 }
 
+// checkProjectFederationEnrollmentScope pins the three properties the
+// project-scoped accessor must share with the global list: same order,
+// revoked rows retained, instance-scoped (NULL project_id) rows excluded.
+func checkProjectFederationEnrollmentScope(t *testing.T, store db.Storage) error {
+	ctx := context.Background()
+	subject, err := store.CreateProject(ctx, "spoke-project")
+	if err != nil {
+		return fmt.Errorf("create subject project: %w", err)
+	}
+	other, err := store.CreateProject(ctx, "hub-project")
+	if err != nil {
+		return fmt.Errorf("create other project: %w", err)
+	}
+	spokeUID, err := uid.New()
+	if err != nil {
+		return fmt.Errorf("generate spoke uid: %w", err)
+	}
+
+	newEnrollment := func(projectID *int64, actor string) (db.CreatedFederationEnrollment, error) {
+		return store.CreateFederationEnrollment(ctx, db.CreateFederationEnrollmentParams{
+			SpokeInstanceUID: spokeUID, ProjectID: projectID,
+			Capabilities: "pull", Actor: actor,
+		})
+	}
+	first, err := newEnrollment(&subject.ID, "member-one")
+	if err != nil {
+		return fmt.Errorf("create first enrollment: %w", err)
+	}
+	second, err := newEnrollment(&subject.ID, "member-two")
+	if err != nil {
+		return fmt.Errorf("create second enrollment: %w", err)
+	}
+	if _, err := newEnrollment(&other.ID, "member-three"); err != nil {
+		return fmt.Errorf("create other-project enrollment: %w", err)
+	}
+	if _, err := newEnrollment(nil, "member-wildcard"); err != nil {
+		return fmt.Errorf("create instance-scoped enrollment: %w", err)
+	}
+	if err := store.RevokeFederationEnrollment(ctx, first.Enrollment.ID); err != nil {
+		return fmt.Errorf("revoke first enrollment: %w", err)
+	}
+
+	scoped, err := store.ListProjectFederationEnrollments(ctx, subject.ID)
+	if err != nil {
+		return fmt.Errorf("list project federation enrollments: %w", err)
+	}
+	require.Len(t, scoped, 2)
+	assert.Equal(t, []int64{first.Enrollment.ID, second.Enrollment.ID},
+		[]int64{scoped[0].ID, scoped[1].ID},
+		"scoped list must emit the global list's id ASC order")
+	assert.NotNil(t, scoped[0].RevokedAt,
+		"retained history includes revoked rows; revoked_at is not a filter")
+	for _, enrollment := range scoped {
+		require.NotNil(t, enrollment.ProjectID,
+			"instance-scoped enrollments must not be admitted")
+		assert.Equal(t, subject.ID, *enrollment.ProjectID)
+	}
+
+	// The same rows, in the same order, as filtering the global list.
+	global, err := store.ListFederationEnrollments(ctx)
+	if err != nil {
+		return fmt.Errorf("list federation enrollments: %w", err)
+	}
+	var wantIDs []int64
+	for _, enrollment := range global {
+		if enrollment.ProjectID != nil && *enrollment.ProjectID == subject.ID {
+			wantIDs = append(wantIDs, enrollment.ID)
+		}
+	}
+	var gotIDs []int64
+	for _, enrollment := range scoped {
+		gotIDs = append(gotIDs, enrollment.ID)
+	}
+	assert.Equal(t, wantIDs, gotIDs)
+
+	absent, err := store.ListProjectFederationEnrollments(ctx, subject.ID+100000)
+	if err != nil {
+		return fmt.Errorf("list enrollments for unknown project: %w", err)
+	}
+	assert.NotNil(t, absent)
+	assert.Empty(t, absent)
+	return nil
+}
+
 func checkFederationProjectAdoption(t *testing.T, store db.Storage) error {
 	t.Helper()
 	ctx := context.Background()
+	conflictedProject, err := store.CreateProject(ctx, "federation-adoption-external-root")
+	if err != nil {
+		return err
+	}
+	conflictedIssue, _, err := store.CreateIssue(ctx, db.CreateIssueParams{
+		ProjectID: conflictedProject.ID, Title: "Externally owned", Author: "alice",
+	})
+	if err != nil {
+		return err
+	}
+	_, _, err = store.CreateExternalRootBinding(ctx, db.CreateExternalRootBindingParams{
+		ProjectID: conflictedProject.ID, IssueID: conflictedIssue.ID,
+		ConnectorInstance: "notes", ExternalRootKey: "root-adoption-conflict",
+		ExternalAccountKey: "account-adoption-conflict", Actor: "alice",
+		ReceiveCommentsAfter: time.Date(2026, 8, 20, 9, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		return err
+	}
+	conflictHubUID, err := uid.New()
+	if err != nil {
+		return err
+	}
+	_, err = store.AdoptProjectIntoFederation(ctx, db.AdoptProjectIntoFederationParams{
+		ProjectID: conflictedProject.ID, HubURL: "https://hub.example", HubProjectID: 41,
+		HubProjectUID: conflictHubUID, ReplayHorizonEventID: 1, Actor: "adoption-agent",
+	})
+	assert.ErrorIs(t, err, db.ErrExternalRootFederationConflict)
+
 	project, err := store.CreateProject(ctx, "federation-adoption-project")
 	if err != nil {
 		return err
@@ -2261,16 +2422,30 @@ func checkFederationProjectAdoption(t *testing.T, store db.Storage) error {
 	assert.Equal(t, "bob", comments[0].Author)
 	assert.Equal(t, "current historical comment", comments[0].Body)
 
+	_, _, err = store.CreateExternalRootBinding(ctx, db.CreateExternalRootBindingParams{
+		ProjectID: project.ID, IssueID: first.ID,
+		ConnectorInstance: "notes", ExternalRootKey: "root-after-adoption",
+		ExternalAccountKey: "account-adoption-conflict", Actor: "adoption-agent",
+		ReceiveCommentsAfter: time.Date(2026, 8, 20, 10, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		return err
+	}
+	beforeRepeatedAdoption, err := store.MaxEventID(ctx)
+	if err != nil {
+		return err
+	}
+
 	repeated, err := store.AdoptProjectIntoFederation(ctx, params)
 	if err != nil {
 		return err
 	}
 	assert.Zero(t, repeated.AdoptionSnapshotCount)
-	repeatedEvents, err := store.EventsAfter(ctx, db.EventsAfterParams{ProjectID: project.ID, Limit: 100})
+	afterRepeatedAdoption, err := store.MaxEventID(ctx)
 	if err != nil {
 		return err
 	}
-	assert.Len(t, repeatedEvents, 3)
+	assert.Equal(t, beforeRepeatedAdoption, afterRepeatedAdoption)
 	binding, err := store.FederationBindingByProject(ctx, project.ID)
 	if err != nil {
 		return err

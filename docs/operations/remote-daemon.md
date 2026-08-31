@@ -1,3 +1,7 @@
+---
+last_edited: 2026-08-29
+---
+
 # Remote daemon
 
 A daemon can serve clients on other hosts over a private network. This is an
@@ -95,11 +99,18 @@ socket address form.
 
 ## Browser access
 
-`kata ui` follows the same daemon selection order. A configured remote opens
-the daemon's canonical browser route and shows an in-document token login; the
-token is exchanged for a browser session in memory and is never put in the URL
-or browser storage. Identity-token mode keeps the token actor authoritative.
-Static-token deployments use the daemon's normal request-actor policy.
+Plain `kata ui` always starts or discovers the local browser gateway; it does
+not use `KATA_SERVER`. The gateway initially selects `active_daemon` when one
+is configured.
+
+To open a remote daemon directly, add it as a named `[[daemon]]` entry and run
+`kata ui --daemon <name>`. If the remote is configured only through
+`KATA_SERVER`, open its canonical `/kata` route in a browser instead, for
+example `https://daemon.example/kata`. A remote browser route shows an
+in-document token login; the token is exchanged for a browser session in
+memory and is never put in the URL or browser storage. Identity-token mode
+keeps the token actor authoritative. Static-token deployments use the daemon's
+normal request-actor policy.
 
 For an HTTPS reverse proxy, set `[web].public_origin` to the exact browser
 origin and route the UI, assets, `/api/v1/ui/*`, ordinary `/api/v1/*`, and the
@@ -213,6 +224,20 @@ In identity mode:
 - the daemon derives the actor from the token and ignores body-provided actor
   strings for mutations.
 
+Connector administration is denied to database-backed tokens by default.
+Enable it only when every active identity token should administer connectors
+and external-root bridges across the daemon. Add this setting to the existing
+`[auth]` table:
+
+```toml
+allow_identity_connector_administration = true
+```
+
+The environment equivalent is
+`KATA_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION=1`. The identity-mode bootstrap
+token, browser sessions, and trusted-proxy principals still cannot administer
+connectors.
+
 The `kata federation enroll` CLI workflow also uses normal direct-client auth
 when it talks to the hub. Run it with a DB-backed personal token; the generated
 enrollment token printed by that command is separate and is only for spoke
@@ -319,6 +344,19 @@ kata daemon start --foreground --listen 100.64.0.5:7777 --insecure-readonly
 This permits GET requests only. Mutations and the event stream still require
 authentication. Network ACLs, VPNs, or tailnet policy are the access boundary in
 this development mode.
+
+Clients of a plaintext private-network daemon must opt into the same trust the
+server does, even when no token is configured:
+
+```sh
+export KATA_SERVER=http://100.64.0.5:7777
+export KATA_TRUST_PRIVATE_NETWORK=1
+```
+
+kata validates the bearer target whenever it builds a client, so a plaintext
+non-loopback endpoint is refused up front rather than failing later as an opaque
+error. The opt-in states that the private network is the access boundary;
+without it, use HTTPS, a loopback address, or an SSH tunnel.
 
 `require_token_identity = true` cannot be combined with
 `--insecure-readonly`.

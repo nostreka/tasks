@@ -34,6 +34,22 @@ describe('IssueStateDialog', () => {
     cleanup()
   })
 
+  it('uses shared Kit UI actions', async () => {
+    render(IssueStateDialog, {
+      props: { issue: makeIssue(), onCloseIssue: vi.fn(), onReopenIssue: vi.fn() },
+    })
+
+    const trigger = screen.getByRole('button', { name: 'Complete' })
+    expect(trigger.classList).toContain('kit-button')
+    await fireEvent.click(trigger)
+
+    const dialog = screen.getByRole('dialog', { name: 'Complete task' })
+    expect(within(dialog).getByRole('button', { name: 'Cancel' }).classList).toContain('kit-button')
+    expect(within(dialog).getByRole('button', { name: 'Complete' }).classList).toContain(
+      'kit-button',
+    )
+  })
+
   it('submits a valid wont-do close request', async () => {
     const onCloseIssue = vi.fn(async () => true)
 
@@ -90,6 +106,32 @@ describe('IssueStateDialog', () => {
       reason: 'done',
       message: 'Completed the example behavior and confirmed the requested interaction works.',
       evidence: [{ type: 'test', command: 'go test ./internal/example' }],
+    })
+  })
+
+  it('submits an external account for work completed outside a repository', async () => {
+    const onCloseIssue = vi.fn(async () => true)
+
+    render(IssueStateDialog, {
+      props: { issue: makeIssue(), onCloseIssue, onReopenIssue: vi.fn() },
+    })
+    await fireEvent.click(screen.getAllByRole('button', { name: 'Complete' })[0]!)
+    const dialog = screen.getByRole('dialog', { name: 'Complete task' })
+    await fireEvent.change(within(dialog).getByLabelText('Evidence type'), {
+      target: { value: 'external' },
+    })
+    await fireEvent.input(within(dialog).getByLabelText('Evidence value'), {
+      target: { value: 'email thread archived; calendar hold sent' },
+    })
+    await fireEvent.input(within(dialog).getByLabelText(/Completion note/), {
+      target: { value: 'Arranged the meeting by email and sent the calendar hold.' },
+    })
+    await fireEvent.click(within(dialog).getByRole('button', { name: 'Complete' }))
+
+    expect(onCloseIssue).toHaveBeenCalledWith({
+      reason: 'done',
+      message: 'Arranged the meeting by email and sent the calendar hold.',
+      evidence: [{ type: 'external', account: 'email thread archived; calendar hold sent' }],
     })
   })
 

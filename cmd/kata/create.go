@@ -129,28 +129,28 @@ func newCreateCmd() *cobra.Command {
 		var links []map[string]any
 		var parentRef string
 		if cmd.Flags().Changed("parent") {
-			r, err := resolveSingletonRefToWire(ctx, baseURL, projectName, projectID, parentRefSlice, "--parent", false)
+			r, err := singletonRefToWire(parentRefSlice, "--parent", projectName)
 			if err != nil {
 				return err
 			}
 			parentRef = r
 			links = append(links, map[string]any{"type": "parent", "to_ref": r})
 		}
-		blocksRefs, err := resolveRefSliceToWire(ctx, baseURL, projectName, projectID, blocks, "--blocks")
+		blocksRefs, err := refsToWire(blocks, "--blocks", projectName)
 		if err != nil {
 			return err
 		}
 		for _, r := range blocksRefs {
 			links = append(links, map[string]any{"type": "blocks", "to_ref": r})
 		}
-		blockedByRefs, err := resolveRefSliceToWire(ctx, baseURL, projectName, projectID, blockedBy, "--blocked-by")
+		blockedByRefs, err := refsToWire(blockedBy, "--blocked-by", projectName)
 		if err != nil {
 			return err
 		}
 		for _, r := range blockedByRefs {
 			links = append(links, map[string]any{"type": "blocks", "to_ref": r, "incoming": true})
 		}
-		relatedRefs, err := resolveRefSliceToWire(ctx, baseURL, projectName, projectID, related, "--related")
+		relatedRefs, err := refsToWire(related, "--related", projectName)
 		if err != nil {
 			return err
 		}
@@ -331,16 +331,15 @@ func resolveProjectIDAndName(ctx context.Context, baseURL, startPath string) (in
 	if err != nil {
 		return 0, "", err
 	}
-	return resolveProjectIDAndNameWithClient(ctx, client, baseURL, startPath)
+	return resolveProjectIDAndNameWithClient(
+		daemonAPI{ctx: ctx, client: client, baseURL: baseURL}, startPath)
 }
 
 func resolveProjectIDAndNameWithClient(
-	ctx context.Context,
-	client *http.Client,
-	baseURL string,
+	a daemonAPI,
 	startPath string,
 ) (int64, string, error) {
-	return resolveProjectIDAndNameWithClientHeaders(ctx, client, baseURL, startPath, nil)
+	return resolveProjectIDAndNameWithDaemonHeaders(a, startPath, nil)
 }
 
 func resolveProjectIDAndNameWithClientHeaders(
@@ -350,17 +349,22 @@ func resolveProjectIDAndNameWithClientHeaders(
 	startPath string,
 	headers map[string]string,
 ) (int64, string, error) {
-	body, repair, err := buildResolveRequest(ctx, startPath)
+	return resolveProjectIDAndNameWithDaemonHeaders(
+		daemonAPI{ctx: ctx, client: client, baseURL: baseURL}, startPath, headers)
+}
+
+func resolveProjectIDAndNameWithDaemonHeaders(
+	a daemonAPI,
+	startPath string,
+	headers map[string]string,
+) (int64, string, error) {
+	body, repair, err := buildResolveRequest(a.ctx, startPath)
 	if err != nil {
 		return 0, "", err
 	}
-	status, bs, err := httpDoJSONHeaders(ctx, client, http.MethodPost,
-		baseURL+"/api/v1/projects/resolve", body, headers)
+	bs, err := a.doWithHeaders(http.MethodPost, "/api/v1/projects/resolve", headers, body)
 	if err != nil {
 		return 0, "", err
-	}
-	if status >= 400 {
-		return 0, "", apiErrFromBody(status, bs)
 	}
 	var b struct {
 		Project struct {
@@ -711,6 +715,7 @@ func agentEvidenceSummaries(m agentIssueMutation) []string {
 			URL       string   `json:"url,omitempty"`
 			Command   string   `json:"command,omitempty"`
 			Paths     []string `json:"paths,omitempty"`
+			Account   string   `json:"account,omitempty"`
 			Rationale string   `json:"rationale,omitempty"`
 			IssueRef  string   `json:"issue_ref,omitempty"`
 		} `json:"evidence,omitempty"`
@@ -729,6 +734,8 @@ func agentEvidenceSummaries(m agentIssueMutation) []string {
 			out = append(out, "test:"+ev.Command)
 		case "reviewed-paths":
 			out = append(out, "reviewed-paths:"+strings.Join(ev.Paths, ","))
+		case "external":
+			out = append(out, "external:"+ev.Account)
 		case "no-change-audit":
 			out = append(out, "no-change-audit:"+ev.Rationale)
 		case "duplicate-of":

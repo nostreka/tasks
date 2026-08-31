@@ -32,10 +32,12 @@ import (
 	"go.kenn.io/kata/internal/federation"
 	"go.kenn.io/kata/internal/githubsync"
 	"go.kenn.io/kata/internal/hooks"
+	"go.kenn.io/kata/internal/rootbridge"
 	"go.kenn.io/kata/internal/telemetry"
 	"go.kenn.io/kata/internal/vector"
 	"go.kenn.io/kata/internal/version"
 	kitdaemon "go.kenn.io/kit/daemon"
+	kitvec "go.kenn.io/kit/vector"
 )
 
 func newDaemonCmd() *cobra.Command {
@@ -57,6 +59,10 @@ const (
 
 var newTelemetryReporter = func(opts telemetry.Options) telemetry.Client {
 	return telemetry.NewReporterOrDisabled(opts)
+}
+
+var runExternalRootRunner = func(ctx context.Context, runner *rootbridge.Runner) error {
+	return runner.Run(ctx)
 }
 
 type githubSyncDaemonRunner interface {
@@ -1050,6 +1056,7 @@ func runDaemonWithListen(ctx context.Context, listen string, insecureReadonly bo
 	maps.Copy(rec.Metadata, webRuntime.Metadata())
 
 	broadcaster := daemon.NewEventBroadcaster()
+	publisher := daemon.NewEventPublisher(broadcaster, disp)
 	embedder, vectorIndex, reconcilerHealth, err := startEmbeddingReconciler(
 		ctx, workers, waitableDrainAdmission, dcfg.Search.Embeddings, startup.Embedder, startup.VectorsPath, store, broadcaster, daemonLog,
 	)
@@ -1073,20 +1080,58 @@ func runDaemonWithListen(ctx context.Context, listen string, insecureReadonly bo
 		runReloadLoop(ctx, sigs, hookCfgPath, disp, daemonLog)
 	})
 	federationWake := startFederationRunner(
-		ctx, workers, waitableDrainAdmission, store, broadcaster, disp, daemonLog,
+		ctx, workers, waitableDrainAdmission, store, publisher, daemonLog,
 	)
 	federationConfigHealth := startFederationConfigReconciler(
 		ctx, workers, waitableDrainAdmission, dcfg, store, federationWake, func(event db.Event, fork activity.Admission) {
-			broadcaster.Broadcast(daemon.StreamMsg{
-				Kind: "event", Event: &event, ProjectID: event.ProjectID,
-			})
-			hooks.EnqueueFrom(disp, event, fork)
+			publisher.EventFrom(event.ProjectID, event, fork)
 		}, daemonLog,
 	)
 	gitHubSyncFetcher := newConfiguredGitHubSyncFetcher(dcfg.GitHubSync)
 	gitHubSyncWake := startGitHubSyncRunner(
-		ctx, workers, waitableDrainAdmission, store, gitHubSyncFetcher, broadcaster, disp, daemonLog,
+		ctx, workers, waitableDrainAdmission, store, gitHubSyncFetcher, publisher, daemonLog,
 	)
+	externalRootRegistry, err := rootbridge.NewRegistry(ctx, dcfg.Connectors, nil)
+	if err != nil {
+		return err
+	}
+	externalRootReconciler := rootbridge.NewReconciler(store, externalRootRegistry, rootbridge.ReconcilerConfig{
+		RetryAt:         rootbridge.ExternalRootRetryAt(nil),
+		DefaultTimezone: dcfg.Timezone,
+	})
+	externalRootEventSinkFrom := func(event db.Event, fork activity.Admission) {
+		broadcaster.Broadcast(daemon.StreamMsg{Kind: "event", Event: &event, ProjectID: event.ProjectID})
+		hooks.EnqueueFrom(disp, event, fork)
+	}
+	externalRootEventSink := func(event db.Event) { externalRootEventSinkFrom(event, nil) }
+	externalRootService := rootbridge.NewServiceWithEventSinkAndDefaultTimezone(
+		store,
+		externalRootRegistry,
+		func(ctx context.Context, bindingID int64, claimToken string) ([]db.Event, error) {
+			result, err := externalRootReconciler.Run(ctx, bindingID, rootbridge.RunOptions{
+				ClaimToken: claimToken,
+				EventSink:  externalRootEventSink,
+			})
+			return result.Events, err
+		},
+		externalRootEventSink,
+		dcfg.Timezone,
+	)
+	externalRootRunner := &rootbridge.Runner{
+		Store: store, Reconciler: externalRootReconciler,
+		EventSinkFrom:  externalRootEventSinkFrom,
+		DrainAdmission: waitableDrainAdmission,
+		ErrorSink: func(err error) {
+			daemonLog.Printf("external roots: %s", db.SafeExternalRootError(err.Error()))
+		},
+	}
+	externalRootWake := externalRootRunner.Wake
+	workers.Go(func() {
+		if err := runExternalRootRunner(ctx, externalRootRunner); err != nil && !errors.Is(err, context.Canceled) {
+			daemonLog.Printf("external roots: %s", db.SafeExternalRootError(err.Error()))
+		}
+	})
+	startExternalRootEventWake(ctx, workers, store, broadcaster, externalRootWake)
 	var idleHealth func() daemon.IdleSnapshot
 	var idleAdmission daemon.IdleForegroundAdmission
 	if idleController != nil {
@@ -1094,19 +1139,23 @@ func runDaemonWithListen(ctx context.Context, listen string, insecureReadonly bo
 		idleAdmission = idleController
 	}
 	srv := daemon.NewServer(daemon.ServerConfig{
-		DB:                store,
-		DefaultTimezone:   dcfg.Timezone,
-		StartedAt:         time.Now().UTC(),
-		Endpoint:          &endpoint,
-		Hooks:             disp,
-		Broadcaster:       broadcaster,
-		FederationWake:    federationWake,
-		FederationCatalog: append([]config.CatalogDaemonConfig(nil), dcfg.Daemons...),
-		WebDaemons:        append([]config.CatalogDaemonConfig(nil), dcfg.Daemons...),
-		ActiveWebDaemon:   dcfg.ActiveDaemon,
-		GitHubSyncFetcher: gitHubSyncFetcher,
-		GitHubSyncConfig:  dcfg.GitHubSync,
-		GitHubSyncWake:    gitHubSyncWake,
+		DB:                     store,
+		DefaultTimezone:        dcfg.Timezone,
+		StartedAt:              time.Now().UTC(),
+		Endpoint:               &endpoint,
+		Hooks:                  disp,
+		Broadcaster:            broadcaster,
+		FederationWake:         federationWake,
+		FederationCatalog:      append([]config.CatalogDaemonConfig(nil), dcfg.Daemons...),
+		WebDaemons:             append([]config.CatalogDaemonConfig(nil), dcfg.Daemons...),
+		ActiveWebDaemon:        dcfg.ActiveDaemon,
+		GitHubSyncFetcher:      gitHubSyncFetcher,
+		GitHubSyncConfig:       dcfg.GitHubSync,
+		GitHubSyncWake:         gitHubSyncWake,
+		ExternalRootRegistry:   externalRootRegistry,
+		ExternalRootService:    externalRootService,
+		ExternalRootReconciler: externalRootReconciler,
+		ExternalRootWake:       externalRootWake,
 		CloseThrottle: daemon.CloseThrottlePolicy{
 			SiblingBurstEnabled: dcfg.Close.Throttle.ThrottleEnabled(),
 			SiblingBurstWindow:  closeThrottleWindow,
@@ -1213,6 +1262,70 @@ func runDaemonWithListen(ctx context.Context, listen string, insecureReadonly bo
 	return serveErr
 }
 
+func startExternalRootEventWake(
+	ctx context.Context,
+	workers *daemonWorkerGroup,
+	store db.Storage,
+	bcast *daemon.EventBroadcaster,
+	wake func(int64),
+) {
+	if workers == nil || store == nil || bcast == nil || wake == nil {
+		return
+	}
+	wakeTypes := map[string]bool{
+		"issue.commented": true, "issue.comment_edited": true, "issue.updated": true,
+		"issue.metadata_updated": true, "issue.closed": true, "issue.reopened": true,
+	}
+	sub := bcast.Subscribe(daemon.SubFilter{})
+	workers.Go(func() {
+		defer sub.Unsub()
+		for ctx.Err() == nil {
+			closed := false
+			for !closed {
+				select {
+				case <-ctx.Done():
+					sub.Unsub()
+					return
+				case msg, ok := <-sub.Ch:
+					if !ok {
+						closed = true
+						continue
+					}
+					if msg.Kind == "reset" {
+						closed = true
+						continue
+					}
+					if msg.Kind != "event" || msg.Event == nil || msg.Event.IssueID == nil ||
+						!wakeTypes[msg.Event.Type] {
+						continue
+					}
+					binding, err := store.ExternalRootBindingByIssue(ctx, *msg.Event.IssueID)
+					if err == nil && binding.Active && binding.Enabled &&
+						!isExternalRootProjectionEvent(*msg.Event, binding) {
+						wake(binding.ID)
+					}
+				}
+			}
+			sub.Unsub()
+			if ctx.Err() == nil {
+				sub = bcast.Subscribe(daemon.SubFilter{})
+			}
+		}
+	})
+}
+
+func isExternalRootProjectionEvent(event db.Event, binding db.ExternalRootBinding) bool {
+	var payload struct {
+		Source struct {
+			ConnectorInstance string `json:"connector_instance"`
+		} `json:"source"`
+	}
+	if json.Unmarshal([]byte(event.Payload), &payload) != nil {
+		return false
+	}
+	return payload.Source.ConnectorInstance == binding.ConnectorInstance
+}
+
 func webAuthenticationMode(
 	insecureReadonly bool,
 	allowLocalSession bool,
@@ -1305,8 +1418,7 @@ func startFederationRunner(
 	workers *daemonWorkerGroup,
 	drainAdmission activity.WaitableAdmission,
 	store db.Storage,
-	bcast *daemon.EventBroadcaster,
-	hookSink hooks.Sink,
+	publisher daemon.EventPublisher,
 	daemonLog *log.Logger,
 ) func() {
 	wake := make(chan struct{}, 1)
@@ -1316,7 +1428,7 @@ func startFederationRunner(
 		default:
 		}
 	}
-	sub := bcast.Subscribe(daemon.SubFilter{})
+	sub := publisher.Broadcaster.Subscribe(daemon.SubFilter{})
 	workers.Go(func() {
 		defer sub.Unsub()
 		for {
@@ -1327,7 +1439,7 @@ func startFederationRunner(
 				if !ok {
 					return
 				}
-				if msg.Kind != "event" {
+				if msg.Kind != daemon.StreamKindEvent {
 					continue
 				}
 				wakeRunner()
@@ -1343,11 +1455,7 @@ func startFederationRunner(
 			daemonLog.Printf("federation: %v", err)
 		},
 		OnPulledEventsFrom: func(projectID int64, events []db.Event, fork activity.Admission) {
-			for i := range events {
-				event := events[i]
-				bcast.Broadcast(daemon.StreamMsg{Kind: "event", Event: &event, ProjectID: projectID})
-				hooks.EnqueueFrom(hookSink, event, fork)
-			}
+			publisher.EventsFrom(projectID, events, fork)
 		},
 	}
 	workers.Go(func() {
@@ -1355,7 +1463,7 @@ func startFederationRunner(
 			daemonLog.Printf("federation: %v", err)
 		}
 	})
-	sweeper := daemon.NewTimedClaimSweeper(store, bcast, hookSink)
+	sweeper := daemon.NewTimedClaimSweeper(store, publisher)
 	sweeper.IdleAdmission = drainAdmission
 	sweeper.OnError = func(err error) {
 		daemonLog.Printf("claim sweeper: %v", err)
@@ -1411,11 +1519,26 @@ func preflightEmbeddingStartup(
 	if err != nil {
 		return nil, "", fmt.Errorf("embedding client: %w", err)
 	}
+	batchOptions := embeddingBatchOptions(ec, embedder.BatchSize())
+	if _, err := kitvec.EncodeBatched(
+		context.Background(), embedder.EncodeFunc(), nil, batchOptions...,
+	); err != nil {
+		return nil, "", fmt.Errorf("embedding batching: %w", err)
+	}
 	vectorsPath, err := vectorsPathForDSN(dbPath)
 	if err != nil {
 		return nil, "", fmt.Errorf("embedding index: %w", err)
 	}
 	return embedder, vectorsPath, nil
+}
+
+func embeddingBatchOptions(ec config.EmbeddingsConfig, batchSize int) []kitvec.BatchOption {
+	options := []kitvec.BatchOption{kitvec.WithBatchSize(batchSize)}
+	if ec.MaxBatchTokens != 0 || ec.ModelContextTokens != 0 {
+		options = append(options,
+			kitvec.WithBatchTokenBudget(ec.MaxBatchTokens, ec.ModelContextTokens))
+	}
+	return options
 }
 
 // startEmbeddingReconciler opens the sidecar vector index for the embedding
@@ -1446,6 +1569,7 @@ func startEmbeddingReconciler(
 	}
 	reconciler := daemon.NewReconciler(store, idx, embedder, daemon.ReconcilerConfig{
 		BatchSize:      ec.BatchSize,
+		BatchOptions:   embeddingBatchOptions(ec, embedder.BatchSize()),
 		DrainAdmission: drainAdmission,
 	})
 	workers.Go(func() {
@@ -1505,8 +1629,7 @@ func startGitHubSyncRunner(
 	drainAdmission activity.WaitableAdmission,
 	store db.Storage,
 	fetcher githubsync.Fetcher,
-	bcast *daemon.EventBroadcaster,
-	hookSink hooks.Sink,
+	publisher daemon.EventPublisher,
 	daemonLog *log.Logger,
 ) func() {
 	wake := make(chan struct{}, 1)
@@ -1518,12 +1641,6 @@ func startGitHubSyncRunner(
 	}
 	if fetcher == nil {
 		fetcher = newConfiguredGitHubSyncFetcher(config.GitHubSyncConfig{})
-	}
-	if bcast == nil {
-		bcast = daemon.NewEventBroadcaster()
-	}
-	if hookSink == nil {
-		hookSink = hooks.NewNoop()
 	}
 	logger := slog.Default()
 	if daemonLog != nil {
@@ -1542,11 +1659,7 @@ func startGitHubSyncRunner(
 			events []db.Event,
 			fork activity.Admission,
 		) error {
-			for i := range events {
-				event := events[i]
-				bcast.Broadcast(daemon.StreamMsg{Kind: "event", Event: &event, ProjectID: projectID})
-				hooks.EnqueueFrom(hookSink, event, fork)
-			}
+			publisher.EventsFrom(projectID, events, fork)
 			return nil
 		},
 	})

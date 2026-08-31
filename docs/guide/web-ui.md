@@ -52,13 +52,20 @@ and label. Parent and child issues can be expanded inline, and the column
 picker controls the visible fields. Collection, scope, filter, and
 selected-issue state stays in the URL, making the current view bookmarkable.
 
+At narrow window widths the task list stays primary: below 700px the sidebar
+moves into a drawer, and filter controls wrap to fit the list pane, including
+side-by-side detail layouts.
+
 ![Kata Web UI showing a synthetic project and issue hierarchy](/assets/screenshots/web-ui/workspace.png)
 
 ## Manage an issue
 
-Select an issue to open its detail panel. The browser renders Markdown in the
-description and comments and can update the title, description, schedule, due
-date, owner, priority, labels, and project. It also supports:
+Select an issue to open its detail panel. The panel opens as a read-only view
+of the description, properties, checklist, links, comments, recurrence, and
+events, with Markdown rendered in the description and comments. **Edit issue**
+switches the panel to the editor, which can update the title, description,
+schedule, due date, owner, priority, labels, and project, and **Done editing**
+returns to the read-only view. The editor also supports:
 
 - adding, completing, and removing checklist items;
 - adding comments with issue-reference completion;

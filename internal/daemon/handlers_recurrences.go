@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -123,7 +124,7 @@ func createRecurrenceHandler(cfg ServerConfig) func(context.Context, *api.Create
 				Owner:    in.Body.Template.Owner,
 				Priority: in.Body.Template.Priority,
 				Labels:   in.Body.Template.Labels,
-				Metadata: in.Body.Template.Metadata,
+				Metadata: json.RawMessage(in.Body.Template.Metadata),
 			},
 		}
 		var rec db.Recurrence
@@ -157,10 +158,7 @@ func createRecurrenceHandler(cfg ServerConfig) func(context.Context, *api.Create
 		if err != nil {
 			return nil, internalAPIError(err)
 		}
-		for _, event := range events {
-			cfg.Broadcaster.Broadcast(StreamMsg{Kind: "event", Event: &event, ProjectID: in.ProjectID})
-			cfg.Hooks.Enqueue(event)
-		}
+		cfg.Publish().Events(in.ProjectID, events)
 		out := &api.CreateRecurrenceResponse{}
 		out.Body.Recurrence = rec
 		return out, nil
@@ -224,7 +222,7 @@ func patchRecurrenceHandler(cfg ServerConfig) func(context.Context, *api.PatchRe
 			update.TemplatePriority = in.Body.Template.Priority
 			update.ClearTemplatePriority = in.Body.Template.ClearPriority
 			update.TemplateLabels = in.Body.Template.Labels
-			update.TemplateMetadata = in.Body.Template.Metadata
+			update.TemplateMetadata = (*json.RawMessage)(in.Body.Template.Metadata)
 		}
 		res, err := cfg.DB.PatchRecurrence(ctx, db.PatchRecurrenceIn{
 			RecurrenceID: rec.ID,
@@ -250,9 +248,7 @@ func patchRecurrenceHandler(cfg ServerConfig) func(context.Context, *api.PatchRe
 		out.Body.Recurrence = res.Recurrence
 		out.Body.Changed = res.Changed
 		if res.Changed {
-			event := res.Event
-			cfg.Broadcaster.Broadcast(StreamMsg{Kind: "event", Event: &event, ProjectID: in.ProjectID})
-			cfg.Hooks.Enqueue(event)
+			cfg.Publish().Event(in.ProjectID, res.Event)
 		}
 		return out, nil
 	}
@@ -285,8 +281,7 @@ func deleteRecurrenceHandler(cfg ServerConfig) func(context.Context, *api.Delete
 			}
 			return nil, internalAPIError(err)
 		}
-		cfg.Broadcaster.Broadcast(StreamMsg{Kind: "event", Event: &event, ProjectID: in.ProjectID})
-		cfg.Hooks.Enqueue(event)
+		cfg.Publish().Event(in.ProjectID, event)
 		return &api.DeleteRecurrenceResponse{}, nil
 	}
 }

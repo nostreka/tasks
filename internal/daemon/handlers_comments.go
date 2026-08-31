@@ -77,8 +77,7 @@ func registerCommentsHandlers(humaAPI huma.API, cfg ServerConfig) {
 			}
 			return nil, internalAPIError(err)
 		}
-		cfg.Broadcaster.Broadcast(StreamMsg{Kind: "event", Event: &evt, ProjectID: in.ProjectID})
-		cfg.Hooks.Enqueue(evt)
+		cfg.Publish().Event(in.ProjectID, evt)
 		updated, err := cfg.DB.IssueByID(ctx, issue.ID)
 		if err != nil {
 			return nil, internalAPIError(err)
@@ -119,6 +118,11 @@ func registerCommentsHandlers(humaAPI huma.API, cfg ServerConfig) {
 		if errors.Is(err, db.ErrNotFound) {
 			return nil, api.NewError(404, "comment_not_found", "comment not found", "", nil)
 		}
+		if errors.Is(err, db.ErrExternalCommentContentOwned) {
+			return nil, api.NewError(409, "external_comment_content_owned",
+				"the comment body is owned by an active external root binding",
+				"edit the comment at its external source or unbind the external root before editing it locally", nil)
+		}
 		if err != nil {
 			if apiErr := federationReadOnlyError(err); apiErr != nil {
 				return nil, apiErr
@@ -126,8 +130,7 @@ func registerCommentsHandlers(humaAPI huma.API, cfg ServerConfig) {
 			return nil, internalAPIError(err)
 		}
 		if changed && evt != nil {
-			cfg.Broadcaster.Broadcast(StreamMsg{Kind: "event", Event: evt, ProjectID: in.ProjectID})
-			cfg.Hooks.Enqueue(*evt)
+			cfg.Publish().Event(in.ProjectID, *evt)
 		}
 		updated, err := cfg.DB.IssueByID(ctx, issue.ID)
 		if err != nil {

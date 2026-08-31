@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,6 +11,30 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.kenn.io/kata/internal/config"
 )
+
+func TestReadDaemonConfigNormalizesConnectors(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("KATA_HOME", home)
+	absoluteCommand := filepath.Join(t.TempDir(), "example-connector-connector")
+	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(fmt.Sprintf(`
+[[connector]]
+id = " Example-Connector "
+command = %q
+args = ["--quiet"]
+timeout_seconds = 5
+
+[connector.env]
+TOKEN = "CONNECTOR_TOKEN"
+
+[connector.settings]
+enabled = true
+`, absoluteCommand)), 0o600))
+
+	cfg, err := config.ReadDaemonConfig()
+	require.NoError(t, err)
+	require.Len(t, cfg.Connectors, 1)
+	assert.Equal(t, "example-connector", cfg.Connectors[0].ID)
+}
 
 func TestReadDisplayConfigPreservesRendererArgv(t *testing.T) {
 	home := t.TempDir()
@@ -1030,6 +1055,42 @@ func TestReadDaemonConfig_ReadsRequireTokenIdentity(t *testing.T) {
 	assert.True(t, cfg.Auth.RequireTokenIdentity)
 }
 
+func TestReadDaemonConfig_ReadsAllowIdentityConnectorAdministration(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("KATA_HOME", home)
+	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
+		[]byte("[auth]\nallow_identity_connector_administration = true\n"), 0o600))
+
+	cfg, err := config.ReadDaemonConfig()
+	require.NoError(t, err)
+	assert.True(t, cfg.Auth.AllowIdentityConnectorAdministration)
+}
+
+func TestReadDaemonConfig_AllowIdentityConnectorAdministrationDefaultsDisabled(t *testing.T) {
+	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("KATA_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION", "")
+
+	cfg, err := config.ReadDaemonConfig()
+	require.NoError(t, err)
+	assert.False(t, cfg.Auth.AllowIdentityConnectorAdministration)
+}
+
+func TestReadDaemonConfig_AllowIdentityConnectorAdministrationEnvOverridesTOML(t *testing.T) {
+	for _, value := range []string{"1", "true"} {
+		t.Run(value, func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("KATA_HOME", home)
+			t.Setenv("KATA_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION", value)
+			require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
+				[]byte("[auth]\nallow_identity_connector_administration = false\n"), 0o600))
+
+			cfg, err := config.ReadDaemonConfig()
+			require.NoError(t, err)
+			assert.True(t, cfg.Auth.AllowIdentityConnectorAdministration)
+		})
+	}
+}
+
 func TestReadDaemonConfig_AuthTrustPrivateNetworkEnvOverridesTOML(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("KATA_HOME", home)
@@ -1312,6 +1373,8 @@ func TestReadDaemonConfig_SearchEmbeddingsValid(t *testing.T) {
 [search.embeddings]
 base_url = "http://localhost:11434/v1"
 model = "nomic-embed-text"
+model_context_tokens = 32000
+max_batch_tokens = 120000
 `), 0o600))
 
 	cfg, err := config.ReadDaemonConfig()
@@ -1320,6 +1383,8 @@ model = "nomic-embed-text"
 		"base_url + model present must enable embeddings")
 	assert.Equal(t, "http://localhost:11434/v1", cfg.Search.Embeddings.BaseURL)
 	assert.Equal(t, "nomic-embed-text", cfg.Search.Embeddings.Model)
+	assert.Equal(t, 32000, cfg.Search.Embeddings.ModelContextTokens)
+	assert.Equal(t, 120000, cfg.Search.Embeddings.MaxBatchTokens)
 }
 
 func TestReadDaemonConfig_SearchEmbeddingsDisabledWhenAbsent(t *testing.T) {

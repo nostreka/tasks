@@ -143,7 +143,7 @@ func registerFederationHandlers(humaAPI huma.API, cfg ServerConfig) {
 	}, func(ctx context.Context, in *api.FederationProjectMetadataRequest) (*api.ProjectFederationResponse, error) {
 		var err error
 		ctx, _, err = authorizeFederationRequest(ctx, cfg, in.Authorization, in.ProjectID, "pull",
-			HostFederationOperation{ID: "getFederationProjectMetadata", Mutation: true})
+			federationTransportOperation("getFederationProjectMetadata"))
 		if err != nil {
 			return nil, err
 		}
@@ -535,8 +535,7 @@ func registerFederationHandlers(humaAPI huma.API, cfg ServerConfig) {
 			case err != nil:
 				return nil, internalAPIError(err)
 			default:
-				cfg.Broadcaster.Broadcast(StreamMsg{Kind: "event", Event: evt, ProjectID: project.ID})
-				cfg.Hooks.Enqueue(*evt)
+				cfg.Publish().Event(project.ID, *evt)
 				body.Project = dbProjectToOut(project)
 				body.Archived = true
 			}
@@ -587,7 +586,7 @@ func registerFederationHandlers(humaAPI huma.API, cfg ServerConfig) {
 	}, func(ctx context.Context, in *api.FederationPollEventsRequest) (*api.PollEventsResponse, error) {
 		var err error
 		ctx, _, err = authorizeFederationRequest(ctx, cfg, in.Authorization, in.ProjectID, "pull",
-			HostFederationOperation{ID: "pollFederationProjectEvents"})
+			federationTransportOperation("pollFederationProjectEvents"))
 		if err != nil {
 			return nil, err
 		}
@@ -607,7 +606,7 @@ func registerFederationHandlers(humaAPI huma.API, cfg ServerConfig) {
 		MaxBodyBytes: 64 << 20,
 	}, func(ctx context.Context, in *api.FederationIngestEventsRequest) (*api.FederationIngestEventsResponse, error) {
 		ctx, principal, err := authorizeFederationRequest(ctx, cfg, in.Authorization, in.ProjectID, "push",
-			HostFederationOperation{ID: "ingestFederationProjectEvents", Mutation: true})
+			federationTransportOperation("ingestFederationProjectEvents"))
 		if err != nil {
 			return nil, err
 		}
@@ -643,10 +642,7 @@ func registerFederationHandlers(humaAPI huma.API, cfg ServerConfig) {
 		if err != nil {
 			return nil, internalAPIError(err)
 		}
-		for _, evt := range inserted {
-			cfg.Broadcaster.Broadcast(StreamMsg{Kind: "event", Event: &evt, ProjectID: in.ProjectID})
-			cfg.Hooks.Enqueue(evt)
-		}
+		cfg.Publish().Events(in.ProjectID, inserted)
 		return &api.FederationIngestEventsResponse{Body: api.FederationIngestEventsBody{
 			Accepted:          result.Accepted,
 			Duplicates:        result.Duplicates,
@@ -783,6 +779,11 @@ func federationReplicaAPIError(err error) error {
 	case errors.Is(err, errFederationReplicaIssueSyncConflict):
 		return api.NewError(
 			http.StatusConflict, "issue_sync_federation_conflict",
+			serviceErr.message, serviceErr.hint, nil,
+		)
+	case errors.Is(err, errFederationReplicaExternalRootConflict):
+		return api.NewError(
+			http.StatusConflict, "external_root_federation_conflict",
 			serviceErr.message, serviceErr.hint, nil,
 		)
 	default:

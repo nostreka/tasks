@@ -239,6 +239,48 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 	}
 
 	switch toolName {
+	case "kata.connectors":
+		setStringBounds("instance", 1, 128)
+	case "kata.connector_fields":
+		setStringBounds("instance", 1, 128)
+	case "kata.connector_field_map":
+		setStringBounds("instance", 1, 128)
+		setStringBounds("kata_field", 1, 64)
+		setStringBounds("external_field", 1, 256)
+		setEnum("kata_field", "scheduled_on", "deadline_on")
+	case "kata.connector_field_unmap":
+		setStringBounds("instance", 1, 128)
+		setStringBounds("kata_field", 1, 64)
+		setEnum("kata_field", "scheduled_on", "deadline_on")
+	case "kata.bridge_show", "kata.bridge_reconcile", "kata.bridge_resume", "kata.bridge_unbind":
+		setStringBounds("ref", 1, 256)
+	case "kata.bridge_bind":
+		setStringBounds("ref", 1, 256)
+		setStringBounds("connector", 1, 128)
+		setStringBounds("external", 1, 4096)
+	case "kata.bridge_pause":
+		setStringBounds("ref", 1, 256)
+		setStringBounds("reason", 1, 4096)
+	case "kata.bridge_resolve_field":
+		setStringBounds("ref", 1, 256)
+		setStringBounds("kata_field", 1, 64)
+		setEnum("kata_field", "scheduled_on", "deadline_on")
+		setEnum("use", "kata", "external")
+	case "kata.bridge_resolve_comment":
+		setStringBounds("ref", 1, 256)
+		setEnum("action", "adopt", "retry", "skip")
+		setStringBounds("external_comment_id", 1, 4096)
+		adopt := any("adopt")
+		schema.AllOf = append(schema.AllOf, &jsonschema.Schema{
+			If: &jsonschema.Schema{
+				Required: []string{"action"},
+				Properties: map[string]*jsonschema.Schema{
+					"action": {Const: &adopt},
+				},
+			},
+			Then: &jsonschema.Schema{Required: []string{"external_comment_id"}},
+			Else: &jsonschema.Schema{Not: &jsonschema.Schema{Required: []string{"external_comment_id"}}},
+		})
 	case "kata.search":
 		setStringBounds("query", 1, 4096)
 		setNumberBounds("limit", 1, maximumResultLimit)
@@ -397,6 +439,8 @@ func evidenceVariant(kind string) *jsonschema.Schema {
 		return variant(kind, "command", stringValue(1, 1<<20))
 	case "reviewed-paths":
 		return variant(kind, "paths", paths)
+	case "external":
+		return variant(kind, "account", stringValue(1, 1<<20))
 	case "no-change-audit":
 		return variant(kind, "rationale", stringValue(1, 1<<20))
 	case "duplicate-of", "superseded-by":
@@ -415,7 +459,7 @@ func evidenceSchemaFor(kinds ...string) *jsonschema.Schema {
 }
 
 func evidenceSchema() *jsonschema.Schema {
-	return evidenceSchemaFor("commit", "pr", "test", "reviewed-paths", "no-change-audit", "duplicate-of", "superseded-by")
+	return evidenceSchemaFor("commit", "pr", "test", "reviewed-paths", "external", "no-change-audit", "duplicate-of", "superseded-by")
 }
 
 func closeReasonSchemas() []*jsonschema.Schema {
@@ -440,7 +484,7 @@ func closeReasonSchemas() []*jsonschema.Schema {
 			Required: []string{"reason", "message", "evidence"},
 		}
 	}
-	done := variant("done", 40, 1, -1, "commit", "pr", "test", "reviewed-paths")
+	done := variant("done", 40, 1, -1, "commit", "pr", "test", "reviewed-paths", "external")
 	wontfix := variant("wontfix", 60, 0, 0, "commit")
 	duplicate := variant("duplicate", 20, 1, 1, "duplicate-of")
 	superseded := variant("superseded", 20, 1, 1, "superseded-by")
@@ -607,11 +651,12 @@ type SetMetadataInput struct {
 
 // Evidence is a typed completion proof accepted by Kata close.
 type Evidence struct {
-	Type      string   `json:"type" jsonschema:"Evidence type: commit, pr, test, reviewed-paths, no-change-audit, duplicate-of, or superseded-by"`
+	Type      string   `json:"type" jsonschema:"Evidence type: commit, pr, test, reviewed-paths, external, no-change-audit, duplicate-of, or superseded-by"`
 	SHA       string   `json:"sha,omitempty" jsonschema:"Commit SHA for commit evidence"`
 	URL       string   `json:"url,omitempty" jsonschema:"Pull request URL for pr evidence"`
 	Command   string   `json:"command,omitempty" jsonschema:"Executed command for test evidence"`
 	Paths     []string `json:"paths,omitempty" jsonschema:"Reviewed paths for reviewed-paths evidence"`
+	Account   string   `json:"account,omitempty" jsonschema:"Free-text account of where and how externally completed work was done"`
 	Rationale string   `json:"rationale,omitempty" jsonschema:"Rationale for no-change-audit evidence"`
 	IssueRef  string   `json:"issue_ref,omitempty" jsonschema:"Target issue for duplicate-of or superseded-by evidence"`
 }

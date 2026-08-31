@@ -23,6 +23,7 @@ import (
 	"go.kenn.io/kata/internal/embedding"
 	"go.kenn.io/kata/internal/githubsync"
 	"go.kenn.io/kata/internal/hooks"
+	"go.kenn.io/kata/internal/rootbridge"
 	"go.kenn.io/kata/internal/vector"
 	kataweb "go.kenn.io/kata/internal/web"
 )
@@ -59,6 +60,10 @@ type ServerConfig struct {
 	GitHubSyncRunnerFactory  GitHubSyncRunnerFactory
 	GitHubSyncWake           func()
 	Hooks                    hooks.Sink
+	ExternalRootRegistry     *rootbridge.Registry
+	ExternalRootService      *rootbridge.Service
+	ExternalRootReconciler   *rootbridge.Reconciler
+	ExternalRootWake         func(int64)
 	// CloseThrottle controls whether the opt-in sibling-burst and repeated-
 	// message guards run on close. Zero-value means "guards off".
 	CloseThrottle CloseThrottlePolicy
@@ -146,6 +151,13 @@ func (c ServerConfig) federationCredentialStore() config.FederationCredentialSto
 	return config.DefaultFederationCredentialStore()
 }
 
+// Publish returns the event publisher for this config. It is derived rather
+// than stored so it can never disagree with the Broadcaster and Hooks fields
+// the SSE handler and tests wire directly.
+func (c ServerConfig) Publish() EventPublisher {
+	return NewEventPublisher(c.Broadcaster, c.Hooks)
+}
+
 // CloseThrottlePolicy is the runtime form of [close.throttle] in
 // <KATA_HOME>/config.toml.
 type CloseThrottlePolicy struct {
@@ -186,6 +198,7 @@ type Server struct {
 	baseHandler http.Handler
 	handler     http.Handler
 	api         huma.API
+	authPolicy  authPolicy
 
 	shutdownTimeout time.Duration
 }
@@ -231,6 +244,7 @@ func NewServer(cfg ServerConfig) *Server {
 	humaAPI := huma.NewAPI(humaConfig, api.WrapErrorAdapter(humago.NewAdapter(mux, "")))
 	withEmbeddingProfile(humaAPI, cfg.EmbeddingProfile)
 	withHostAccess(humaAPI, cfg.HostAccess)
+	withExternalRootAdministration(humaAPI, cfg.Auth.AllowIdentityConnectorAdministration)
 
 	s := &Server{cfg: cfg, api: humaAPI}
 	registerRoutes(humaAPI, mux, cfg)
@@ -246,7 +260,10 @@ func NewServer(cfg ServerConfig) *Server {
 	}
 	mux.Handle("/", webHandler)
 	applyErrorEnvelopeResponses(humaAPI.OpenAPI())
-	applyJSONBlobSchemaOverrides(humaAPI.OpenAPI())
+	policy := cfg.authPolicy()
+	policy.SelfAuthenticatedRoutes = newSelfAuthenticatedRouteMatcher(
+		selfAuthenticatedRoutes(humaAPI.OpenAPI()))
+	s.authPolicy = policy
 
 	s.baseHandler = mux
 	s.handler, _ = s.HandlerFor(ListenerPolicy{Kind: ListenerSocket})
@@ -285,7 +302,7 @@ func (s *Server) HandlerFor(policy ListenerPolicy) (http.Handler, error) {
 		base = withIdleAdmission(s.cfg.IdleAdmission, base)
 		base = withFederationIngestPreauthorization(s.cfg, base)
 		base = withTrustedProxyActor(s.cfg)(base)
-		base = requireBearer(s.cfg.authPolicy(), s.cfg.DB)(base)
+		base = requireBearer(s.authPolicy, s.cfg.DB)(base)
 		base = withGzip(base)
 		base = withOwnerLocalTransport(base)
 	}
@@ -564,6 +581,7 @@ func registerRoutes(humaAPI huma.API, mux *http.ServeMux, cfg ServerConfig) {
 	registerEventsHandlers(humaAPI, mux, cfg)
 	registerFederationHandlers(humaAPI, cfg)
 	registerIssueSyncHandlers(humaAPI, cfg)
+	registerExternalRootHandlers(humaAPI, cfg)
 	registerClaimHandlers(humaAPI, cfg)
 	registerDigestHandlers(humaAPI, cfg)
 	registerAuditHandlers(humaAPI, cfg)

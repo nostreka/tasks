@@ -1,6 +1,9 @@
 package db
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"time"
+)
 
 // ExportFilter scopes a JSONL export. The zero value exports every project's
 // live (non-deleted) rows.
@@ -14,6 +17,9 @@ type MetaKV struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*MetaKV) ImportKind() string { return ImportKindMeta }
 
 // IssueExport is one issue row in export shape (recurrence_uid resolved via join).
 type IssueExport struct {
@@ -40,6 +46,9 @@ type IssueExport struct {
 	OccurrenceKey   *string         `json:"occurrence_key,omitempty"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*IssueExport) ImportKind() string { return ImportKindIssue }
+
 // IssueEmbeddingExport is one issue_embeddings row in export shape, keyed by
 // issue UID so import resolves identity independent of local numeric ids. The
 // vector is base64-encoded (dims x float32 little-endian, L2-normalized).
@@ -52,6 +61,9 @@ type IssueEmbeddingExport struct {
 	Dims                    int    `json:"dims"`
 	VectorB64               string `json:"vector_b64"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*IssueEmbeddingExport) ImportKind() string { return ImportKindIssueEmbedding }
 
 // RecurrenceExport is one recurrence row in export shape.
 type RecurrenceExport struct {
@@ -76,6 +88,9 @@ type RecurrenceExport struct {
 	DeletedAt           *string         `json:"deleted_at,omitempty"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*RecurrenceExport) ImportKind() string { return ImportKindRecurrence }
+
 // LinkExport is one link row in export shape, with both endpoint UIDs resolved
 // via the standard FROM links JOIN issues AS from_issues JOIN issues AS
 // to_issues query.
@@ -90,6 +105,9 @@ type LinkExport struct {
 	CreatedAt    string `json:"created_at"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*LinkExport) ImportKind() string { return ImportKindLink }
+
 // AliasExport is one project_aliases row in export shape.
 type AliasExport struct {
 	ID            int64  `json:"id"`
@@ -98,6 +116,9 @@ type AliasExport struct {
 	AliasKind     string `json:"alias_kind"`
 	CreatedAt     string `json:"created_at"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*AliasExport) ImportKind() string { return ImportKindProjectAlias }
 
 // IssueSyncBindingExport is one issue_sync_bindings row in export shape.
 type IssueSyncBindingExport struct {
@@ -115,6 +136,9 @@ type IssueSyncBindingExport struct {
 	UpdatedAt       string          `json:"updated_at"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*IssueSyncBindingExport) ImportKind() string { return ImportKindIssueSyncBinding }
+
 // IssueSyncStatusExport is one issue_sync_status row in export shape.
 type IssueSyncStatusExport struct {
 	BindingID     int64   `json:"binding_id"`
@@ -130,6 +154,9 @@ type IssueSyncStatusExport struct {
 	LastComments  int     `json:"last_comments"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*IssueSyncStatusExport) ImportKind() string { return ImportKindIssueSyncStatus }
+
 // CommentExport is one comment row in export shape.
 type CommentExport struct {
 	ID        int64  `json:"id"`
@@ -140,6 +167,9 @@ type CommentExport struct {
 	CreatedAt string `json:"created_at"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*CommentExport) ImportKind() string { return ImportKindComment }
+
 // IssueLabelExport is one issue_labels row in export shape.
 type IssueLabelExport struct {
 	IssueID   int64  `json:"issue_id"`
@@ -147,6 +177,9 @@ type IssueLabelExport struct {
 	Author    string `json:"author"`
 	CreatedAt string `json:"created_at"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*IssueLabelExport) ImportKind() string { return ImportKindIssueLabel }
 
 // ImportMappingExport is one import_mappings row in export shape.
 type ImportMappingExport struct {
@@ -162,6 +195,87 @@ type ImportMappingExport struct {
 	SourceUpdatedAt *string `json:"source_updated_at,omitempty"`
 	ImportedAt      string  `json:"imported_at"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*ImportMappingExport) ImportKind() string { return ImportKindImportMapping }
+
+// ExternalRootBindingExport is one portable external-root binding. All
+// references use durable identities; process settings, credentials, and live
+// claim coordination never belong in this record.
+type ExternalRootBindingExport struct {
+	UID                     string     `json:"uid"`
+	ProjectUID              string     `json:"project_uid"`
+	IssueUID                string     `json:"issue_uid"`
+	RootMappingSource       string     `json:"root_mapping_source"`
+	RootMappingExternalID   string     `json:"root_mapping_external_id"`
+	ConnectorInstance       string     `json:"connector_instance"`
+	ExternalRootKey         string     `json:"external_root_key"`
+	ExternalAccountKey      string     `json:"external_account_key"`
+	Active                  bool       `json:"active"`
+	Enabled                 bool       `json:"enabled"`
+	ReceiveComments         bool       `json:"receive_comments"`
+	PublishComments         bool       `json:"publish_comments"`
+	CompleteExternal        bool       `json:"complete_external"`
+	PausedReason            string     `json:"paused_reason"`
+	LastExternalState       string     `json:"last_external_state"`
+	LastExternalRevision    string     `json:"last_external_revision"`
+	ReceiveCommentsAfter    *time.Time `json:"receive_comments_after,omitempty"`
+	PublishCommentsAfter    *time.Time `json:"publish_comments_after,omitempty"`
+	PendingCommentUID       string     `json:"pending_comment_uid"`
+	PendingCommentStartedAt *time.Time `json:"pending_comment_started_at,omitempty"`
+	LastAttemptAt           *time.Time `json:"last_attempt_at,omitempty"`
+	LastSuccessAt           *time.Time `json:"last_success_at,omitempty"`
+	LastErrorAt             *time.Time `json:"last_error_at,omitempty"`
+	LastError               string     `json:"last_error"`
+	ConsecutiveFailures     int        `json:"consecutive_failures"`
+	NextAttemptAt           *time.Time `json:"next_attempt_at,omitempty"`
+	CreatedAt               time.Time  `json:"created_at"`
+	UpdatedAt               time.Time  `json:"updated_at"`
+	UnboundAt               *time.Time `json:"unbound_at,omitempty"`
+}
+
+// ExternalFieldMappingExport is one portable global mapping revision. CreatedAt
+// participates in the stable identity used by field-state records so repeated
+// descriptor revisions remain distinct without exporting local integer IDs.
+type ExternalFieldMappingExport struct {
+	ConnectorInstance string    `json:"connector_instance"`
+	KataField         string    `json:"kata_field"`
+	ExternalFieldID   string    `json:"external_field_id"`
+	ExternalFieldName string    `json:"external_field_name"`
+	AcceptedKinds     []string  `json:"accepted_kinds"`
+	Nullable          bool      `json:"nullable"`
+	Writable          bool      `json:"writable"`
+	SchemaRevision    string    `json:"schema_revision"`
+	Active            bool      `json:"active"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
+}
+
+// ExternalFieldStateExport identifies its binding and mapping by portable
+// keys. MappingCreatedAt disambiguates repeated identical descriptor revisions.
+type ExternalFieldStateExport struct {
+	BindingUID               string          `json:"binding_uid"`
+	MappingConnectorInstance string          `json:"mapping_connector_instance"`
+	MappingKataField         string          `json:"mapping_kata_field"`
+	MappingExternalFieldID   string          `json:"mapping_external_field_id"`
+	MappingSchemaRevision    string          `json:"mapping_schema_revision"`
+	MappingCreatedAt         time.Time       `json:"mapping_created_at"`
+	Baseline                 json.RawMessage `json:"baseline,omitempty"`
+	ConflictKata             json.RawMessage `json:"conflict_kata,omitempty"`
+	ConflictExternal         json.RawMessage `json:"conflict_external,omitempty"`
+	Conflicted               bool            `json:"conflicted"`
+	ConflictAt               *time.Time      `json:"conflict_at,omitempty"`
+	UpdatedAt                time.Time       `json:"updated_at"`
+}
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*ExternalRootBindingExport) ImportKind() string { return ImportKindExternalRootBinding }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*ExternalFieldMappingExport) ImportKind() string { return ImportKindExternalFieldMapping }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*ExternalFieldStateExport) ImportKind() string { return ImportKindExternalFieldState }
 
 // FederationBindingExport is one federation_bindings row in export shape.
 type FederationBindingExport struct {
@@ -182,6 +296,9 @@ type FederationBindingExport struct {
 	LastSyncAt           *string `json:"last_sync_at,omitempty"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*FederationBindingExport) ImportKind() string { return ImportKindFederationBinding }
+
 // FederationSyncStatusExport is one federation_sync_status row in export shape.
 type FederationSyncStatusExport struct {
 	ProjectID         int64   `json:"project_id"`
@@ -193,6 +310,9 @@ type FederationSyncStatusExport struct {
 	LastError         *string `json:"last_error,omitempty"`
 	LastResetAt       *string `json:"last_reset_at,omitempty"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*FederationSyncStatusExport) ImportKind() string { return ImportKindFederationSyncStatus }
 
 // FederationQuarantineExport is one federation_quarantine row in export shape.
 type FederationQuarantineExport struct {
@@ -208,6 +328,9 @@ type FederationQuarantineExport struct {
 	SkippedBy    *string         `json:"skipped_by,omitempty"`
 	SkipReason   *string         `json:"skip_reason,omitempty"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*FederationQuarantineExport) ImportKind() string { return ImportKindFederationQuarantine }
 
 // FederationEnrollmentExport is one federation_enrollments row in export shape.
 type FederationEnrollmentExport struct {
@@ -225,6 +348,9 @@ type FederationEnrollmentExport struct {
 	UpdatedAt                         string  `json:"updated_at"`
 	RevokedAt                         *string `json:"revoked_at,omitempty"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*FederationEnrollmentExport) ImportKind() string { return ImportKindFederationEnrollment }
 
 // IssueClaimExport is one issue_claims row in export shape.
 type IssueClaimExport struct {
@@ -246,6 +372,9 @@ type IssueClaimExport struct {
 	UpdatedAt         string  `json:"updated_at"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*IssueClaimExport) ImportKind() string { return ImportKindIssueClaim }
+
 // PendingClaimRequestExport is one pending_claim_requests row in export shape.
 type PendingClaimRequestExport struct {
 	ID                int64   `json:"id"`
@@ -266,12 +395,18 @@ type PendingClaimRequestExport struct {
 	ResolvedAt        *string `json:"resolved_at,omitempty"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*PendingClaimRequestExport) ImportKind() string { return ImportKindPendingClaimRequest }
+
 // SequenceExport is one backend identity high-water mark using SQLite table
 // names as the portable wire vocabulary.
 type SequenceExport struct {
 	Name string `json:"name"`
 	Seq  int64  `json:"seq"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*SequenceExport) ImportKind() string { return ImportKindSQLiteSequence }
 
 // PurgeLogExport is one purge_log row in export shape. project_name is the
 // denormalized purge_log.project_name column at v10+ (no join).
@@ -299,6 +434,9 @@ type PurgeLogExport struct {
 	PurgedAt               string  `json:"purged_at"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*PurgeLogExport) ImportKind() string { return ImportKindPurgeLog }
+
 // ProjectPurgeLogExport is one project_purge_log row in export shape.
 type ProjectPurgeLogExport struct {
 	ID                       int64   `json:"id"`
@@ -322,6 +460,9 @@ type ProjectPurgeLogExport struct {
 	Reason                   *string `json:"reason"`
 	PurgedAt                 string  `json:"purged_at"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*ProjectPurgeLogExport) ImportKind() string { return ImportKindProjectPurgeLog }
 
 // EventExport is one event row in export shape. ProjectUID is marshaled as
 // `json:"-"` because it is used only to compute the content hash and is not
@@ -349,6 +490,9 @@ type EventExport struct {
 	CreatedAt         string          `json:"created_at"`
 }
 
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*EventExport) ImportKind() string { return ImportKindEvent }
+
 // ProjectExport is one project row in export shape.
 type ProjectExport struct {
 	ID        int64           `json:"id"`
@@ -359,3 +503,6 @@ type ProjectExport struct {
 	Metadata  json.RawMessage `json:"metadata"`
 	Revision  int64           `json:"revision"`
 }
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*ProjectExport) ImportKind() string { return ImportKindProject }

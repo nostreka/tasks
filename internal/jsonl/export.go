@@ -103,6 +103,17 @@ func exportSnapshot(ctx context.Context, d exportQuerier, w io.Writer, opts Expo
 			return err
 		}
 	}
+	if sourceSchemaVersion >= 26 {
+		if err := exportExternalFieldMappings(ctx, d, enc, opts); err != nil {
+			return err
+		}
+		if err := exportExternalRootBindings(ctx, d, enc, opts); err != nil {
+			return err
+		}
+		if err := exportExternalFieldStates(ctx, d, enc, opts); err != nil {
+			return err
+		}
+	}
 	if sourceSchemaVersion >= 12 {
 		if err := exportFederationBindings(ctx, d, enc, opts, sourceSchemaVersion); err != nil {
 			return err
@@ -509,30 +520,7 @@ func exportIssueSyncStatus(ctx context.Context, d exportQuerier, enc *Encoder, o
 	if !hasBreakdown {
 		return exportIssueSyncStatusV17(ctx, d, enc, opts)
 	}
-	query := `SELECT binding_id, project_id,
-	                 CAST(sync_started_at AS TEXT), CAST(last_attempt_at AS TEXT),
-	                 CAST(last_success_at AS TEXT), CAST(last_error_at AS TEXT),
-	                 last_error, last_created, last_updated, last_unchanged,
-	                 last_comments
-	            FROM issue_sync_status`
-	args := []any{}
-	if opts.ProjectID > 0 {
-		query += ` WHERE project_id = ?`
-		args = append(args, opts.ProjectID)
-	}
-	query += ` ORDER BY binding_id ASC`
-	rows, err := d.QueryContext(ctx, query, args...)
-	if err != nil {
-		return fmt.Errorf("export issue_sync_status: %w", err)
-	}
-	return scanRecords(rows, KindIssueSyncStatus, enc, func(rows *sql.Rows) (db.IssueSyncStatusExport, error) {
-		var rec db.IssueSyncStatusExport
-		err := rows.Scan(&rec.BindingID, &rec.ProjectID, &rec.SyncStartedAt,
-			&rec.LastAttemptAt, &rec.LastSuccessAt, &rec.LastErrorAt,
-			&rec.LastError, &rec.LastCreated, &rec.LastUpdated,
-			&rec.LastUnchanged, &rec.LastComments)
-		return rec, err
-	})
+	return exportIssueSyncStatusFromTable(ctx, d, enc, opts, "issue_sync_status")
 }
 
 func exportLegacyGitHubSyncStatus(ctx context.Context, d exportQuerier, enc *Encoder, opts ExportOptions) error {
@@ -1096,6 +1084,154 @@ func exportImportMappings(ctx context.Context, d exportQuerier, enc *Encoder, op
 	})
 }
 
+func exportExternalFieldMappings(ctx context.Context, d exportQuerier, enc *Encoder, opts ExportOptions) error {
+	query := `SELECT m.connector_instance, m.kata_field, m.external_field_id,
+	                 m.external_field_name, m.accepted_kinds_json, m.nullable,
+	                 m.writable, m.schema_revision, m.active,
+	                 m.created_at, m.updated_at
+	          FROM external_field_mappings m`
+	var args []any
+	if opts.ProjectID > 0 {
+		query += ` WHERE (m.active = 1 AND EXISTS (
+			SELECT 1 FROM external_root_bindings b
+			JOIN issues i ON i.id = b.issue_id
+			WHERE b.connector_instance = m.connector_instance AND b.project_id = ?`
+		args = append(args, opts.ProjectID)
+		if !opts.IncludeDeleted {
+			query += ` AND i.deleted_at IS NULL`
+		}
+		query += `)) OR EXISTS (
+			SELECT 1 FROM external_field_states s
+			JOIN external_root_bindings b ON b.id = s.binding_id
+			JOIN issues i ON i.id = b.issue_id
+			WHERE s.mapping_id = m.id AND b.project_id = ?`
+		args = append(args, opts.ProjectID)
+		if !opts.IncludeDeleted {
+			query += ` AND i.deleted_at IS NULL`
+		}
+		query += `)`
+	}
+	query += ` ORDER BY m.id ASC`
+	rows, err := d.QueryContext(ctx, query, args...)
+	if err != nil {
+		return fmt.Errorf("export external_field_mappings: %w", err)
+	}
+	return scanRecords(rows, KindExternalFieldMapping, enc, func(rows *sql.Rows) (db.ExternalFieldMappingExport, error) {
+		var rec db.ExternalFieldMappingExport
+		var accepted string
+		var nullable, writable, active int
+		if err := rows.Scan(&rec.ConnectorInstance, &rec.KataField, &rec.ExternalFieldID,
+			&rec.ExternalFieldName, &accepted, &nullable, &writable,
+			&rec.SchemaRevision, &active, &rec.CreatedAt, &rec.UpdatedAt); err != nil {
+			return db.ExternalFieldMappingExport{}, err
+		}
+		if err := json.Unmarshal([]byte(accepted), &rec.AcceptedKinds); err != nil {
+			return db.ExternalFieldMappingExport{}, fmt.Errorf("decode external field accepted kinds: %w", err)
+		}
+		rec.Nullable, rec.Writable, rec.Active = nullable != 0, writable != 0, active != 0
+		return rec, nil
+	})
+}
+
+func exportExternalRootBindings(ctx context.Context, d exportQuerier, enc *Encoder, opts ExportOptions) error {
+	query := `SELECT b.uid, p.uid, i.uid, rm.source, rm.external_id,
+	                 b.connector_instance, b.external_root_key, b.external_account_key,
+	                 b.active, b.enabled, b.receive_comments, b.publish_comments,
+	                 b.complete_external, b.paused_reason, b.last_external_state,
+	                 b.last_external_revision, b.receive_comments_after,
+	                 b.publish_comments_after, b.pending_comment_uid,
+	                 b.pending_comment_started_at, b.last_attempt_at, b.last_success_at,
+	                 b.last_error_at, b.last_error, b.consecutive_failures,
+	                 b.next_attempt_at, b.created_at, b.updated_at, b.unbound_at
+	          FROM external_root_bindings b
+	          JOIN projects p ON p.id = b.project_id
+	          JOIN issues i ON i.id = b.issue_id
+	          JOIN import_mappings rm ON rm.id = b.root_mapping_id`
+	var clauses []string
+	var args []any
+	if opts.ProjectID > 0 {
+		clauses = append(clauses, `b.project_id = ?`)
+		args = append(args, opts.ProjectID)
+	}
+	if !opts.IncludeDeleted {
+		clauses = append(clauses, `i.deleted_at IS NULL`)
+	}
+	query += whereClause(clauses) + ` ORDER BY b.id ASC`
+	rows, err := d.QueryContext(ctx, query, args...)
+	if err != nil {
+		return fmt.Errorf("export external_root_bindings: %w", err)
+	}
+	return scanRecords(rows, KindExternalRootBinding, enc, func(rows *sql.Rows) (db.ExternalRootBindingExport, error) {
+		var rec db.ExternalRootBindingExport
+		var active, enabled, receive, publish, complete int
+		err := rows.Scan(&rec.UID, &rec.ProjectUID, &rec.IssueUID,
+			&rec.RootMappingSource, &rec.RootMappingExternalID,
+			&rec.ConnectorInstance, &rec.ExternalRootKey, &rec.ExternalAccountKey,
+			&active, &enabled, &receive, &publish, &complete, &rec.PausedReason,
+			&rec.LastExternalState, &rec.LastExternalRevision,
+			&rec.ReceiveCommentsAfter, &rec.PublishCommentsAfter,
+			&rec.PendingCommentUID, &rec.PendingCommentStartedAt,
+			&rec.LastAttemptAt, &rec.LastSuccessAt, &rec.LastErrorAt, &rec.LastError,
+			&rec.ConsecutiveFailures, &rec.NextAttemptAt, &rec.CreatedAt,
+			&rec.UpdatedAt, &rec.UnboundAt)
+		if err != nil {
+			return db.ExternalRootBindingExport{}, err
+		}
+		rec.Active, rec.Enabled = active != 0, enabled != 0
+		rec.ReceiveComments, rec.PublishComments = receive != 0, publish != 0
+		rec.CompleteExternal = complete != 0
+		return rec, nil
+	})
+}
+
+func exportExternalFieldStates(ctx context.Context, d exportQuerier, enc *Encoder, opts ExportOptions) error {
+	query := `SELECT b.uid, m.connector_instance, m.kata_field,
+	                 m.external_field_id, m.schema_revision, m.created_at,
+	                 s.baseline_json, s.conflict_kata, s.conflict_external,
+	                 s.conflicted, s.conflict_at, s.updated_at
+	          FROM external_field_states s
+	          JOIN external_root_bindings b ON b.id = s.binding_id
+	          JOIN external_field_mappings m ON m.id = s.mapping_id
+	          JOIN issues i ON i.id = b.issue_id`
+	var clauses []string
+	var args []any
+	if opts.ProjectID > 0 {
+		clauses = append(clauses, `b.project_id = ?`)
+		args = append(args, opts.ProjectID)
+	}
+	if !opts.IncludeDeleted {
+		clauses = append(clauses, `i.deleted_at IS NULL`)
+	}
+	query += whereClause(clauses) + ` ORDER BY b.id ASC, m.id ASC`
+	rows, err := d.QueryContext(ctx, query, args...)
+	if err != nil {
+		return fmt.Errorf("export external_field_states: %w", err)
+	}
+	return scanRecords(rows, KindExternalFieldState, enc, func(rows *sql.Rows) (db.ExternalFieldStateExport, error) {
+		var rec db.ExternalFieldStateExport
+		var baseline, conflictKata, conflictExternal sql.NullString
+		var conflicted int
+		if err := rows.Scan(&rec.BindingUID, &rec.MappingConnectorInstance,
+			&rec.MappingKataField, &rec.MappingExternalFieldID,
+			&rec.MappingSchemaRevision, &rec.MappingCreatedAt,
+			&baseline, &conflictKata, &conflictExternal, &conflicted,
+			&rec.ConflictAt, &rec.UpdatedAt); err != nil {
+			return db.ExternalFieldStateExport{}, err
+		}
+		if baseline.Valid {
+			rec.Baseline = json.RawMessage(baseline.String)
+		}
+		if conflictKata.Valid {
+			rec.ConflictKata = json.RawMessage(conflictKata.String)
+		}
+		if conflictExternal.Valid {
+			rec.ConflictExternal = json.RawMessage(conflictExternal.String)
+		}
+		rec.Conflicted = conflicted != 0
+		return rec, nil
+	})
+}
+
 func exportFederationBindings(
 	ctx context.Context,
 	d exportQuerier,
@@ -1439,30 +1575,9 @@ func exportEvents(ctx context.Context, d exportQuerier, enc *Encoder, opts Expor
 		ContentHash       string          `json:"content_hash"`
 		CreatedAt         string          `json:"created_at"`
 	}
-	// See exportEventsV2 for the kata#1 design call: live-only export
-	// keeps aggregated issue.links_changed events whose related_issue_id
-	// points at a now-soft-deleted peer, but the peer's row is omitted
-	// from the export — so the FK must be scrubbed at emit time so the
-	// JSONL round-trips. The payload's *_uids slices retain the orphan
-	// reference for historical context.
-	//
-	// Scrub related_issue_id when the peer is missing entirely
-	// (any event type) OR, on live-only export, when an
-	// issue.links_changed peer is soft-deleted (kata#1 history-
-	// preservation rule). Peer-missing must be checked first so
-	// `peer.deleted_at` doesn't dereference a NULL row.
-	scrubCondition := `(peer.id IS NULL AND events.related_issue_id IS NOT NULL)`
-	if !opts.IncludeDeleted {
-		scrubCondition += ` OR (events.type = 'issue.links_changed' AND peer.deleted_at IS NOT NULL)`
-	}
-	relatedIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_id END`
-	relatedUIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_uid END`
-	subjectLiveClause := `((events.issue_id IS NULL AND events.issue_uid IS NULL) OR subject_issue.id IS NOT NULL)`
-	if !opts.IncludeDeleted {
-		subjectLiveClause = `((events.issue_id IS NULL AND events.issue_uid IS NULL) OR (subject_issue.id IS NOT NULL AND subject_issue.deleted_at IS NULL))`
-	}
+	policy := newEventOrphanPolicy(opts)
 	query := fmt.Sprintf(`SELECT events.id, events.uid, events.origin_instance_uid, events.project_id, export_project.uid, %s, events.issue_id, events.issue_uid,
-	                 `+relatedIDExpr+`, `+relatedUIDExpr+`,
+	                 `+policy.relatedIDExpr()+`, `+policy.relatedUIDExpr()+`,
 	                 events.type, events.actor, events.payload, events.hlc_physical_ms, events.hlc_counter, events.content_hash,
 	                 CAST(events.created_at AS TEXT)
 	          FROM events%s
@@ -1470,8 +1585,8 @@ func exportEvents(ctx context.Context, d exportQuerier, enc *Encoder, opts Expor
 	          LEFT JOIN issues subject_issue ON subject_issue.project_id = events.project_id
 	               AND (subject_issue.id = events.issue_id OR (events.issue_id IS NULL AND events.issue_uid IS NOT NULL AND subject_issue.uid = events.issue_uid))
 	          LEFT JOIN issues peer ON peer.id = events.related_issue_id`, projectNameExpr, joinProjects)
-	clauses, args := eventExportWhereClauses(opts)
-	clauses = append([]string{subjectLiveClause}, clauses...)
+	clauses, args := policy.whereClauses(opts)
+	clauses = append([]string{policy.subjectLiveClause(true)}, clauses...)
 	query += whereClause(clauses) + ` ORDER BY events.id ASC`
 	rows, err := d.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -1528,20 +1643,15 @@ func exportEventsV8(ctx context.Context, d exportQuerier, enc *Encoder, opts Exp
 		Payload           json.RawMessage `json:"payload"`
 		CreatedAt         string          `json:"created_at"`
 	}
-	scrubCondition := `(peer.id IS NULL AND events.related_issue_id IS NOT NULL)`
-	if !opts.IncludeDeleted {
-		scrubCondition += ` OR (events.type = 'issue.links_changed' AND peer.deleted_at IS NOT NULL)`
-	}
-	relatedIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_id END`
-	relatedUIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_uid END`
+	policy := newEventOrphanPolicy(opts)
 	query := fmt.Sprintf(`SELECT events.id, events.uid, events.origin_instance_uid, events.project_id, %s, events.issue_id, events.issue_uid,
-	                 `+relatedIDExpr+`, `+relatedUIDExpr+`,
+	                 `+policy.relatedIDExpr()+`, `+policy.relatedUIDExpr()+`,
 	                 events.type, events.actor, events.payload, CAST(events.created_at AS TEXT)
 	          FROM events%s
 	          LEFT JOIN issues subject_issue ON subject_issue.id = events.issue_id
 	          LEFT JOIN issues peer ON peer.id = events.related_issue_id`, projectNameExpr, joinProjects)
-	clauses, args := eventExportWhereClauses(opts)
-	clauses = append([]string{`(events.issue_id IS NULL OR subject_issue.id IS NOT NULL)`}, clauses...)
+	clauses, args := policy.whereClauses(opts)
+	clauses = append([]string{policy.subjectLiveClause(false)}, clauses...)
 	query += whereClause(clauses) + ` ORDER BY events.id ASC`
 	rows, err := d.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -1583,20 +1693,15 @@ func exportEventsV3(ctx context.Context, d exportQuerier, enc *Encoder, opts Exp
 		Payload           json.RawMessage `json:"payload"`
 		CreatedAt         string          `json:"created_at"`
 	}
-	scrubCondition := `(peer.id IS NULL AND events.related_issue_id IS NOT NULL)`
-	if !opts.IncludeDeleted {
-		scrubCondition += ` OR (events.type = 'issue.links_changed' AND peer.deleted_at IS NOT NULL)`
-	}
-	relatedIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_id END`
-	relatedUIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_uid END`
+	policy := newEventOrphanPolicy(opts)
 	query := fmt.Sprintf(`SELECT events.id, events.uid, events.origin_instance_uid, events.project_id, %s, events.issue_id, events.issue_uid,
-	                 events.issue_number, `+relatedIDExpr+`, `+relatedUIDExpr+`,
+	                 events.issue_number, `+policy.relatedIDExpr()+`, `+policy.relatedUIDExpr()+`,
 	                 events.type, events.actor, events.payload, CAST(events.created_at AS TEXT)
 	          FROM events%s
 	          LEFT JOIN issues subject_issue ON subject_issue.id = events.issue_id
 	          LEFT JOIN issues peer ON peer.id = events.related_issue_id`, projectNameExpr, joinProjects)
-	clauses, args := eventExportWhereClauses(opts)
-	clauses = append([]string{`(events.issue_id IS NULL OR subject_issue.id IS NOT NULL)`}, clauses...)
+	clauses, args := policy.whereClauses(opts)
+	clauses = append([]string{policy.subjectLiveClause(false)}, clauses...)
 	query += whereClause(clauses) + ` ORDER BY events.id ASC`
 	rows, err := d.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -1634,28 +1739,15 @@ func exportEventsV2(ctx context.Context, d exportQuerier, enc *Encoder, opts Exp
 		Payload         json.RawMessage `json:"payload"`
 		CreatedAt       string          `json:"created_at"`
 	}
-	// Live-only export keeps issue.links_changed events whose
-	// related_issue_id points at a soft-deleted peer (the iteration-21
-	// preservation rule) but the peer's `issues` row is intentionally
-	// omitted, so emitting the FK as-is would dangle on import. Scrub
-	// related_issue_id / related_issue_uid to NULL in that case so the
-	// JSONL round-trips. The payload's *_uids slices retain the orphan
-	// UID for historical context. include_deleted=true exports both
-	// sides, so the FK roundtrips fine — leave the columns alone there.
-	scrubCondition := `(peer.id IS NULL AND events.related_issue_id IS NOT NULL)`
-	if !opts.IncludeDeleted {
-		scrubCondition += ` OR (events.type = 'issue.links_changed' AND peer.deleted_at IS NOT NULL)`
-	}
-	relatedIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_id END`
-	relatedUIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_uid END`
+	policy := newEventOrphanPolicy(opts)
 	query := fmt.Sprintf(`SELECT events.id, events.project_id, %s, events.issue_id, events.issue_uid,
-	                 events.issue_number, `+relatedIDExpr+`, `+relatedUIDExpr+`,
+	                 events.issue_number, `+policy.relatedIDExpr()+`, `+policy.relatedUIDExpr()+`,
 	                 events.type, events.actor, events.payload, CAST(events.created_at AS TEXT)
 	          FROM events%s
 	          LEFT JOIN issues subject_issue ON subject_issue.id = events.issue_id
 	          LEFT JOIN issues peer ON peer.id = events.related_issue_id`, projectNameExpr, joinProjects)
-	clauses, args := eventExportWhereClauses(opts)
-	clauses = append([]string{`(events.issue_id IS NULL OR subject_issue.id IS NOT NULL)`}, clauses...)
+	clauses, args := policy.whereClauses(opts)
+	clauses = append([]string{policy.subjectLiveClause(false)}, clauses...)
 	query += whereClause(clauses) + ` ORDER BY events.id ASC`
 	rows, err := d.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -1691,21 +1783,16 @@ func exportEventsV1(ctx context.Context, d exportQuerier, enc *Encoder, opts Exp
 		Payload        json.RawMessage `json:"payload"`
 		CreatedAt      string          `json:"created_at"`
 	}
-	// See exportEventsV2 above for why aggregated issue.links_changed
-	// events on a soft-deleted peer get their related_issue_id scrubbed
-	// in live-only exports. V1 has no related_issue_uid column.
-	scrubCondition := `(peer.id IS NULL AND events.related_issue_id IS NOT NULL)`
-	if !opts.IncludeDeleted {
-		scrubCondition += ` OR (events.type = 'issue.links_changed' AND peer.deleted_at IS NOT NULL)`
-	}
-	relatedIDExpr := `CASE WHEN ` + scrubCondition + ` THEN NULL ELSE events.related_issue_id END`
+	// V1 has no related_issue_uid column, so only related_issue_id is
+	// scrubbed; see eventOrphanPolicy for the rule itself.
+	policy := newEventOrphanPolicy(opts)
 	query := fmt.Sprintf(`SELECT events.id, events.project_id, %s, events.issue_id, events.issue_number,
-	                 `+relatedIDExpr+`, events.type, events.actor, events.payload, CAST(events.created_at AS TEXT)
+	                 `+policy.relatedIDExpr()+`, events.type, events.actor, events.payload, CAST(events.created_at AS TEXT)
 	          FROM events%s
 	          LEFT JOIN issues subject_issue ON subject_issue.id = events.issue_id
 	          LEFT JOIN issues peer ON peer.id = events.related_issue_id`, projectNameExpr, joinProjects)
-	clauses, args := eventExportWhereClauses(opts)
-	clauses = append([]string{`(events.issue_id IS NULL OR subject_issue.id IS NOT NULL)`}, clauses...)
+	clauses, args := policy.whereClauses(opts)
+	clauses = append([]string{policy.subjectLiveClause(false)}, clauses...)
 	query += whereClause(clauses) + ` ORDER BY events.id ASC`
 	rows, err := d.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -2066,28 +2153,81 @@ func linkExportWhere(opts ExportOptions) (string, []any) {
 	return whereClause(clauses), args
 }
 
-// eventExportWhereClauses returns the individual WHERE clauses (not a joined
-// string like its issueExportWhere / linkExportWhere siblings) so callers can
-// prepend the JOIN-dependent subject_issue orphan filter before assembling
-// the final WHERE. The clauses below cover the soft-delete dimension; orphan
-// filtering rides on the subject_issue / peer LEFT JOINs in each variant.
-func eventExportWhereClauses(opts ExportOptions) ([]string, []any) {
+// eventOrphanPolicy is the kata#1 peer-reference disposition: which events
+// survive export, and which related_* columns are NULL-scrubbed on the way
+// out. Both halves live here because they must agree -- a fully-missing peer
+// must pass the WHERE filter so the SELECT-side CASE can scrub it, while a
+// soft-deleted non-aggregated peer must be dropped by the WHERE. The five
+// version-gated event projections differ only by column list and each apply
+// this same rule.
+//
+// Design call (kata#1): live-only export keeps aggregated
+// issue.links_changed events whose related_issue_id points at a
+// now-soft-deleted peer, but the peer's row is omitted from the export -- so
+// the FK is scrubbed at emit time and the JSONL round-trips. The payload's
+// *_uids slices retain the orphan reference for historical context.
+type eventOrphanPolicy struct{ includeDeleted bool }
+
+func newEventOrphanPolicy(opts ExportOptions) eventOrphanPolicy {
+	return eventOrphanPolicy{includeDeleted: opts.IncludeDeleted}
+}
+
+// scrubCondition is true for a peer reference that must not reach the wire:
+// a peer missing entirely (any event type) OR, on live-only export, an
+// issue.links_changed peer that is soft-deleted. Peer-missing is checked
+// first so `peer.deleted_at` never dereferences a NULL row.
+func (p eventOrphanPolicy) scrubCondition() string {
+	condition := `(peer.id IS NULL AND events.related_issue_id IS NOT NULL)`
+	if !p.includeDeleted {
+		condition += ` OR (events.type = 'issue.links_changed' AND peer.deleted_at IS NOT NULL)`
+	}
+	return condition
+}
+
+func (p eventOrphanPolicy) relatedIDExpr() string {
+	return `CASE WHEN ` + p.scrubCondition() + ` THEN NULL ELSE events.related_issue_id END`
+}
+
+// relatedUIDExpr is not called by the v1 projection: that schema has no
+// related_issue_uid column.
+func (p eventOrphanPolicy) relatedUIDExpr() string {
+	return `CASE WHEN ` + p.scrubCondition() + ` THEN NULL ELSE events.related_issue_uid END`
+}
+
+// subjectLiveClause keeps an event whose subject issue is absent from the
+// export out of the output. The two shapes are deliberately different, not an
+// accident of copying: uidAware is the current projection's project-scoped
+// join, which resolves the subject by id OR uid and is soft-delete sensitive
+// on live-only export; the legacy shape matches on issue_id alone and relies
+// on the WHERE half for the soft-delete dimension.
+func (p eventOrphanPolicy) subjectLiveClause(uidAware bool) string {
+	if !uidAware {
+		return `(events.issue_id IS NULL OR subject_issue.id IS NOT NULL)`
+	}
+	if p.includeDeleted {
+		return `((events.issue_id IS NULL AND events.issue_uid IS NULL) OR subject_issue.id IS NOT NULL)`
+	}
+	return `((events.issue_id IS NULL AND events.issue_uid IS NULL) OR (subject_issue.id IS NOT NULL AND subject_issue.deleted_at IS NULL))`
+}
+
+// whereClauses returns the individual WHERE clauses (not a joined string like
+// the issueExportWhere / linkExportWhere siblings) so callers can prepend the
+// JOIN-dependent subject_issue filter before assembling the final WHERE.
+func (p eventOrphanPolicy) whereClauses(opts ExportOptions) ([]string, []any) {
 	clauses := []string{}
 	args := []any{}
 	if opts.ProjectID > 0 {
 		clauses = append(clauses, `events.project_id = ?`)
 		args = append(args, opts.ProjectID)
 	}
-	if !opts.IncludeDeleted {
-		// See exportEventsV2 / exportEvents commentary for the
-		// kata#1 design call: aggregated issue.links_changed events
-		// retain related_issue_id pointing at a soft-deleted peer
-		// so historical context survives. Per-link issue.linked /
-		// issue.unlinked events still drop via related_issue_id when
-		// the peer is *soft-deleted* — but a fully-missing peer
-		// (orphan FK) must pass through to the SELECT-side CASE
-		// scrub so the event survives with NULL related fields,
-		// matching the issue_id-orphan behavior.
+	if !p.includeDeleted {
+		// Aggregated issue.links_changed events retain related_issue_id
+		// pointing at a soft-deleted peer so historical context survives.
+		// Per-link issue.linked / issue.unlinked events still drop via
+		// related_issue_id when the peer is *soft-deleted* -- but a
+		// fully-missing peer (orphan FK) must pass through to the
+		// SELECT-side CASE scrub so the event survives with NULL related
+		// fields, matching the issue_id-orphan behavior.
 		clauses = append(clauses,
 			`(events.issue_id IS NULL OR EXISTS (SELECT 1 FROM issues WHERE issues.id = events.issue_id AND issues.deleted_at IS NULL))`,
 			`(events.related_issue_id IS NULL OR events.type = 'issue.links_changed' OR NOT EXISTS (SELECT 1 FROM issues WHERE issues.id = events.related_issue_id AND issues.deleted_at IS NOT NULL))`,

@@ -31,7 +31,7 @@ func registerClaimHandlers(humaAPI huma.API, cfg ServerConfig) {
 		Path:        "/api/v1/projects/{project_id}/issues/{ref}/lease/actions/acquire",
 	}, func(ctx context.Context, in *api.ClaimActionRequest) (*api.ClaimActionResponse, error) {
 		ctx, principal, err := resolveClaimPrincipal(ctx, cfg, in.ProjectID, in.Authorization, in.Body,
-			HostFederationOperation{ID: "acquireIssueLease", Mutation: true}, true, true)
+			federationTransportOperation("acquireIssueLease"), true)
 		if err != nil {
 			return nil, err
 		}
@@ -48,7 +48,7 @@ func registerClaimHandlers(humaAPI huma.API, cfg ServerConfig) {
 		Path:        "/api/v1/projects/{project_id}/issues/{ref}/lease/actions/renew",
 	}, func(ctx context.Context, in *api.ClaimActionRequest) (*api.ClaimActionResponse, error) {
 		ctx, principal, err := resolveClaimPrincipal(ctx, cfg, in.ProjectID, in.Authorization, in.Body,
-			HostFederationOperation{ID: "renewIssueLease", Mutation: true}, true, true)
+			federationTransportOperation("renewIssueLease"), true)
 		if err != nil {
 			return nil, err
 		}
@@ -65,7 +65,7 @@ func registerClaimHandlers(humaAPI huma.API, cfg ServerConfig) {
 		Path:        "/api/v1/projects/{project_id}/issues/{ref}/lease/actions/release",
 	}, func(ctx context.Context, in *api.ClaimActionRequest) (*api.ClaimActionResponse, error) {
 		ctx, principal, err := resolveClaimPrincipal(ctx, cfg, in.ProjectID, in.Authorization, in.Body,
-			HostFederationOperation{ID: "releaseIssueLease", Mutation: true}, true, true)
+			federationTransportOperation("releaseIssueLease"), true)
 		if err != nil {
 			return nil, err
 		}
@@ -82,7 +82,7 @@ func registerClaimHandlers(humaAPI huma.API, cfg ServerConfig) {
 		Path:        "/api/v1/projects/{project_id}/issues/{ref}/lease/actions/force_release",
 	}, func(ctx context.Context, in *api.ClaimActionRequest) (*api.ClaimActionResponse, error) {
 		ctx, principal, err := resolveClaimPrincipal(ctx, cfg, in.ProjectID, in.Authorization, in.Body,
-			HostFederationOperation{ID: "forceReleaseIssueLease", Mutation: true}, false, true)
+			federationTransportOperation("forceReleaseIssueLease"), false)
 		if err != nil {
 			return nil, err
 		}
@@ -109,12 +109,14 @@ func registerClaimHandlers(humaAPI huma.API, cfg ServerConfig) {
 		})
 		if err != nil {
 			if errors.Is(err, db.ErrClaimExpired) {
-				emitClaimEvents(cfg, result.Events)
+				cfg.Publish().EventsByProject(result.Events)
 			}
 			return nil, claimAPIError(err)
 		}
-		emitClaimEvents(cfg, result.Events)
-		emitClaimEvent(cfg, in.ProjectID, result.Event)
+		cfg.Publish().EventsByProject(result.Events)
+		if result.Event != nil {
+			cfg.Publish().Event(in.ProjectID, *result.Event)
+		}
 		return &api.ClaimActionResponse{Body: claimResultBody(result)}, nil
 	})
 
@@ -171,8 +173,10 @@ func handleClaimAcquire(
 			}
 			return api.ClaimActionResponseBody{}, claimAPIError(err)
 		}
-		emitClaimEvents(cfg, result.Events)
-		emitClaimEvent(cfg, projectID, result.Event)
+		cfg.Publish().EventsByProject(result.Events)
+		if result.Event != nil {
+			cfg.Publish().Event(projectID, *result.Event)
+		}
 		if err := federationFailpoint("after_claim_grant_commit_before_response"); err != nil {
 			return api.ClaimActionResponseBody{}, api.NewError(http.StatusInternalServerError, "federation_failpoint", err.Error(), "", nil)
 		}
@@ -240,11 +244,11 @@ func handleClaimRenew(
 		})
 		if err != nil {
 			if errors.Is(err, db.ErrClaimExpired) {
-				emitClaimEvents(cfg, result.Events)
+				cfg.Publish().EventsByProject(result.Events)
 			}
 			return api.ClaimActionResponseBody{}, claimAPIError(err)
 		}
-		emitClaimEvents(cfg, result.Events)
+		cfg.Publish().EventsByProject(result.Events)
 		return claimResultBody(result), nil
 	}
 	remote, cred, err := claimForwardClient(ctx, cfg, binding)
@@ -290,12 +294,14 @@ func handleClaimRelease(
 		})
 		if err != nil {
 			if errors.Is(err, db.ErrClaimExpired) {
-				emitClaimEvents(cfg, result.Events)
+				cfg.Publish().EventsByProject(result.Events)
 			}
 			return api.ClaimActionResponseBody{}, claimAPIError(err)
 		}
-		emitClaimEvents(cfg, result.Events)
-		emitClaimEvent(cfg, projectID, result.Event)
+		cfg.Publish().EventsByProject(result.Events)
+		if result.Event != nil {
+			cfg.Publish().Event(projectID, *result.Event)
+		}
 		return claimResultBody(result), nil
 	}
 	remote, cred, err := claimForwardClient(ctx, cfg, binding)
@@ -328,7 +334,7 @@ func handleClaimStatus(ctx context.Context, cfg ServerConfig, projectID int64, r
 		if err != nil {
 			return api.ClaimStatusBody{}, claimAPIError(err)
 		}
-		emitClaimEvents(cfg, status.Events)
+		cfg.Publish().EventsByProject(status.Events)
 		return claimStatusBody(status), nil
 	}
 	remote, cred, err := claimForwardClient(ctx, cfg, binding)
@@ -570,17 +576,15 @@ func newClaimHubClient(ctx context.Context, baseURL, token string, allowInsecure
 	}, nil
 }
 
+// configureClaimHubBearerClient pins the hub's own token to the hub origin.
+// This is a hub client, never the local daemon: the local daemon's global
+// token must never reach it.
 func configureClaimHubBearerClient(c *http.Client, baseURL, token string, allowInsecure bool) error {
+	policy := config.BearerPolicy{AllowInsecurePlaintext: allowInsecure}
 	if !allowInsecure {
-		return config.ConfigureBearerClient(c, baseURL, token)
+		policy.TrustPrivateNetwork = config.ResolvedBearerTrustPrivateNetwork()
 	}
-	origin, err := config.BearerOriginForBaseURLAllowInsecure(baseURL)
-	if err != nil {
-		return err
-	}
-	c.Transport = config.BearerTransportWithPolicy(c.Transport, token, origin,
-		config.BearerPolicy{AllowInsecurePlaintext: true})
-	return nil
+	return policy.ConfigureClient(c, baseURL, token)
 }
 
 func newClaimHubHTTPClient(ctx context.Context, baseURL string) (*http.Client, error) {
@@ -663,6 +667,9 @@ func (c *claimHubClient) ReleaseClaim(
 func (c *claimHubClient) ClaimStatus(ctx context.Context, hubProjectID int64, ref string) (api.ClaimStatusBody, error) {
 	var body api.ClaimStatusBody
 	err := c.getJSON(ctx, claimHubPath(hubProjectID, ref, "lease"), &body)
+	if err == nil {
+		normalizeForwardedClaimStatus(&body)
+	}
 	return body, err
 }
 
@@ -675,7 +682,24 @@ func (c *claimHubClient) claimAction(
 ) (api.ClaimActionResponseBody, error) {
 	var body api.ClaimActionResponseBody
 	err := c.postJSON(ctx, claimHubPath(hubProjectID, ref, "lease/actions/"+action), req, &body)
+	if err == nil {
+		normalizeForwardedClaimActionResponse(&body)
+	}
 	return body, err
+}
+
+func normalizeForwardedClaimActionResponse(body *api.ClaimActionResponseBody) {
+	if body.Lease == nil {
+		body.Lease = body.Claim
+	}
+	body.MirrorDeprecatedClaimFields()
+}
+
+func normalizeForwardedClaimStatus(body *api.ClaimStatusBody) {
+	if body.Lease == nil {
+		body.Lease = body.Claim
+	}
+	body.MirrorDeprecatedClaimFields()
 }
 
 func (c *claimHubClient) getJSON(ctx context.Context, path string, out any) error {
@@ -781,25 +805,25 @@ func claimAPIError(err error) error {
 }
 
 func claimResultBody(result db.LeaseResult) api.ClaimActionResponseBody {
-	lease := issueClaimOut(result.Claim)
-	return api.ClaimActionResponseBody{
+	body := api.ClaimActionResponseBody{
 		Granted: result.Granted,
 		Holder:  claimPrincipalOut(result.Holder),
-		Lease:   lease,
-		Claim:   lease,
+		Lease:   issueClaimOut(result.Claim),
 		Event:   result.Event,
 	}
+	body.MirrorDeprecatedClaimFields()
+	return body
 }
 
 func claimStatusBody(status db.ClaimStatus) api.ClaimStatusBody {
-	lease := issueClaimOut(status.Claim)
-	return api.ClaimStatusBody{
+	body := api.ClaimStatusBody{
 		Held:   status.Held,
 		Holder: claimPrincipalOut(status.Holder),
-		Lease:  lease,
-		Claim:  lease,
+		Lease:  issueClaimOut(status.Claim),
 		HubNow: status.HubNow,
 	}
+	body.MirrorDeprecatedClaimFields()
+	return body
 }
 
 const showClaimStatusRetryAfter = time.Minute
@@ -835,7 +859,7 @@ func refreshShowClaimStatus(ctx context.Context, cfg ServerConfig, issue db.Issu
 			if err != nil {
 				return nil, claimAPIError(err)
 			}
-			emitClaimEvents(cfg, status.Events)
+			cfg.Publish().EventsByProject(status.Events)
 			hubNow := status.HubNow
 			if hubNow.IsZero() {
 				return nil, nil
@@ -946,18 +970,15 @@ func hydrateClaimOutForIssue(ctx context.Context, cfg ServerConfig, issue db.Iss
 	if err != nil {
 		return internalAPIError(err)
 	}
-	out.Body.Claim = issueClaimOut(status.Claim)
-	out.Body.Lease = out.Body.Claim
+	out.Body.Lease = issueClaimOut(status.Claim)
 	if len(pending) > 0 {
-		out.Body.PendingClaims = pendingClaimOuts(pending)
-		out.Body.PendingLeases = out.Body.PendingClaims
+		out.Body.PendingLeases = pendingClaimOuts(pending)
 	}
 	if out.Body.Lease != nil || len(pending) > 0 {
 		hubNow := status.HubNow
 		if hubNow.IsZero() {
 			hubNow = now
 		}
-		out.Body.ClaimHubNow = &hubNow
 		out.Body.LeaseHubNow = &hubNow
 	}
 	return nil
@@ -1009,19 +1030,5 @@ func issueClaimOut(claim *db.IssueClaim) *api.IssueClaimOut {
 		ReleaseReason:     claim.ReleaseReason,
 		Revision:          claim.Revision,
 		UpdatedAt:         claim.UpdatedAt,
-	}
-}
-
-func emitClaimEvent(cfg ServerConfig, projectID int64, event *db.Event) {
-	if event == nil {
-		return
-	}
-	cfg.Broadcaster.Broadcast(StreamMsg{Kind: "event", Event: event, ProjectID: projectID})
-	cfg.Hooks.Enqueue(*event)
-}
-
-func emitClaimEvents(cfg ServerConfig, events []db.Event) {
-	for i := range events {
-		emitClaimEvent(cfg, events[i].ProjectID, &events[i])
 	}
 }

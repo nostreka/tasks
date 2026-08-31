@@ -3,8 +3,10 @@ package db
 import (
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
+	"time"
 
 	"go.kenn.io/kata/internal/config"
 )
@@ -26,12 +28,201 @@ func ReplayEventProjectName(event *EventExport, currentName string, recomputeHas
 
 // ValidateImportRecords checks the normalized replay union before a backend
 // opens a transaction. A malformed envelope therefore cannot partially mutate
-// either storage implementation.
+// either storage implementation. The interface makes kind/payload
+// disagreement unrepresentable, so only two failures remain: a missing
+// payload, and a type outside the replay union (the interface is exported, so
+// an out-of-tree type could implement it and reach a backend's default arm
+// inside the transaction).
 func ValidateImportRecords(records []ImportRecord) error {
 	for i, record := range records {
-		if err := record.Validate(); err != nil {
+		if err := validateImportRecord(record); err != nil {
 			return fmt.Errorf("import record %d: %w", i, err)
 		}
+	}
+	if err := validateReplayExternalFieldMappingIdentities(records); err != nil {
+		return err
+	}
+	return validateReplayBindingScopedMappings(records)
+}
+
+func validateReplayExternalFieldMappingIdentities(records []ImportRecord) error {
+	type portableIdentity struct {
+		connectorInstance string
+		kataField         string
+		externalFieldID   string
+		schemaRevision    string
+		createdAt         string
+	}
+	seen := make(map[portableIdentity]int)
+	for index, record := range records {
+		mapping, ok := record.(*ExternalFieldMappingExport)
+		if !ok {
+			continue
+		}
+		normalized, err := NormalizeExternalFieldMappingExport(*mapping)
+		if err != nil {
+			return fmt.Errorf("import record %d: %w", index, err)
+		}
+		identity := portableIdentity{
+			connectorInstance: normalized.ConnectorInstance,
+			kataField:         normalized.KataField,
+			externalFieldID:   normalized.ExternalFieldID,
+			schemaRevision:    normalized.SchemaRevision,
+			createdAt:         normalized.CreatedAt.UTC().Format(time.RFC3339Nano),
+		}
+		if first, duplicate := seen[identity]; duplicate {
+			return fmt.Errorf(
+				"import record %d: %w: duplicate portable identity from record %d",
+				index, ErrExternalFieldMappingValidation, first,
+			)
+		}
+		seen[identity] = index
+	}
+	return nil
+}
+
+type replayBindingMappingShape struct {
+	projectID       int64
+	issueID         int64
+	objectType      string
+	requiresComment bool
+}
+
+func validateReplayBindingScopedMappings(records []ImportRecord) error {
+	projectIDs := make(map[string]int64)
+	issues := make(map[string]IssueExport)
+	commentIssueIDs := make(map[int64]int64)
+	for _, record := range records {
+		switch record := record.(type) {
+		case *ProjectExport:
+			projectIDs[record.UID] = record.ID
+		case *IssueExport:
+			issues[record.UID] = *record
+		case *CommentExport:
+			commentIssueIDs[record.ID] = record.IssueID
+		}
+	}
+
+	shapes := make(map[string]replayBindingMappingShape)
+	for _, record := range records {
+		binding, ok := record.(*ExternalRootBindingExport)
+		if !ok {
+			continue
+		}
+		projectID, projectFound := projectIDs[binding.ProjectUID]
+		issue, issueFound := issues[binding.IssueUID]
+		if !projectFound || !issueFound || issue.ProjectID != projectID {
+			continue
+		}
+		bindingIdentity := ExternalRootBinding{
+			UID: binding.UID, ConnectorInstance: binding.ConnectorInstance,
+		}
+		commentShape := replayBindingMappingShape{
+			projectID: projectID, issueID: issue.ID, objectType: "comment", requiresComment: true,
+		}
+		issueShape := replayBindingMappingShape{
+			projectID: projectID, issueID: issue.ID, objectType: ExternalRevisionAnchorObjectType,
+		}
+		shapes[ExternalRootCommentMappingSource(bindingIdentity)] = commentShape
+		shapes[ExternalRootLifecycleMappingSource(bindingIdentity)] = commentShape
+		shapes[ExternalRootPublishedCommentMappingSource(bindingIdentity)] = commentShape
+		shapes[ExternalRootCommentRevisionMappingSource(bindingIdentity)] = issueShape
+		shapes[ExternalRootRevisionMappingSource(bindingIdentity)] = issueShape
+	}
+
+	for index, record := range records {
+		mapping, ok := record.(*ImportMappingExport)
+		if !ok {
+			continue
+		}
+		shape, bindingScoped := shapes[mapping.Source]
+		if !bindingScoped {
+			continue
+		}
+		valid := mapping.ProjectID == shape.projectID &&
+			mapping.IssueID != nil && *mapping.IssueID == shape.issueID &&
+			mapping.ObjectType == shape.objectType &&
+			mapping.LinkID == nil && mapping.Label == nil
+		if shape.requiresComment {
+			valid = valid && mapping.CommentID != nil &&
+				commentIssueIDs[*mapping.CommentID] == shape.issueID
+		} else {
+			valid = valid && mapping.CommentID == nil
+		}
+		if !valid {
+			return fmt.Errorf(
+				"import record %d: %w: binding-scoped mapping does not match its binding issue",
+				index, ErrExternalRootValidation,
+			)
+		}
+	}
+	return nil
+}
+
+func validateImportRecord(record ImportRecord) error {
+	switch rec := record.(type) {
+	case nil:
+		return errors.New("nil record")
+	case *MetaKV:
+		return requireImportPayload(rec, ImportKindMeta)
+	case *ProjectExport:
+		return requireImportPayload(rec, ImportKindProject)
+	case *AliasExport:
+		return requireImportPayload(rec, ImportKindProjectAlias)
+	case *IssueSyncBindingExport:
+		return requireImportPayload(rec, ImportKindIssueSyncBinding)
+	case *IssueSyncStatusExport:
+		return requireImportPayload(rec, ImportKindIssueSyncStatus)
+	case *RecurrenceExport:
+		return requireImportPayload(rec, ImportKindRecurrence)
+	case *IssueExport:
+		return requireImportPayload(rec, ImportKindIssue)
+	case *IssueEmbeddingExport:
+		return requireImportPayload(rec, ImportKindIssueEmbedding)
+	case *CommentExport:
+		return requireImportPayload(rec, ImportKindComment)
+	case *IssueLabelExport:
+		return requireImportPayload(rec, ImportKindIssueLabel)
+	case *LinkExport:
+		return requireImportPayload(rec, ImportKindLink)
+	case *ImportMappingExport:
+		return requireImportPayload(rec, ImportKindImportMapping)
+	case *ExternalFieldMappingExport:
+		return requireImportPayload(rec, ImportKindExternalFieldMapping)
+	case *ExternalRootBindingExport:
+		return requireImportPayload(rec, ImportKindExternalRootBinding)
+	case *ExternalFieldStateExport:
+		return requireImportPayload(rec, ImportKindExternalFieldState)
+	case *FederationBindingExport:
+		return requireImportPayload(rec, ImportKindFederationBinding)
+	case *FederationSyncStatusExport:
+		return requireImportPayload(rec, ImportKindFederationSyncStatus)
+	case *FederationQuarantineExport:
+		return requireImportPayload(rec, ImportKindFederationQuarantine)
+	case *FederationEnrollmentExport:
+		return requireImportPayload(rec, ImportKindFederationEnrollment)
+	case *IssueClaimExport:
+		return requireImportPayload(rec, ImportKindIssueClaim)
+	case *PendingClaimRequestExport:
+		return requireImportPayload(rec, ImportKindPendingClaimRequest)
+	case *EventExport:
+		return requireImportPayload(rec, ImportKindEvent)
+	case *PurgeLogExport:
+		return requireImportPayload(rec, ImportKindPurgeLog)
+	case *ProjectPurgeLogExport:
+		return requireImportPayload(rec, ImportKindProjectPurgeLog)
+	case *SequenceExport:
+		return requireImportPayload(rec, ImportKindSQLiteSequence)
+	default:
+		return fmt.Errorf("unknown record type %T", record)
+	}
+}
+
+// requireImportPayload rejects a typed-nil payload pointer, which satisfies
+// the interface but would nil-deref inside a backend's replay arm.
+func requireImportPayload[T any](payload *T, kind string) error {
+	if payload == nil {
+		return fmt.Errorf("kind %q: nil payload", kind)
 	}
 	return nil
 }
@@ -43,7 +234,7 @@ func ValidateImportRecords(records []ImportRecord) error {
 func OrderImportRecords(records []ImportRecord) []ImportRecord {
 	ordered := append([]ImportRecord(nil), records...)
 	sort.SliceStable(ordered, func(i, j int) bool {
-		return importReplayRank(ordered[i].Kind) < importReplayRank(ordered[j].Kind)
+		return importReplayRank(ordered[i].ImportKind()) < importReplayRank(ordered[j].ImportKind())
 	})
 	return ordered
 }
@@ -65,14 +256,20 @@ func importReplayRank(kind string) int {
 	case ImportKindImportMapping, ImportKindFederationSyncStatus,
 		ImportKindFederationQuarantine:
 		return 5
-	case ImportKindEvent:
+	case ImportKindExternalFieldMapping:
 		return 6
-	case ImportKindPurgeLog, ImportKindProjectPurgeLog:
+	case ImportKindExternalRootBinding:
 		return 7
-	case ImportKindIssueEmbedding:
+	case ImportKindExternalFieldState:
 		return 8
-	case ImportKindSQLiteSequence:
+	case ImportKindEvent:
 		return 9
+	case ImportKindPurgeLog, ImportKindProjectPurgeLog:
+		return 10
+	case ImportKindIssueEmbedding:
+		return 11
+	case ImportKindSQLiteSequence:
+		return 12
 	default:
 		return 10
 	}

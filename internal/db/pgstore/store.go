@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // register pgx as the "pgx" sql driver
 
@@ -45,6 +46,12 @@ type Store struct {
 	uiReadStage          func(context.Context) error
 	uiProjectStatsRead   func()
 	uiLinkDetailRead     func()
+	externalRootNow      func() time.Time
+	// federationFoldObserver, when non-nil, is called with each project ID
+	// whose raw event log a federated materialization reads. Tests use it to
+	// assert the log is read once per project per pass; production leaves it
+	// nil.
+	federationFoldObserver func(projectID int64)
 }
 
 // Close releases a process-lifetime serving lease before closing the pool.

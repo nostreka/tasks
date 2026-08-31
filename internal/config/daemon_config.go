@@ -60,6 +60,8 @@ type DaemonConfig struct {
 	// GitHubSync carries daemon-owned GitHub API credential settings for
 	// background synchronization.
 	GitHubSync GitHubSyncConfig `toml:"github_sync"`
+	// Connectors declares operator-controlled external root connector processes.
+	Connectors []ConnectorConfig `toml:"connector"`
 }
 
 // MinAutostartIdleTimeout leaves enough time for detached startup discovery
@@ -120,6 +122,11 @@ type EmbeddingsConfig struct {
 	// BatchSize caps inputs per embedding request. 0 means the client
 	// default; negative values are rejected.
 	BatchSize int `toml:"batch_size"`
+	// ModelContextTokens is the maximum tokens accepted for one input.
+	// MaxBatchTokens is the provider's aggregate input-token cap per request.
+	// Leaving both at zero preserves count-only batching.
+	ModelContextTokens int `toml:"model_context_tokens"`
+	MaxBatchTokens     int `toml:"max_batch_tokens"`
 	// TimeoutSeconds is the per-request HTTP timeout. 0 means the client
 	// default; negative values are rejected.
 	TimeoutSeconds int `toml:"timeout_seconds"`
@@ -229,11 +236,14 @@ func NormalizeGitHubSyncConfig(cfg GitHubSyncConfig) (GitHubSyncConfig, error) {
 // KATA_TRUST_PRIVATE_NETWORK=1 is equivalent to trust_private_network = true.
 // KATA_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES=1 is equivalent to
 // allow_unauthenticated_private_network_writes = true.
+// KATA_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION=1 is equivalent to
+// allow_identity_connector_administration = true.
 type AuthConfig struct {
 	Token                                    string      `toml:"token"`
 	TrustPrivateNetwork                      bool        `toml:"trust_private_network"`
 	AllowUnauthenticatedPrivateNetworkWrites bool        `toml:"allow_unauthenticated_private_network_writes"`
 	RequireTokenIdentity                     bool        `toml:"require_token_identity"`
+	AllowIdentityConnectorAdministration     bool        `toml:"allow_identity_connector_administration"`
 	Proxy                                    ProxyConfig `toml:"proxy"`
 }
 
@@ -401,6 +411,11 @@ func ReadDaemonConfig() (*DaemonConfig, error) {
 	if err := validateGitHubSync(cfg.GitHubSync); err != nil {
 		return nil, err
 	}
+	connectors, err := NormalizeConnectorConfigs(cfg.Connectors)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Connectors = connectors
 	if err := normalizeDaemonCatalog(&cfg); err != nil {
 		return nil, err
 	}
@@ -695,6 +710,9 @@ func applyDaemonConfigEnv(cfg *DaemonConfig) {
 	}
 	if EnvTruthy("KATA_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES") {
 		cfg.Auth.AllowUnauthenticatedPrivateNetworkWrites = true
+	}
+	if EnvTruthy("KATA_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION") {
+		cfg.Auth.AllowIdentityConnectorAdministration = true
 	}
 	if v := strings.TrimSpace(os.Getenv("KATA_TRUSTED_ACTOR_HEADER")); v != "" {
 		cfg.Auth.Proxy.TrustedActorHeader = v
