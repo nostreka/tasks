@@ -728,6 +728,17 @@ func (c CreateLinkResponseBody) Validate() error {
 	return errors
 }
 
+type CreateMetaprojectRequestBody struct {
+	Actor    *string        `json:"actor,omitempty"`
+	Body     *string        `json:"body,omitempty"`
+	Metadata map[string]any `json:"metadata,omitempty"`
+	Name     string         `json:"name" validate:"required,min=1"`
+}
+
+func (c CreateMetaprojectRequestBody) Validate() error {
+	return runtime.ConvertValidatorError(typesValidator.Struct(c))
+}
+
 type CreateRecurrenceRequestBody struct {
 	Actor           *string                 `json:"actor,omitempty"`
 	Dtstart         string                  `json:"dtstart" validate:"required"`
@@ -1892,34 +1903,35 @@ func (i IssueLabel) Validate() error {
 }
 
 type IssueOut struct {
-	Author        string         `json:"author" validate:"required"`
-	Blocked       *bool          `json:"blocked,omitempty"`
-	BlockedBy     []LinkPeer     `json:"blocked_by,omitempty"`
-	Blocks        []LinkPeer     `json:"blocks,omitempty"`
-	Body          string         `json:"body" validate:"required"`
-	ChildCounts   *ChildCounts   `json:"child_counts,omitempty"`
-	ClosedAt      *time.Time     `json:"closed_at,omitempty"`
-	ClosedReason  *string        `json:"closed_reason,omitempty"`
-	CreatedAt     time.Time      `json:"created_at" validate:"required"`
-	DeletedAt     *time.Time     `json:"deleted_at,omitempty"`
-	ID            int64          `json:"id"`
-	Labels        []string       `json:"labels,omitempty"`
-	Metadata      map[string]any `json:"metadata"`
-	OccurrenceKey *string        `json:"occurrence_key,omitempty"`
-	Owner         *string        `json:"owner,omitempty"`
-	Parent        *LinkPeer      `json:"parent,omitempty"`
-	Priority      *int64         `json:"priority,omitempty"`
-	ProjectID     int64          `json:"project_id"`
-	ProjectUID    *string        `json:"project_uid,omitempty"`
-	QualifiedID   string         `json:"qualified_id" validate:"required"`
-	RecurrenceID  *int64         `json:"recurrence_id,omitempty"`
-	Related       []LinkPeer     `json:"related,omitempty"`
-	Revision      int64          `json:"revision"`
-	ShortID       string         `json:"short_id" validate:"required"`
-	Status        string         `json:"status" validate:"required"`
-	Title         string         `json:"title" validate:"required"`
-	UID           string         `json:"uid" validate:"required"`
-	UpdatedAt     time.Time      `json:"updated_at" validate:"required"`
+	Author        string               `json:"author" validate:"required"`
+	Blocked       *bool                `json:"blocked,omitempty"`
+	BlockedBy     []LinkPeer           `json:"blocked_by,omitempty"`
+	Blocks        []LinkPeer           `json:"blocks,omitempty"`
+	Body          string               `json:"body" validate:"required"`
+	ChildCounts   *ChildCounts         `json:"child_counts,omitempty"`
+	ClosedAt      *time.Time           `json:"closed_at,omitempty"`
+	ClosedReason  *string              `json:"closed_reason,omitempty"`
+	CreatedAt     time.Time            `json:"created_at" validate:"required"`
+	DeletedAt     *time.Time           `json:"deleted_at,omitempty"`
+	ID            int64                `json:"id"`
+	Labels        []string             `json:"labels,omitempty"`
+	Metadata      map[string]any       `json:"metadata"`
+	Metaprojects  []MetaprojectSummary `json:"metaprojects,omitempty"`
+	OccurrenceKey *string              `json:"occurrence_key,omitempty"`
+	Owner         *string              `json:"owner,omitempty"`
+	Parent        *LinkPeer            `json:"parent,omitempty"`
+	Priority      *int64               `json:"priority,omitempty"`
+	ProjectID     int64                `json:"project_id"`
+	ProjectUID    *string              `json:"project_uid,omitempty"`
+	QualifiedID   string               `json:"qualified_id" validate:"required"`
+	RecurrenceID  *int64               `json:"recurrence_id,omitempty"`
+	Related       []LinkPeer           `json:"related,omitempty"`
+	Revision      int64                `json:"revision"`
+	ShortID       string               `json:"short_id" validate:"required"`
+	Status        string               `json:"status" validate:"required"`
+	Title         string               `json:"title" validate:"required"`
+	UID           string               `json:"uid" validate:"required"`
+	UpdatedAt     time.Time            `json:"updated_at" validate:"required"`
 }
 
 func (i IssueOut) Validate() error {
@@ -1953,6 +1965,13 @@ func (i IssueOut) Validate() error {
 	}
 	if err := typesValidator.Var(i.CreatedAt, "required"); err != nil {
 		errors = errors.Append("CreatedAt", err)
+	}
+	for i, item := range i.Metaprojects {
+		if v, ok := any(item).(runtime.Validator); ok {
+			if err := v.Validate(); err != nil {
+				errors = errors.Append(fmt.Sprintf("Metaprojects[%d]", i), err)
+			}
+		}
 	}
 	if i.Parent != nil {
 		if v, ok := any(i.Parent).(runtime.Validator); ok {
@@ -2319,35 +2338,36 @@ func (l ListFederationEnrollmentsBody) Validate() error {
 }
 
 type ListGlobalIssueOut struct {
-	Author        string         `json:"author" validate:"required"`
-	Blocked       *bool          `json:"blocked,omitempty"`
-	BlockedBy     []LinkPeer     `json:"blocked_by,omitempty"`
-	Blocks        []LinkPeer     `json:"blocks,omitempty"`
-	Body          string         `json:"body" validate:"required"`
-	ChildCounts   *ChildCounts   `json:"child_counts,omitempty"`
-	ClosedAt      *time.Time     `json:"closed_at,omitempty"`
-	ClosedReason  *string        `json:"closed_reason,omitempty"`
-	CreatedAt     time.Time      `json:"created_at" validate:"required"`
-	DeletedAt     *time.Time     `json:"deleted_at,omitempty"`
-	ID            int64          `json:"id"`
-	Labels        []string       `json:"labels,omitempty"`
-	Metadata      map[string]any `json:"metadata"`
-	OccurrenceKey *string        `json:"occurrence_key,omitempty"`
-	Owner         *string        `json:"owner,omitempty"`
-	Parent        *LinkPeer      `json:"parent,omitempty"`
-	Priority      *int64         `json:"priority,omitempty"`
-	ProjectID     int64          `json:"project_id"`
-	ProjectName   string         `json:"project_name" validate:"required"`
-	ProjectUID    *string        `json:"project_uid,omitempty"`
-	QualifiedID   string         `json:"qualified_id" validate:"required"`
-	RecurrenceID  *int64         `json:"recurrence_id,omitempty"`
-	Related       []LinkPeer     `json:"related,omitempty"`
-	Revision      int64          `json:"revision"`
-	ShortID       string         `json:"short_id" validate:"required"`
-	Status        string         `json:"status" validate:"required"`
-	Title         string         `json:"title" validate:"required"`
-	UID           string         `json:"uid" validate:"required"`
-	UpdatedAt     time.Time      `json:"updated_at" validate:"required"`
+	Author        string               `json:"author" validate:"required"`
+	Blocked       *bool                `json:"blocked,omitempty"`
+	BlockedBy     []LinkPeer           `json:"blocked_by,omitempty"`
+	Blocks        []LinkPeer           `json:"blocks,omitempty"`
+	Body          string               `json:"body" validate:"required"`
+	ChildCounts   *ChildCounts         `json:"child_counts,omitempty"`
+	ClosedAt      *time.Time           `json:"closed_at,omitempty"`
+	ClosedReason  *string              `json:"closed_reason,omitempty"`
+	CreatedAt     time.Time            `json:"created_at" validate:"required"`
+	DeletedAt     *time.Time           `json:"deleted_at,omitempty"`
+	ID            int64                `json:"id"`
+	Labels        []string             `json:"labels,omitempty"`
+	Metadata      map[string]any       `json:"metadata"`
+	Metaprojects  []MetaprojectSummary `json:"metaprojects,omitempty"`
+	OccurrenceKey *string              `json:"occurrence_key,omitempty"`
+	Owner         *string              `json:"owner,omitempty"`
+	Parent        *LinkPeer            `json:"parent,omitempty"`
+	Priority      *int64               `json:"priority,omitempty"`
+	ProjectID     int64                `json:"project_id"`
+	ProjectName   string               `json:"project_name" validate:"required"`
+	ProjectUID    *string              `json:"project_uid,omitempty"`
+	QualifiedID   string               `json:"qualified_id" validate:"required"`
+	RecurrenceID  *int64               `json:"recurrence_id,omitempty"`
+	Related       []LinkPeer           `json:"related,omitempty"`
+	Revision      int64                `json:"revision"`
+	ShortID       string               `json:"short_id" validate:"required"`
+	Status        string               `json:"status" validate:"required"`
+	Title         string               `json:"title" validate:"required"`
+	UID           string               `json:"uid" validate:"required"`
+	UpdatedAt     time.Time            `json:"updated_at" validate:"required"`
 }
 
 func (l ListGlobalIssueOut) Validate() error {
@@ -2381,6 +2401,13 @@ func (l ListGlobalIssueOut) Validate() error {
 	}
 	if err := typesValidator.Var(l.CreatedAt, "required"); err != nil {
 		errors = errors.Append("CreatedAt", err)
+	}
+	for i, item := range l.Metaprojects {
+		if v, ok := any(item).(runtime.Validator); ok {
+			if err := v.Validate(); err != nil {
+				errors = errors.Append(fmt.Sprintf("Metaprojects[%d]", i), err)
+			}
+		}
 	}
 	if l.Parent != nil {
 		if v, ok := any(l.Parent).(runtime.Validator); ok {
@@ -2433,6 +2460,25 @@ func (l ListIssuesResponseBody) Validate() error {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
 				errors = errors.Append(fmt.Sprintf("Issues[%d]", i), err)
+			}
+		}
+	}
+	if len(errors) == 0 {
+		return nil
+	}
+	return errors
+}
+
+type ListMetaprojectsResponseBody struct {
+	Metaprojects []Metaproject `json:"metaprojects,omitempty" validate:"required"`
+}
+
+func (l ListMetaprojectsResponseBody) Validate() error {
+	var errors runtime.ValidationErrors
+	for i, item := range l.Metaprojects {
+		if v, ok := any(item).(runtime.Validator); ok {
+			if err := v.Validate(); err != nil {
+				errors = errors.Append(fmt.Sprintf("Metaprojects[%d]", i), err)
 			}
 		}
 	}
@@ -2588,6 +2634,88 @@ func (m *MetadataPatchGuard) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+type Metaproject struct {
+	Author    string         `json:"author" validate:"required"`
+	Body      string         `json:"body" validate:"required"`
+	CreatedAt time.Time      `json:"created_at" validate:"required"`
+	ID        int64          `json:"id"`
+	Metadata  map[string]any `json:"metadata"`
+	Name      string         `json:"name" validate:"required"`
+	Revision  int64          `json:"revision"`
+	UID       string         `json:"uid" validate:"required"`
+	UpdatedAt time.Time      `json:"updated_at" validate:"required"`
+}
+
+func (m Metaproject) Validate() error {
+	return runtime.ConvertValidatorError(typesValidator.Struct(m))
+}
+
+type MetaprojectMembersRequestBody struct {
+	Actor *string `json:"actor,omitempty"`
+
+	// IssueUids Stable task UIDs; the complete batch is applied atomically
+	IssueUids []string `json:"issue_uids,omitempty" validate:"required"`
+}
+
+func (m MetaprojectMembersRequestBody) Validate() error {
+	return runtime.ConvertValidatorError(typesValidator.Struct(m))
+}
+
+type MetaprojectMembersResponseBody struct {
+	Changed bool    `json:"changed"`
+	Events  []Event `json:"events,omitempty" validate:"required"`
+}
+
+func (m MetaprojectMembersResponseBody) Validate() error {
+	var errors runtime.ValidationErrors
+	for i, item := range m.Events {
+		if v, ok := any(item).(runtime.Validator); ok {
+			if err := v.Validate(); err != nil {
+				errors = errors.Append(fmt.Sprintf("Events[%d]", i), err)
+			}
+		}
+	}
+	if len(errors) == 0 {
+		return nil
+	}
+	return errors
+}
+
+type MetaprojectMutationResponseBody struct {
+	Changed     bool        `json:"changed"`
+	Event       *Event      `json:"event,omitempty"`
+	Metaproject Metaproject `json:"metaproject"`
+}
+
+func (m MetaprojectMutationResponseBody) Validate() error {
+	var errors runtime.ValidationErrors
+	if m.Event != nil {
+		if v, ok := any(m.Event).(runtime.Validator); ok {
+			if err := v.Validate(); err != nil {
+				errors = errors.Append("Event", err)
+			}
+		}
+	}
+	if v, ok := any(m.Metaproject).(runtime.Validator); ok {
+		if err := v.Validate(); err != nil {
+			errors = errors.Append("Metaproject", err)
+		}
+	}
+	if len(errors) == 0 {
+		return nil
+	}
+	return errors
+}
+
+type MetaprojectSummary struct {
+	Name string `json:"name" validate:"required"`
+	UID  string `json:"uid" validate:"required"`
+}
+
+func (m MetaprojectSummary) Validate() error {
+	return runtime.ConvertValidatorError(typesValidator.Struct(m))
+}
+
 type MoveIssueRequestBody struct {
 	Actor        *string `json:"actor,omitempty"`
 	ToProjectUID string  `json:"to_project_uid" validate:"required"`
@@ -2698,6 +2826,15 @@ func (p PatchIssueMetadataResponseBody) Validate() error {
 		return nil
 	}
 	return errors
+}
+
+type PatchMetaprojectRequestBody struct {
+	Actor *string `json:"actor,omitempty"`
+	Body  *string `json:"body,omitempty"`
+
+	// Metadata Per-key metadata merge patch; null values remove keys
+	Metadata map[string]any `json:"metadata,omitempty"`
+	Name     *string        `json:"name,omitempty"`
 }
 
 type PatchProjectMetadataRequestBody struct {
@@ -3187,35 +3324,36 @@ func (r ReachableGraphUnresolvedRef) Validate() error {
 }
 
 type ReadyGlobalIssueOut struct {
-	Author        string         `json:"author" validate:"required"`
-	Blocked       *bool          `json:"blocked,omitempty"`
-	BlockedBy     []LinkPeer     `json:"blocked_by,omitempty"`
-	Blocks        []LinkPeer     `json:"blocks,omitempty"`
-	Body          string         `json:"body" validate:"required"`
-	ChildCounts   *ChildCounts   `json:"child_counts,omitempty"`
-	ClosedAt      *time.Time     `json:"closed_at,omitempty"`
-	ClosedReason  *string        `json:"closed_reason,omitempty"`
-	CreatedAt     time.Time      `json:"created_at" validate:"required"`
-	DeletedAt     *time.Time     `json:"deleted_at,omitempty"`
-	ID            int64          `json:"id"`
-	Labels        []string       `json:"labels,omitempty"`
-	Metadata      map[string]any `json:"metadata"`
-	OccurrenceKey *string        `json:"occurrence_key,omitempty"`
-	Owner         *string        `json:"owner,omitempty"`
-	Parent        *LinkPeer      `json:"parent,omitempty"`
-	Priority      *int64         `json:"priority,omitempty"`
-	ProjectID     int64          `json:"project_id"`
-	ProjectName   string         `json:"project_name" validate:"required"`
-	ProjectUID    *string        `json:"project_uid,omitempty"`
-	QualifiedID   string         `json:"qualified_id" validate:"required"`
-	RecurrenceID  *int64         `json:"recurrence_id,omitempty"`
-	Related       []LinkPeer     `json:"related,omitempty"`
-	Revision      int64          `json:"revision"`
-	ShortID       string         `json:"short_id" validate:"required"`
-	Status        string         `json:"status" validate:"required"`
-	Title         string         `json:"title" validate:"required"`
-	UID           string         `json:"uid" validate:"required"`
-	UpdatedAt     time.Time      `json:"updated_at" validate:"required"`
+	Author        string               `json:"author" validate:"required"`
+	Blocked       *bool                `json:"blocked,omitempty"`
+	BlockedBy     []LinkPeer           `json:"blocked_by,omitempty"`
+	Blocks        []LinkPeer           `json:"blocks,omitempty"`
+	Body          string               `json:"body" validate:"required"`
+	ChildCounts   *ChildCounts         `json:"child_counts,omitempty"`
+	ClosedAt      *time.Time           `json:"closed_at,omitempty"`
+	ClosedReason  *string              `json:"closed_reason,omitempty"`
+	CreatedAt     time.Time            `json:"created_at" validate:"required"`
+	DeletedAt     *time.Time           `json:"deleted_at,omitempty"`
+	ID            int64                `json:"id"`
+	Labels        []string             `json:"labels,omitempty"`
+	Metadata      map[string]any       `json:"metadata"`
+	Metaprojects  []MetaprojectSummary `json:"metaprojects,omitempty"`
+	OccurrenceKey *string              `json:"occurrence_key,omitempty"`
+	Owner         *string              `json:"owner,omitempty"`
+	Parent        *LinkPeer            `json:"parent,omitempty"`
+	Priority      *int64               `json:"priority,omitempty"`
+	ProjectID     int64                `json:"project_id"`
+	ProjectName   string               `json:"project_name" validate:"required"`
+	ProjectUID    *string              `json:"project_uid,omitempty"`
+	QualifiedID   string               `json:"qualified_id" validate:"required"`
+	RecurrenceID  *int64               `json:"recurrence_id,omitempty"`
+	Related       []LinkPeer           `json:"related,omitempty"`
+	Revision      int64                `json:"revision"`
+	ShortID       string               `json:"short_id" validate:"required"`
+	Status        string               `json:"status" validate:"required"`
+	Title         string               `json:"title" validate:"required"`
+	UID           string               `json:"uid" validate:"required"`
+	UpdatedAt     time.Time            `json:"updated_at" validate:"required"`
 }
 
 func (r ReadyGlobalIssueOut) Validate() error {
@@ -3249,6 +3387,13 @@ func (r ReadyGlobalIssueOut) Validate() error {
 	}
 	if err := typesValidator.Var(r.CreatedAt, "required"); err != nil {
 		errors = errors.Append("CreatedAt", err)
+	}
+	for i, item := range r.Metaprojects {
+		if v, ok := any(item).(runtime.Validator); ok {
+			if err := v.Validate(); err != nil {
+				errors = errors.Append(fmt.Sprintf("Metaprojects[%d]", i), err)
+			}
+		}
 	}
 	if r.Parent != nil {
 		if v, ok := any(r.Parent).(runtime.Validator); ok {
@@ -3801,6 +3946,23 @@ func (s ShowIssueResponseBody) Validate() error {
 			if err := v.Validate(); err != nil {
 				errors = errors.Append(fmt.Sprintf("PendingLeases[%d]", i), err)
 			}
+		}
+	}
+	if len(errors) == 0 {
+		return nil
+	}
+	return errors
+}
+
+type ShowMetaprojectResponseBody struct {
+	Metaproject Metaproject `json:"metaproject"`
+}
+
+func (s ShowMetaprojectResponseBody) Validate() error {
+	var errors runtime.ValidationErrors
+	if v, ok := any(s.Metaproject).(runtime.Validator); ok {
+		if err := v.Validate(); err != nil {
+			errors = errors.Append("Metaproject", err)
 		}
 	}
 	if len(errors) == 0 {

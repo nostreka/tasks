@@ -94,6 +94,12 @@ type ListIssuesParams struct {
 	Labels        []string     // issues must have ALL these labels (AND logic)
 	ExcludeLabels []string     // issues must NOT have any of these labels
 	Meta          []MetaFilter // metadata key-presence / key=value filters (AND logic)
+	// Metaprojects filters to issues belonging to ANY of these metaprojects
+	// (UID or name refs) — a union, deduplicated to one row per issue. This is
+	// deliberately OR where Labels is AND: selecting several groups shows the
+	// combined view. A ref matching no metaproject returns ErrNotFound rather
+	// than silently widening the result.
+	Metaprojects []string
 }
 
 // MetaFilter is one parsed metadata filter for ListIssues. Key is the flat
@@ -122,6 +128,7 @@ type ListAllIssuesParams struct {
 	Labels        []string
 	ExcludeLabels []string
 	Meta          []MetaFilter
+	Metaprojects  []string
 }
 
 // CreateCommentParams carries inputs for CreateComment.

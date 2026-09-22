@@ -411,6 +411,10 @@ func deleteProjectScopedTx(ctx context.Context, tx *sql.Tx, projectID int64) err
 		`DELETE FROM comments WHERE issue_id IN (SELECT id FROM issues WHERE project_id = $1)`,
 		`DELETE FROM links WHERE from_issue_id IN (SELECT id FROM issues WHERE project_id = $1) OR to_issue_id IN (SELECT id FROM issues WHERE project_id = $1)`,
 		`DELETE FROM issue_labels WHERE issue_id IN (SELECT id FROM issues WHERE project_id = $1)`,
+		// Membership is UID-keyed with no FK, so purging a project must drop
+		// its tasks' grouping rows explicitly. Other metaprojects and their
+		// remaining members are untouched.
+		`DELETE FROM metaproject_members WHERE issue_uid IN (SELECT uid FROM issues WHERE project_id = $1)`,
 		`DELETE FROM issue_claims WHERE project_id = $1 OR issue_id IN (SELECT id FROM issues WHERE project_id = $1)`,
 		`DELETE FROM pending_claim_requests WHERE project_id = $1 OR issue_id IN (SELECT id FROM issues WHERE project_id = $1)`,
 		`DELETE FROM issues WHERE project_id = $1`,

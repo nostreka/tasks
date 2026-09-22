@@ -16,6 +16,11 @@ const (
 	// drive: it pins relationship targets with to_project_uid and
 	// expected_project_uids and pages audit rows by event_id.
 	apiVersionMCPServer = "0.11.0"
+	// apiVersionMetaprojects is the oldest daemon that knows the metaproject
+	// routes and the metaproject issue-list filter. An older daemon silently
+	// ignores an unknown ?metaproject= query parameter and would answer a
+	// filtered list with every issue, so the filter fails closed here.
+	apiVersionMetaprojects = "0.15.0"
 )
 
 type daemonAPIHealth struct {

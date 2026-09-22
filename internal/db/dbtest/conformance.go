@@ -40,6 +40,31 @@ type scenario struct {
 
 var storageScenarios = []scenario{
 	{
+		name: "metaprojects",
+		methods: []string{
+			"AddMetaprojectMembers", "CreateIssue", "CreateMetaproject", "CreateProject",
+			"DeleteMetaproject", "GetMetaproject", "IssueByUID", "ListAllIssues",
+			"ListMetaprojects", "MetaprojectsByIssues", "PatchMetaproject",
+			"RemoveMetaprojectMembers",
+		},
+		run: checkMetaprojects,
+	},
+	{
+		name: "metaproject event visibility",
+		methods: []string{
+			"CreateAPIToken", "CreateMetaproject", "EventsAfter", "MaxEventID",
+		},
+		run: checkMetaprojectEventVisibility,
+	},
+	{
+		name: "metaproject purge and export",
+		methods: []string{
+			"AddMetaprojectMembers", "CreateIssue", "CreateMetaproject", "CreateProject",
+			"ExportMetaprojectMembers", "ExportMetaprojects", "GetMetaproject", "PurgeIssue",
+		},
+		run: checkMetaprojectPurgeAndExport,
+	},
+	{
 		name:    "lifecycle",
 		methods: []string{"InstanceUID", "Path", "RefreshInstanceUID", "RetryTransient", "SchemaVersion"},
 		run:     checkLifecycle,

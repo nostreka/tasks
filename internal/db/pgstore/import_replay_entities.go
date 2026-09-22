@@ -203,6 +203,34 @@ func pgReplayLabel(ctx context.Context, tx *sql.Tx, label *db.IssueLabelExport) 
 	return pgReplayError(db.ImportKindIssueLabel, err)
 }
 
+func pgReplayMetaproject(ctx context.Context, tx *sql.Tx, m *db.MetaprojectExport) error {
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO metaprojects(id,uid,name,body,metadata,author,revision,created_at,updated_at)
+         OVERRIDING SYSTEM VALUE VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+		m.ID, m.UID, m.Name, m.Body, m.Metadata, m.Author, m.Revision, m.CreatedAt, m.UpdatedAt)
+	return pgReplayError(db.ImportKindMetaproject, err)
+}
+
+// pgReplayMetaprojectMember resolves the group by UID rather than trusting a
+// row id, so membership survives any future id remapping the same way it
+// survives a federated projection rebuild.
+func pgReplayMetaprojectMember(ctx context.Context, tx *sql.Tx, m *db.MetaprojectMemberExport) error {
+	var metaprojectID int64
+	err := tx.QueryRowContext(ctx,
+		`SELECT id FROM metaprojects WHERE uid=$1`, m.MetaprojectUID).Scan(&metaprojectID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("import metaproject_member: metaproject %q not found", m.MetaprojectUID)
+	}
+	if err != nil {
+		return pgReplayError(db.ImportKindMetaprojectMember, err)
+	}
+	_, err = tx.ExecContext(ctx,
+		`INSERT INTO metaproject_members(metaproject_id,issue_uid,author,created_at)
+         VALUES($1,$2,$3,$4)`,
+		metaprojectID, m.IssueUID, m.Author, m.CreatedAt)
+	return pgReplayError(db.ImportKindMetaprojectMember, err)
+}
+
 func pgReplayLink(ctx context.Context, tx *sql.Tx, link *db.LinkExport) (replayLinkSkip, error) {
 	var present int
 	if err := tx.QueryRowContext(ctx,

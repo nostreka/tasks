@@ -268,6 +268,8 @@ var replayIdentityTables = []string{
 	"projects",
 	"project_aliases",
 	"recurrences",
+	"metaprojects",
+
 	"issues",
 	"comments",
 	"links",

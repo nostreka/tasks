@@ -180,6 +180,50 @@ CREATE TABLE recurrences (
 CREATE INDEX recurrences_project ON recurrences(project_id)
   WHERE deleted_at IS NULL;
 
+-- Metaprojects group tasks across projects. They are instance-global on
+-- purpose: no project_id, and members may live in any project. Deletion is a
+-- hard delete -- there is no deleted_at, because removing a group removes the
+-- grouping relationships and nothing else.
+CREATE TABLE metaprojects (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  uid        TEXT NOT NULL UNIQUE,
+  name       TEXT NOT NULL UNIQUE,
+  body       TEXT NOT NULL DEFAULT '',
+  metadata   TEXT NOT NULL DEFAULT '{}'
+               CHECK (json_valid(metadata) AND json_type(metadata) = 'object'),
+  author     TEXT NOT NULL,
+  revision   INTEGER NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  CHECK (length(uid) = 26),
+  CHECK (length(trim(name)) > 0),
+  CHECK (length(trim(author)) > 0),
+  -- '#' is reserved by the qualified issue-ref form (project#short_id), so a
+  -- metaproject ref can never be mistaken for one.
+  CHECK (name NOT GLOB '*#*')
+);
+
+-- Membership is keyed by issue UID and holds NO foreign key to issues. The UID
+-- is the authoritative identity; the integer id is a local join key that a
+-- federated replica rebuild reassigns. clearFederatedProjection deletes and
+-- re-folds a replica's issue rows, so an id-keyed membership would be silently
+-- destroyed on every reset while a UID-keyed one simply re-associates.
+--
+-- An unresolved UID therefore stays stored: reads inner-join the live issues
+-- table, so it is invisible until its task exists again. Only explicit removal,
+-- metaproject deletion, or a genuine purge of that exact task deletes the row.
+CREATE TABLE metaproject_members (
+  metaproject_id INTEGER NOT NULL REFERENCES metaprojects(id) ON DELETE CASCADE,
+  issue_uid      TEXT NOT NULL,
+  author         TEXT NOT NULL,
+  created_at     DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  PRIMARY KEY (metaproject_id, issue_uid),
+  CHECK (length(issue_uid) = 26),
+  CHECK (length(trim(author)) > 0)
+);
+CREATE INDEX idx_metaproject_members_issue_uid
+  ON metaproject_members(issue_uid);
+
 CREATE TABLE events (
   id                  INTEGER PRIMARY KEY AUTOINCREMENT,
   uid                 TEXT NOT NULL UNIQUE,

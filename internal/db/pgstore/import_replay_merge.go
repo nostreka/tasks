@@ -136,6 +136,8 @@ func refusePGProjectMergeUIDCollisions(ctx context.Context, tx *sql.Tx, records 
 			checks = append(checks, uidCheck{"comments", "uid", "comment", record.UID})
 		case *db.RecurrenceExport:
 			checks = append(checks, uidCheck{"recurrences", "uid", "recurrence", record.UID})
+		case *db.MetaprojectExport:
+			checks = append(checks, uidCheck{"metaprojects", "uid", "metaproject", record.UID})
 		case *db.IssueClaimExport:
 			checks = append(checks, uidCheck{"issue_claims", "claim_uid", "claim", record.ClaimUID})
 		case *db.PendingClaimRequestExport:

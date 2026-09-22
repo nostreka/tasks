@@ -50,8 +50,9 @@ func (s *Store) MaxEventID(ctx context.Context) (int64, error) {
 
 // EventsAfter returns an ascending, bounded event page.
 func (s *Store) EventsAfter(ctx context.Context, params db.EventsAfterParams) ([]db.Event, error) {
-	conditions := []string{"e.id > $1", "p.name <> $2"}
-	args := []any{params.AfterID, db.SystemProjectName}
+	visibility, visibilityArgs := systemProjectEventVisibility(2)
+	conditions := []string{"e.id > $1", visibility}
+	args := append([]any{params.AfterID}, visibilityArgs...)
 	if params.ProjectID != 0 {
 		args = append(args, params.ProjectID)
 		conditions = append(conditions, fmt.Sprintf("e.project_id = $%d", len(args)))
@@ -115,8 +116,9 @@ func (s *Store) EventsByUIDs(ctx context.Context, projectID int64, uids []string
 
 // EventsInWindow returns events in the inclusive timestamp window.
 func (s *Store) EventsInWindow(ctx context.Context, params db.EventsInWindowParams) ([]db.Event, error) {
-	conditions := []string{"e.created_at >= $1", "e.created_at <= $2", "p.name <> $3"}
-	args := []any{params.Since, params.Until, db.SystemProjectName}
+	visibility, visibilityArgs := systemProjectEventVisibility(3)
+	conditions := []string{"e.created_at >= $1", "e.created_at <= $2", visibility}
+	args := append([]any{params.Since, params.Until}, visibilityArgs...)
 	if params.ProjectID != 0 {
 		args = append(args, params.ProjectID)
 		conditions = append(conditions, fmt.Sprintf("e.project_id = $%d", len(args)))

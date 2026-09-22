@@ -454,6 +454,7 @@ func assertRoundtripTableCounts(t *testing.T, src, dst *sqlitestore.Store) {
 		"projects", "project_aliases", "issues", "comments", "issue_labels",
 		"links", "import_mappings", "federation_bindings", "federation_enrollments",
 		"federation_sync_status", "federation_quarantine", "issue_claims", "pending_claim_requests", "events", "purge_log",
+		"metaprojects", "metaproject_members",
 	} {
 		assertTableCount(t, src, dst, table)
 	}

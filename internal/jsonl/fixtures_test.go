@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -268,6 +269,22 @@ func buildRichJSONLFixture(t *testing.T) richJSONLFixture {
 	require.NoError(t, err)
 	_, _, _, err = d.SoftDeleteIssue(ctx, softDeleted.ID, "tester")
 	require.NoError(t, err)
+	// Metaprojects group tasks across both projects, so the roundtrip proves
+	// membership survives export/import keyed by task UID rather than row id.
+	grouped, _, err := d.CreateMetaproject(ctx, db.CreateMetaprojectIn{
+		Name: "agent-tooling", Body: "cross-project grouping",
+		Actor: "tester", Metadata: json.RawMessage(`{"docs":["example/tooling"]}`),
+	})
+	require.NoError(t, err)
+	_, _, err = d.CreateMetaproject(ctx, db.CreateMetaprojectIn{
+		Name: "empty-group", Actor: "tester",
+	})
+	require.NoError(t, err)
+	_, err = d.AddMetaprojectMembers(ctx, db.MetaprojectMembersIn{
+		Ref: grouped.UID, IssueUIDs: []string{login.UID, blocker.UID}, Actor: "tester",
+	})
+	require.NoError(t, err)
+
 	reason := "roundtrip fixture"
 	pl, err := d.PurgeIssue(ctx, purged.ID, "tester", &reason)
 	require.NoError(t, err)

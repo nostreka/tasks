@@ -81,6 +81,13 @@ func (s *Store) PurgeIssue(ctx context.Context, issueID int64, actor string, rea
 				return mapSQLError(err, nil)
 			}
 		}
+		// Membership is keyed by issue UID and has no FK, so a genuine purge
+		// must drop it explicitly. A federated projection rebuild deliberately
+		// does not, because the same UID returns.
+		if _, err := tx.ExecContext(ctx,
+			`DELETE FROM metaproject_members WHERE issue_uid = $1`, issue.UID); err != nil {
+			return mapSQLError(err, nil)
+		}
 		if issue.RecurrenceID != nil {
 			if _, err := tx.ExecContext(ctx, `UPDATE recurrences
 SET last_materialized_uid = (

@@ -604,6 +604,49 @@ sharing, or enrolling a project in federation; it is not a historical event
 redaction tool. If `<project>` is omitted, kata resolves the project from
 `--project` or the current workspace.
 
+## Metaprojects
+
+Metaprojects group tasks across existing projects without moving or copying
+them. They are optional, and a task can belong to several groups. The commands
+work without a workspace binding; use qualified task refs or full UIDs when
+adding tasks from other projects.
+
+```sh
+kata metaprojects create release-preparation --body 'Coordinate related work'
+kata metaprojects add release-preparation first-project#abc4 second-project#def5
+kata metaprojects list
+kata metaprojects show release-preparation --status all
+kata metaprojects edit release-preparation --body-file purpose.md
+kata metaprojects rm release-preparation first-project#abc4
+kata metaprojects remove release-preparation
+```
+
+`create` and `edit` accept `--body`, `--body-file` or `--body-stdin` and the
+existing repeatable `--meta key=value` convention. Values are strings by
+default; add `--json-value` to store arrays or objects, for example
+`--meta 'work.documents=["example-project/brief"]' --json-value`.
+`edit --unset-meta key` removes a metadata key. `show` accepts
+`--status open|closed|all` and `--limit`; the default status is open.
+All commands support the usual JSON and agent output modes. Group refs may
+be names or stable group UIDs. Edit and remove fetch the group's current
+revision and send its optimistic concurrency guard; a concurrent edit is
+reported instead of overwritten.
+
+`add` and `rm` apply the complete supplied set atomically and are idempotent.
+For a temporarily unavailable task, `rm` accepts its full UID without needing
+a current task projection. Removing a group preserves tasks, history, claims,
+dependencies and evidence. Grouping never starts execution or prepares files.
+
+```sh
+kata list --all --metaproject release-preparation --metaproject documentation
+```
+
+Repeated `--metaproject` selects the **union (OR)** and returns each task once;
+repeated `--label` still selects the intersection (AND). Existing project
+scoping remains unchanged: include `--all` to search across projects. The CLI
+requires API schema 0.15.0 for grouping, so an older daemon cannot silently
+ignore a membership filter.
+
 ## Web UI
 
 ```sh

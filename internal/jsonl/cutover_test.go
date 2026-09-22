@@ -144,6 +144,77 @@ func TestAutoCutoverUpgradesLegacyV19DB(t *testing.T) {
 	assert.Equal(t, 0, n)
 }
 
+// TestAutoCutoverUpgradesLegacyV26DB covers the deployed upgrade path: live
+// databases are SQLite schema 26, which has no metaproject tables, so an
+// ungated metaproject export would fail with "no such table" during cutover.
+// AutoCutover must skip both tables on the v26 source, land at the current
+// schema with them present and empty, and carry every pre-existing record.
+func TestAutoCutoverUpgradesLegacyV26DB(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "kata.db")
+
+	d := openCutoverTargetDB(t, ctx, path)
+	project, err := d.CreateProject(ctx, "spoke-project")
+	require.NoError(t, err)
+	issue, _, err := d.CreateIssue(ctx, db.CreateIssueParams{
+		ProjectID: project.ID, Title: "v26 issue", Author: "tester",
+	})
+	require.NoError(t, err)
+	_, _, err = d.CreateComment(ctx, db.CreateCommentParams{
+		IssueID: issue.ID, Author: "tester", Body: "v26 comment",
+	})
+	require.NoError(t, err)
+	_, _, err = d.AddLabelAndEvent(ctx, issue.ID, db.LabelEventParams{
+		EventType: "issue.labeled", Label: "backend", Actor: "tester",
+	})
+	require.NoError(t, err)
+	require.NoError(t, d.Close())
+
+	trimCurrentDBToV26Shape(t, path)
+
+	require.NoError(t, jsonl.AutoCutover(ctx, path))
+
+	upgraded, err := sqlitestore.Open(ctx, path)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = upgraded.Close() })
+	assertCurrentSchemaVersion(t, path)
+
+	// Pre-existing records survive the upgrade unchanged.
+	got, err := upgraded.IssueByUID(ctx, issue.UID, db.IncludeDeletedNo)
+	require.NoError(t, err)
+	assert.Equal(t, "v26 issue", got.Title)
+	assert.Equal(t, issue.ShortID, got.ShortID)
+	var commentBody string
+	require.NoError(t, upgraded.QueryRowContext(ctx,
+		`SELECT body FROM comments WHERE issue_id = ?`, got.ID).Scan(&commentBody))
+	assert.Equal(t, "v26 comment", commentBody)
+	labels, err := upgraded.LabelsForIssue(ctx, got.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"backend"}, labels)
+
+	// The new tables arrive empty and immediately usable.
+	for _, table := range []string{"metaprojects", "metaproject_members"} {
+		var n int
+		require.NoError(t, upgraded.QueryRowContext(ctx,
+			`SELECT count(*) FROM `+table).Scan(&n)) // #nosec G202 -- fixed table names.
+		assert.Equalf(t, 0, n, "%s must be present and empty after upgrade", table)
+	}
+	group, _, err := upgraded.CreateMetaproject(ctx, db.CreateMetaprojectIn{
+		Name: "agent-tooling", Actor: "tester",
+	})
+	require.NoError(t, err)
+	_, err = upgraded.AddMetaprojectMembers(ctx, db.MetaprojectMembersIn{
+		Ref: group.UID, IssueUIDs: []string{issue.UID}, Actor: "tester",
+	})
+	require.NoError(t, err)
+	grouped, err := upgraded.ListAllIssues(ctx, db.ListAllIssuesParams{
+		Metaprojects: []string{"agent-tooling"},
+	})
+	require.NoError(t, err)
+	require.Len(t, grouped, 1)
+	assert.Equal(t, issue.UID, grouped[0].UID)
+}
+
 func TestAutoCutoverUpgradesLegacyV17GitHubStatus(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "kata.db")
@@ -982,6 +1053,30 @@ func trimCurrentDBToV11Shape(t *testing.T, path string) {
 // trimCurrentDBToV19Shape reshapes a current-schema DB back to the v19 schema:
 // project_purge_log (added at v20) is dropped and schema_version is set to 19.
 // A v19 DB has no project_purge_log table, so the cutover export must skip it.
+// trimCurrentDBToV26Shape rewinds a current database to the deployed v26
+// shape: schema 27 differs from 26 only by the two metaproject tables and
+// their index, so dropping them and restamping yields a genuine v26 source.
+func trimCurrentDBToV26Shape(t *testing.T, path string) {
+	t.Helper()
+	ctx := context.Background()
+	raw, err := sql.Open("sqlite", path)
+	require.NoError(t, err)
+	defer func() { _ = raw.Close() }()
+
+	_, err = raw.ExecContext(ctx, `
+		DROP TABLE metaproject_members;
+		DROP TABLE metaprojects;
+		UPDATE meta SET value='26' WHERE key='schema_version';
+	`)
+	require.NoError(t, err)
+
+	var n int
+	require.NoError(t, raw.QueryRowContext(ctx,
+		`SELECT count(*) FROM sqlite_master
+		  WHERE type='table' AND name IN ('metaprojects','metaproject_members')`).Scan(&n))
+	require.Equal(t, 0, n, "v26 shape must not have metaproject tables")
+}
+
 func trimCurrentDBToV19Shape(t *testing.T, path string) {
 	t.Helper()
 	ctx := context.Background()

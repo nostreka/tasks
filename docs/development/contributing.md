@@ -30,6 +30,9 @@ symbols at link time, so `internal/vector/driver_cgo.go` links
 `mattn/go-sqlite3` purely to keep ambient `go build`/`go test` working. Both
 driver shims live in `internal/vector/driver_*.go` — nothing to configure,
 but don't remove the mattn dependency because release builds don't use it.
+On Linux, cgo builds also need SQLite development headers (for example,
+`libsqlite3-dev`). Use `CGO_ENABLED=0` for pure-Go checks when those headers
+are not installed; do not treat a passing pure-Go check as coverage of cgo.
 
 ## Local checks
 

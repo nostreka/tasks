@@ -175,6 +175,10 @@ func validateImportRecord(record ImportRecord) error {
 		return requireImportPayload(rec, ImportKindIssueSyncStatus)
 	case *RecurrenceExport:
 		return requireImportPayload(rec, ImportKindRecurrence)
+	case *MetaprojectExport:
+		return requireImportPayload(rec, ImportKindMetaproject)
+	case *MetaprojectMemberExport:
+		return requireImportPayload(rec, ImportKindMetaprojectMember)
 	case *IssueExport:
 		return requireImportPayload(rec, ImportKindIssue)
 	case *IssueEmbeddingExport:
@@ -245,11 +249,13 @@ func importReplayRank(kind string) int {
 		return 0
 	case ImportKindProject:
 		return 1
-	case ImportKindProjectAlias, ImportKindIssueSyncBinding, ImportKindRecurrence:
+	case ImportKindProjectAlias, ImportKindIssueSyncBinding, ImportKindRecurrence,
+		ImportKindMetaproject:
 		return 2
 	case ImportKindIssueSyncStatus, ImportKindIssue:
 		return 3
 	case ImportKindComment, ImportKindIssueLabel, ImportKindLink,
+		ImportKindMetaprojectMember,
 		ImportKindFederationBinding, ImportKindFederationEnrollment,
 		ImportKindIssueClaim, ImportKindPendingClaimRequest:
 		return 4

@@ -229,6 +229,12 @@ func registerIssuesHandlers(humaAPI huma.API, cfg ServerConfig) {
 		if err != nil {
 			return nil, err
 		}
+		if len(in.Metaprojects) > 0 {
+			ctx, err = authorizeHostProjectScope(ctx, nil, nil, true)
+			if err != nil {
+				return nil, err
+			}
+		}
 		issues, err := cfg.DB.ListIssues(ctx, db.ListIssuesParams{
 			ProjectID:     in.ProjectID,
 			Status:        in.Status,
@@ -238,9 +244,13 @@ func registerIssuesHandlers(humaAPI huma.API, cfg ServerConfig) {
 			Unowned:       in.Unowned,
 			Owner:         in.Owner,
 			Labels:        in.Labels,
+			Metaprojects:  in.Metaprojects,
 			ExcludeLabels: in.ExcludeLabels,
 			Meta:          metaFilters,
 		})
+		if err != nil && len(in.Metaprojects) > 0 {
+			return nil, metaprojectAPIError(err)
+		}
 		if err != nil {
 			return nil, internalAPIError(err)
 		}
@@ -278,7 +288,7 @@ func registerIssuesHandlers(humaAPI huma.API, cfg ServerConfig) {
 			projectIDs = []int64{in.ProjectID}
 		}
 		var err error
-		ctx, err = authorizeHostProjectScope(ctx, projectIDs, nil, in.ProjectID == 0)
+		ctx, err = authorizeHostProjectScope(ctx, projectIDs, nil, in.ProjectID == 0 || len(in.Metaprojects) > 0)
 		if err != nil {
 			return nil, err
 		}
@@ -308,30 +318,17 @@ func registerIssuesHandlers(humaAPI huma.API, cfg ServerConfig) {
 			Unowned:       in.Unowned,
 			Owner:         in.Owner,
 			Labels:        in.Labels,
+			Metaprojects:  in.Metaprojects,
 			ExcludeLabels: in.ExcludeLabels,
 			Meta:          metaFilters,
 		})
+		if err != nil && len(in.Metaprojects) > 0 {
+			return nil, metaprojectAPIError(err)
+		}
 		if err != nil {
 			return nil, internalAPIError(err)
 		}
-		issueOuts, err := hydrateIssueOutsCrossProject(ctx, cfg.DB, issues)
-		if err != nil {
-			return nil, internalAPIError(err)
-		}
-		out := &api.ListAllIssuesResponse{}
-		out.Body.Issues = make([]api.ListGlobalIssueOut, len(issueOuts))
-		names := projectNames{store: cfg.DB, byID: map[int64]string{}}
-		for i, issueOut := range issueOuts {
-			projectName, err := names.name(ctx, issueOut.ProjectID)
-			if err != nil {
-				return nil, internalAPIError(err)
-			}
-			out.Body.Issues[i] = api.ListGlobalIssueOut{
-				IssueOut:    issueOut,
-				ProjectName: projectName,
-			}
-		}
-		return out, nil
+		return globalIssueListResponse(ctx, cfg.DB, issues, in.ProjectID == 0 || len(in.Metaprojects) > 0)
 	})
 
 	huma.Register(humaAPI, huma.Operation{
@@ -1363,4 +1360,36 @@ func formatDuplicateMessage(matched []map[string]any) string {
 		return "1 open issue matches this title"
 	}
 	return strconv.Itoa(n) + " open issues match this title"
+}
+
+// globalIssueListResponse is shared by global issue and metaproject listings.
+// Group summaries are omitted when the caller only authorized one project.
+func globalIssueListResponse(ctx context.Context, store db.Storage, issues []db.Issue, includeMetaprojects bool) (*api.ListAllIssuesResponse, error) {
+	rows, err := hydrateIssueOutsCrossProject(ctx, store, issues)
+	if err != nil {
+		return nil, internalAPIError(err)
+	}
+	var groups map[string][]db.MetaprojectSummary
+	if includeMetaprojects && len(issues) > 0 {
+		uids := make([]string, len(issues))
+		for i, issue := range issues {
+			uids[i] = issue.UID
+		}
+		groups, err = store.MetaprojectsByIssues(ctx, uids)
+		if err != nil {
+			return nil, internalAPIError(err)
+		}
+	}
+	out := &api.ListAllIssuesResponse{}
+	out.Body.Issues = make([]api.ListGlobalIssueOut, len(rows))
+	names := projectNames{store: store, byID: map[int64]string{}}
+	for i, row := range rows {
+		name, err := names.name(ctx, row.ProjectID)
+		if err != nil {
+			return nil, internalAPIError(err)
+		}
+		row.Metaprojects = groups[row.UID]
+		out.Body.Issues[i] = api.ListGlobalIssueOut{IssueOut: row, ProjectName: name}
+	}
+	return out, nil
 }

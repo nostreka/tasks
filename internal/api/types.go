@@ -448,6 +448,7 @@ type ListIssuesRequest struct {
 	Unowned       bool     `query:"unowned,omitempty"`
 	Owner         string   `query:"owner,omitempty"`
 	Labels        []string `query:"label,explode"`
+	Metaprojects  []string `query:"metaproject,explode" doc:"Metaproject UIDs or names; repeated values are OR (union), unlike labels"`
 	ExcludeLabels []string `query:"exclude_label,explode"`
 	// Meta is a repeatable metadata filter. Each entry is "key" (key present
 	// in top-level metadata) or "key=value" (the key's JSON string value
@@ -469,6 +470,7 @@ type ListAllIssuesRequest struct {
 	Unowned       bool     `query:"unowned,omitempty"`
 	Owner         string   `query:"owner,omitempty"`
 	Labels        []string `query:"label,explode"`
+	Metaprojects  []string `query:"metaproject,explode" doc:"Metaproject UIDs or names; repeated values are OR (union), unlike labels"`
 	ExcludeLabels []string `query:"exclude_label,explode"`
 	Meta          []string `query:"meta,explode"`
 
@@ -505,13 +507,15 @@ type ListAllIssuesRequest struct {
 // projects.
 type IssueOut struct {
 	db.Issue
-	QualifiedID string          `json:"qualified_id"`
-	Labels      []string        `json:"labels,omitempty"`
-	Parent      *LinkPeer       `json:"parent,omitempty"`
-	ChildCounts *db.ChildCounts `json:"child_counts,omitempty"`
-	Blocks      []LinkPeer      `json:"blocks,omitempty"`
-	BlockedBy   []LinkPeer      `json:"blocked_by,omitempty"`
-	Related     []LinkPeer      `json:"related,omitempty"`
+	// Included only in instance-global reads; project-scoped reads retain their authority.
+	Metaprojects []db.MetaprojectSummary `json:"metaprojects,omitempty"`
+	QualifiedID  string                  `json:"qualified_id"`
+	Labels       []string                `json:"labels,omitempty"`
+	Parent       *LinkPeer               `json:"parent,omitempty"`
+	ChildCounts  *db.ChildCounts         `json:"child_counts,omitempty"`
+	Blocks       []LinkPeer              `json:"blocks,omitempty"`
+	BlockedBy    []LinkPeer              `json:"blocked_by,omitempty"`
+	Related      []LinkPeer              `json:"related,omitempty"`
 	// Blocked reports whether this issue is actively blocked per the ready
 	// predicate: at least one open blocker in a non-archived project. It is
 	// server-computed display state, distinct from BlockedBy which carries

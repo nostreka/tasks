@@ -73,6 +73,9 @@ func Export(ctx context.Context, store db.Storage, w io.Writer, opts ExportOptio
 	if err := streamExport(enc, KindRecurrence, store.ExportRecurrences(ctx, f)); err != nil {
 		return err
 	}
+	if err := streamExport(enc, KindMetaproject, store.ExportMetaprojects(ctx, f)); err != nil {
+		return err
+	}
 	if err := streamExport(enc, KindIssue, store.ExportIssues(ctx, f)); err != nil {
 		return err
 	}
@@ -83,6 +86,9 @@ func Export(ctx context.Context, store db.Storage, w io.Writer, opts ExportOptio
 		return err
 	}
 	if err := streamExport(enc, KindLink, store.ExportLinks(ctx, f)); err != nil {
+		return err
+	}
+	if err := streamExport(enc, KindMetaprojectMember, store.ExportMetaprojectMembers(ctx, f)); err != nil {
 		return err
 	}
 	if err := streamExport(enc, KindImportMapping, store.ExportImportMappings(ctx, f)); err != nil {

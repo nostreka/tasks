@@ -1063,6 +1063,14 @@ func (d *Store) ListIssues(ctx context.Context, p db.ListIssuesParams) ([]db.Iss
 			args = append(args, mf.Key)
 		}
 	}
+	if len(p.Metaprojects) > 0 {
+		clause, mpArgs, err := metaprojectFilterClause(ctx, d.readQ, p.Metaprojects, "i.uid")
+		if err != nil {
+			return nil, err
+		}
+		q.WriteString(` AND ` + clause)
+		args = append(args, mpArgs...)
+	}
 	q.WriteString(` ORDER BY i.updated_at DESC, i.id DESC`)
 	if p.Limit > 0 {
 		fmt.Fprintf(&q, ` LIMIT %d`, p.Limit)
@@ -1129,6 +1137,14 @@ func (d *Store) ListAllIssues(ctx context.Context, p db.ListAllIssuesParams) ([]
 			q.WriteString(` AND EXISTS (SELECT 1 FROM json_each(i.metadata) je WHERE je.key = ?)`)
 			args = append(args, mf.Key)
 		}
+	}
+	if len(p.Metaprojects) > 0 {
+		clause, mpArgs, err := metaprojectFilterClause(ctx, d.readQ, p.Metaprojects, "i.uid")
+		if err != nil {
+			return nil, err
+		}
+		q.WriteString(` AND ` + clause)
+		args = append(args, mpArgs...)
 	}
 	q.WriteString(` ORDER BY i.created_at DESC, i.id DESC`)
 	if p.Limit > 0 {

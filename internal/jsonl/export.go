@@ -86,6 +86,11 @@ func exportSnapshot(ctx context.Context, d exportQuerier, w io.Writer, opts Expo
 			return err
 		}
 	}
+	if sourceSchemaVersion >= 27 {
+		if err := exportMetaprojects(ctx, d, enc, opts); err != nil {
+			return err
+		}
+	}
 	if err := exportIssues(ctx, d, enc, opts, sourceSchemaVersion); err != nil {
 		return err
 	}
@@ -97,6 +102,11 @@ func exportSnapshot(ctx context.Context, d exportQuerier, w io.Writer, opts Expo
 	}
 	if err := exportLinks(ctx, d, enc, opts, sourceSchemaVersion); err != nil {
 		return err
+	}
+	if sourceSchemaVersion >= 27 {
+		if err := exportMetaprojectMembers(ctx, d, enc, opts); err != nil {
+			return err
+		}
 	}
 	if sourceSchemaVersion >= 5 {
 		if err := exportImportMappings(ctx, d, enc, opts); err != nil {
@@ -593,6 +603,67 @@ func exportIssueSyncStatusFromTableV17(ctx context.Context, d exportQuerier, enc
 		err := rows.Scan(&rec.BindingID, &rec.ProjectID, &rec.SyncStartedAt,
 			&rec.LastAttemptAt, &rec.LastSuccessAt, &rec.LastErrorAt,
 			&rec.LastError, &rec.LastComments)
+		return rec, err
+	})
+}
+
+// exportMetaprojects streams metaprojects from a source database during
+// cutover. Metaprojects are instance-global catalog entries, so a
+// project-scoped envelope carries none of them; a full export carries all.
+func exportMetaprojects(ctx context.Context, d exportQuerier, enc *Encoder, opts ExportOptions) error {
+	type record struct {
+		ID        int64  `json:"id"`
+		UID       string `json:"uid"`
+		Name      string `json:"name"`
+		Body      string `json:"body"`
+		Metadata  string `json:"metadata"`
+		Author    string `json:"author"`
+		Revision  int64  `json:"revision"`
+		CreatedAt string `json:"created_at"`
+		UpdatedAt string `json:"updated_at"`
+	}
+	query := `SELECT id, uid, name, body, metadata, author, revision,
+	                 CAST(created_at AS TEXT), CAST(updated_at AS TEXT)
+	            FROM metaprojects`
+	if opts.ProjectID > 0 {
+		return nil
+	}
+	query += " ORDER BY id ASC"
+	rows, err := d.QueryContext(ctx, query)
+	if err != nil {
+		return fmt.Errorf("export metaprojects: %w", err)
+	}
+	return scanRecords(rows, KindMetaproject, enc, func(rows *sql.Rows) (record, error) {
+		var rec record
+		err := rows.Scan(&rec.ID, &rec.UID, &rec.Name, &rec.Body, &rec.Metadata,
+			&rec.Author, &rec.Revision, &rec.CreatedAt, &rec.UpdatedAt)
+		return rec, err
+	})
+}
+
+// exportMetaprojectMembers streams membership keyed by the two stable UIDs.
+// Scoped exports omit them for the reason given on exportMetaprojects.
+func exportMetaprojectMembers(ctx context.Context, d exportQuerier, enc *Encoder, opts ExportOptions) error {
+	type record struct {
+		MetaprojectUID string `json:"metaproject_uid"`
+		IssueUID       string `json:"issue_uid"`
+		Author         string `json:"author"`
+		CreatedAt      string `json:"created_at"`
+	}
+	query := `SELECT m.uid, mm.issue_uid, mm.author, CAST(mm.created_at AS TEXT)
+	            FROM metaproject_members mm
+	            JOIN metaprojects m ON m.id = mm.metaproject_id`
+	if opts.ProjectID > 0 {
+		return nil
+	}
+	query += " ORDER BY m.uid, mm.issue_uid"
+	rows, err := d.QueryContext(ctx, query)
+	if err != nil {
+		return fmt.Errorf("export metaproject members: %w", err)
+	}
+	return scanRecords(rows, KindMetaprojectMember, enc, func(rows *sql.Rows) (record, error) {
+		var rec record
+		err := rows.Scan(&rec.MetaprojectUID, &rec.IssueUID, &rec.Author, &rec.CreatedAt)
 		return rec, err
 	})
 }

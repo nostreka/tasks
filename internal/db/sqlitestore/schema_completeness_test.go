@@ -25,6 +25,7 @@ func TestAllSchemaTablesExist(t *testing.T) {
 		"issue_sync_bindings", "issue_sync_status",
 		"issue_claims", "pending_claim_requests",
 		"meta", "issues_fts", "import_mappings", "recurrences",
+		"metaprojects", "metaproject_members",
 		"external_root_bindings", "external_field_mappings", "external_field_states",
 	}
 	for _, name := range wanted {

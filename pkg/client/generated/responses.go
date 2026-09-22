@@ -93,6 +93,36 @@ type ShowIssueByUIDResponse = ShowIssueResponseBody
 
 type ShowIssueByUIDErrorResponse = ErrorEnvelope
 
+type ListMetaprojectsResponse = ListMetaprojectsResponseBody
+
+type ListMetaprojectsErrorResponse = ErrorEnvelope
+
+type CreateMetaprojectResponse = MetaprojectMutationResponseBody
+
+type CreateMetaprojectErrorResponse = ErrorEnvelope
+
+type DeleteMetaprojectErrorResponse = ErrorEnvelope
+
+type ShowMetaprojectResponse = ShowMetaprojectResponseBody
+
+type ShowMetaprojectErrorResponse = ErrorEnvelope
+
+type PatchMetaprojectResponse = MetaprojectMutationResponseBody
+
+type PatchMetaprojectErrorResponse = ErrorEnvelope
+
+type ListMetaprojectIssuesResponse = ListAllIssuesResponseBody
+
+type ListMetaprojectIssuesErrorResponse = ErrorEnvelope
+
+type RemoveMetaprojectMembersResponse = MetaprojectMembersResponseBody
+
+type RemoveMetaprojectMembersErrorResponse = ErrorEnvelope
+
+type AddMetaprojectMembersResponse = MetaprojectMembersResponseBody
+
+type AddMetaprojectMembersErrorResponse = ErrorEnvelope
+
 type PingResponse = PingResponseBody
 
 type PingErrorResponse = ErrorEnvelope
@@ -554,6 +584,76 @@ type ShowIssueByUIDResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ShowIssueByUIDResponse
+}
+
+type ListMetaprojectsResp struct {
+	HTTPResponse *http.Response
+	Body         []byte
+	StatusCode   int
+	JSON200      *ListMetaprojectsResponse
+}
+
+type CreateMetaprojectResp201Headers struct {
+	ETag string `header:"ETag"`
+}
+
+type CreateMetaprojectResp struct {
+	HTTPResponse *http.Response
+	Body         []byte
+	StatusCode   int
+	JSON201      *CreateMetaprojectResponse
+	Headers201   *CreateMetaprojectResp201Headers
+}
+
+type DeleteMetaprojectResp struct {
+	HTTPResponse *http.Response
+	Body         []byte
+	StatusCode   int
+}
+
+type ShowMetaprojectResp200Headers struct {
+	ETag string `header:"ETag"`
+}
+
+type ShowMetaprojectResp struct {
+	HTTPResponse *http.Response
+	Body         []byte
+	StatusCode   int
+	JSON200      *ShowMetaprojectResponse
+	Headers200   *ShowMetaprojectResp200Headers
+}
+
+type PatchMetaprojectResp200Headers struct {
+	ETag string `header:"ETag"`
+}
+
+type PatchMetaprojectResp struct {
+	HTTPResponse *http.Response
+	Body         []byte
+	StatusCode   int
+	JSON200      *PatchMetaprojectResponse
+	Headers200   *PatchMetaprojectResp200Headers
+}
+
+type ListMetaprojectIssuesResp struct {
+	HTTPResponse *http.Response
+	Body         []byte
+	StatusCode   int
+	JSON200      *ListMetaprojectIssuesResponse
+}
+
+type RemoveMetaprojectMembersResp struct {
+	HTTPResponse *http.Response
+	Body         []byte
+	StatusCode   int
+	JSON200      *RemoveMetaprojectMembersResponse
+}
+
+type AddMetaprojectMembersResp struct {
+	HTTPResponse *http.Response
+	Body         []byte
+	StatusCode   int
+	JSON200      *AddMetaprojectMembersResponse
 }
 
 type PingResp struct {

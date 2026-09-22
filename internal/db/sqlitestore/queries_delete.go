@@ -385,6 +385,14 @@ func purgeCascade(
 		`DELETE FROM issue_claims WHERE issue_id = ?`, issue.ID); err != nil {
 		return 0, fmt.Errorf("delete issue claims: %w", err)
 	}
+	// Membership is keyed by issue UID and has no FK, so a genuine purge must
+	// drop it explicitly. This is the only issue-removal path that does:
+	// a federated projection rebuild deliberately leaves membership intact
+	// because the same UID returns.
+	if _, err := c.ExecContext(ctx,
+		`DELETE FROM metaproject_members WHERE issue_uid = ?`, issue.UID); err != nil {
+		return 0, fmt.Errorf("delete metaproject members: %w", err)
+	}
 	if issue.RecurrenceID != nil {
 		if _, err := c.ExecContext(ctx, `UPDATE recurrences
 			   SET last_materialized_uid = (

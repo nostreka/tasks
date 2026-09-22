@@ -144,6 +144,11 @@ func deleteProjectScoped(ctx context.Context, c connExec, projectID int64) error
 		{`DELETE FROM comments WHERE issue_id IN ` + sub, []any{projectID}},
 		{`DELETE FROM links WHERE from_issue_id IN ` + sub + ` OR to_issue_id IN ` + sub, []any{projectID, projectID}},
 		{`DELETE FROM issue_labels WHERE issue_id IN ` + sub, []any{projectID}},
+		// Membership is UID-keyed with no FK, so purging a project must drop
+		// its tasks' grouping rows explicitly. Other metaprojects and their
+		// remaining members are untouched.
+		{`DELETE FROM metaproject_members
+		   WHERE issue_uid IN (SELECT uid FROM issues WHERE project_id = ?)`, []any{projectID}},
 		{`DELETE FROM issue_claims WHERE project_id = ? OR issue_id IN ` + sub, []any{projectID, projectID}},
 		{`DELETE FROM pending_claim_requests WHERE project_id = ? OR issue_id IN ` + sub, []any{projectID, projectID}},
 		{`DELETE FROM issues WHERE project_id = ?`, []any{projectID}},

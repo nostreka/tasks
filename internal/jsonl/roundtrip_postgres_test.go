@@ -42,6 +42,17 @@ func TestRoundtripRichDatabaseAcrossPostgres(t *testing.T) {
 	assertSearchResultsMatch(t, fixture.DB, roundTripped, fixture.Project.ID, "orchid")
 	assertSearchResultsMatch(t, fixture.DB, roundTripped, fixture.Project.ID, "watermelon")
 	assertSearchResultsMatch(t, fixture.DB, roundTripped, fixture.Project.ID, "soft")
+
+	// A PostgreSQL identity column does not advance when rows arrive with
+	// OVERRIDING SYSTEM VALUE, so an imported catalog leaves the sequence at
+	// zero unless replay reconciles it; the next create would then collide on
+	// the primary key. Runs last so it perturbs no exported artifact above.
+	postImport, _, err := postgresStore.CreateMetaproject(ctx, db.CreateMetaprojectIn{
+		Name: "post-import-group", Actor: "tester",
+	})
+	require.NoError(t, err, "creating a metaproject after import must not collide")
+	assert.Greater(t, postImport.ID, int64(1),
+		"imported metaproject IDs must leave the identity sequence above them")
 }
 
 func replayWireRecordsWithoutSequences(t *testing.T, data []byte) []string {

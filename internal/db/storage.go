@@ -133,6 +133,27 @@ type Storage interface {
 	SoftDeleteRecurrence(ctx context.Context, in SoftDeleteRecurrenceIn) (Event, error)
 	MaterializeNext(ctx context.Context, recurrenceID int64, afterKey, actor string) (MaterializeNextOut, error)
 
+	// metaprojects
+	//
+	// Metaprojects are instance-global grouping identities: no project scope,
+	// membership keyed by issue UID, hard delete. Every mutation returns the
+	// exact events its transaction committed, written in the system project,
+	// so callers publish without a post-commit rediscovery read.
+	//
+	// Ref accepts a metaproject UID or name. A ref matching neither returns
+	// ErrNotFound; it never degrades to an unfiltered result.
+	CreateMetaproject(ctx context.Context, in CreateMetaprojectIn) (Metaproject, Event, error)
+	GetMetaproject(ctx context.Context, ref string) (Metaproject, error)
+	ListMetaprojects(ctx context.Context) ([]Metaproject, error)
+	PatchMetaproject(ctx context.Context, in PatchMetaprojectIn) (PatchMetaprojectOut, error)
+	DeleteMetaproject(ctx context.Context, in DeleteMetaprojectIn) (Event, error)
+	AddMetaprojectMembers(ctx context.Context, in MetaprojectMembersIn) ([]Event, error)
+	RemoveMetaprojectMembers(ctx context.Context, in MetaprojectMembersIn) ([]Event, error)
+	// MetaprojectsByIssues maps each supplied issue UID to its groups. UIDs
+	// with no membership are absent from the map rather than mapped to an
+	// empty slice.
+	MetaprojectsByIssues(ctx context.Context, issueUIDs []string) (map[string][]MetaprojectSummary, error)
+
 	// events / idempotency / close-throttle
 	EventsAfter(ctx context.Context, p EventsAfterParams) ([]Event, error)
 	EventsByUIDs(ctx context.Context, projectID int64, uids []string) ([]Event, error)
@@ -292,6 +313,8 @@ type Storage interface {
 	ExportIssueSyncBindings(ctx context.Context, f ExportFilter) iter.Seq2[IssueSyncBindingExport, error]
 	ExportIssueSyncStatus(ctx context.Context, f ExportFilter) iter.Seq2[IssueSyncStatusExport, error]
 	ExportRecurrences(ctx context.Context, f ExportFilter) iter.Seq2[RecurrenceExport, error]
+	ExportMetaprojects(ctx context.Context, f ExportFilter) iter.Seq2[MetaprojectExport, error]
+	ExportMetaprojectMembers(ctx context.Context, f ExportFilter) iter.Seq2[MetaprojectMemberExport, error]
 	ExportIssues(ctx context.Context, f ExportFilter) iter.Seq2[IssueExport, error]
 	ExportComments(ctx context.Context, f ExportFilter) iter.Seq2[CommentExport, error]
 	ExportIssueLabels(ctx context.Context, f ExportFilter) iter.Seq2[IssueLabelExport, error]

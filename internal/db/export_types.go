@@ -170,6 +170,36 @@ type CommentExport struct {
 // ImportKind reports the NDJSON kind this payload replays as.
 func (*CommentExport) ImportKind() string { return ImportKindComment }
 
+// MetaprojectExport is one metaprojects row in export shape.
+type MetaprojectExport struct {
+	ID        int64  `json:"id"`
+	UID       string `json:"uid"`
+	Name      string `json:"name"`
+	Body      string `json:"body"`
+	Metadata  string `json:"metadata"`
+	Author    string `json:"author"`
+	Revision  int64  `json:"revision"`
+	CreatedAt string `json:"created_at"`
+	UpdatedAt string `json:"updated_at"`
+}
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*MetaprojectExport) ImportKind() string { return ImportKindMetaproject }
+
+// MetaprojectMemberExport is one metaproject_members row in export shape.
+// It carries no row id and no issue id: membership is identified by the
+// metaproject UID and the member's issue UID, both stable across cutover,
+// federation projection rebuilds, and project merge or move.
+type MetaprojectMemberExport struct {
+	MetaprojectUID string `json:"metaproject_uid"`
+	IssueUID       string `json:"issue_uid"`
+	Author         string `json:"author"`
+	CreatedAt      string `json:"created_at"`
+}
+
+// ImportKind reports the NDJSON kind this payload replays as.
+func (*MetaprojectMemberExport) ImportKind() string { return ImportKindMetaprojectMember }
+
 // IssueLabelExport is one issue_labels row in export shape.
 type IssueLabelExport struct {
 	IssueID   int64  `json:"issue_id"`

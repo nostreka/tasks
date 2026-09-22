@@ -268,6 +268,24 @@ func toImportRecord(env Envelope, exportVersion int, localInstanceUID string, pr
 			return nil, err
 		}
 		return &rec, nil
+	case KindMetaproject:
+		var rec db.MetaprojectExport
+		if err := decodeData(env, &rec); err != nil {
+			return nil, err
+		}
+		if err := normalizeMetaprojectTimes(&rec); err != nil {
+			return nil, err
+		}
+		return &rec, nil
+	case KindMetaprojectMember:
+		var rec db.MetaprojectMemberExport
+		if err := decodeData(env, &rec); err != nil {
+			return nil, err
+		}
+		if err := normalizeImportTime("metaproject_member.created_at", &rec.CreatedAt); err != nil {
+			return nil, err
+		}
+		return &rec, nil
 	case KindIssue:
 		var rec issueImport
 		if err := decodeData(env, &rec); err != nil {
@@ -840,6 +858,13 @@ func normalizeRecurrenceTimes(rec *db.RecurrenceExport) error {
 		return err
 	}
 	return normalizeImportTime("recurrence.deleted_at", rec.DeletedAt)
+}
+
+func normalizeMetaprojectTimes(rec *db.MetaprojectExport) error {
+	if err := normalizeImportTime("metaproject.created_at", &rec.CreatedAt); err != nil {
+		return err
+	}
+	return normalizeImportTime("metaproject.updated_at", &rec.UpdatedAt)
 }
 
 func normalizeIssueTimes(rec *db.IssueExport) error {

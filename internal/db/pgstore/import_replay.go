@@ -201,6 +201,10 @@ func (s *Store) importReplayRecord(
 		return replayLinkInserted, nil
 	case *db.CommentExport:
 		return replayLinkInserted, pgReplayComment(ctx, tx, rec)
+	case *db.MetaprojectExport:
+		return replayLinkInserted, pgReplayMetaproject(ctx, tx, rec)
+	case *db.MetaprojectMemberExport:
+		return replayLinkInserted, pgReplayMetaprojectMember(ctx, tx, rec)
 	case *db.IssueLabelExport:
 		return replayLinkInserted, pgReplayLabel(ctx, tx, rec)
 	case *db.LinkExport:

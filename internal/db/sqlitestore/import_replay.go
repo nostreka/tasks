@@ -183,6 +183,8 @@ func refuseProjectMergeUIDCollisions(ctx context.Context, tx *sql.Tx, recs []db.
 			checks = append(checks, uidCheck{"comments", "uid", "comment", rec.UID})
 		case *db.RecurrenceExport:
 			checks = append(checks, uidCheck{"recurrences", "uid", "recurrence", rec.UID})
+		case *db.MetaprojectExport:
+			checks = append(checks, uidCheck{"metaprojects", "uid", "metaproject", rec.UID})
 		case *db.IssueClaimExport:
 			checks = append(checks, uidCheck{"issue_claims", "claim_uid", "claim", rec.ClaimUID})
 		case *db.PendingClaimRequestExport:
@@ -356,6 +358,10 @@ func importRecord(ctx context.Context, tx *sql.Tx, r db.ImportRecord, opts db.Im
 		return linkSkipNone, importIssueEmbedding(ctx, tx, rec)
 	case *db.CommentExport:
 		return linkSkipNone, importComment(ctx, tx, rec)
+	case *db.MetaprojectExport:
+		return linkSkipNone, importMetaproject(ctx, tx, rec)
+	case *db.MetaprojectMemberExport:
+		return linkSkipNone, importMetaprojectMember(ctx, tx, rec)
 	case *db.IssueLabelExport:
 		return linkSkipNone, importLabel(ctx, tx, rec)
 	case *db.LinkExport:
@@ -591,6 +597,34 @@ func importLabel(ctx context.Context, tx *sql.Tx, l *db.IssueLabelExport) error 
 		`INSERT INTO issue_labels(issue_id, label, author, created_at) VALUES(?, ?, ?, ?)`,
 		l.IssueID, l.Label, l.Author, l.CreatedAt)
 	return wrapImportErr(db.ImportKindIssueLabel, err)
+}
+
+func importMetaproject(ctx context.Context, tx *sql.Tx, m *db.MetaprojectExport) error {
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO metaprojects(id, uid, name, body, metadata, author, revision, created_at, updated_at)
+		 VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		m.ID, m.UID, m.Name, m.Body, m.Metadata, m.Author, m.Revision, m.CreatedAt, m.UpdatedAt)
+	return wrapImportErr(db.ImportKindMetaproject, err)
+}
+
+// importMetaprojectMember resolves the group by UID rather than trusting a row
+// id, so membership survives any future id remapping the same way it survives a
+// federated projection rebuild.
+func importMetaprojectMember(ctx context.Context, tx *sql.Tx, m *db.MetaprojectMemberExport) error {
+	var metaprojectID int64
+	err := tx.QueryRowContext(ctx,
+		`SELECT id FROM metaprojects WHERE uid = ?`, m.MetaprojectUID).Scan(&metaprojectID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("import metaproject_member: metaproject %q not found", m.MetaprojectUID)
+	}
+	if err != nil {
+		return wrapImportErr(db.ImportKindMetaprojectMember, err)
+	}
+	_, err = tx.ExecContext(ctx,
+		`INSERT INTO metaproject_members(metaproject_id, issue_uid, author, created_at)
+		 VALUES(?, ?, ?, ?)`,
+		metaprojectID, m.IssueUID, m.Author, m.CreatedAt)
+	return wrapImportErr(db.ImportKindMetaprojectMember, err)
 }
 
 // importLink applies one link record. Project-filtered envelopes may carry

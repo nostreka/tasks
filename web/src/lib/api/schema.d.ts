@@ -336,6 +336,70 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/metaprojects': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listMetaprojects']
+    put?: never
+    post: operations['createMetaproject']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/metaprojects/{ref}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['showMetaproject']
+    put?: never
+    post?: never
+    delete: operations['deleteMetaproject']
+    options?: never
+    head?: never
+    patch: operations['patchMetaproject']
+    trace?: never
+  }
+  '/api/v1/metaprojects/{ref}/issues': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get: operations['listMetaprojectIssues']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/v1/metaprojects/{ref}/members': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['addMetaprojectMembers']
+    delete: operations['removeMetaprojectMembers']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/ping': {
     parameters: {
       query?: never
@@ -1693,6 +1757,14 @@ export interface components {
     } & {
       [key: string]: unknown
     }
+    CreateMetaprojectRequestBody: {
+      actor?: string
+      body?: string
+      metadata?: {
+        [key: string]: unknown
+      }
+      name: string
+    }
     CreateRecurrenceRequestBody: {
       actor?: string
       dtstart: string
@@ -2443,6 +2515,7 @@ export interface components {
       metadata: {
         [key: string]: unknown
       }
+      metaprojects?: components['schemas']['MetaprojectSummary'][] | null
       occurrence_key?: string
       owner?: string
       parent?: components['schemas']['LinkPeer']
@@ -2643,6 +2716,7 @@ export interface components {
       metadata: {
         [key: string]: unknown
       }
+      metaprojects?: components['schemas']['MetaprojectSummary'][] | null
       occurrence_key?: string
       owner?: string
       parent?: components['schemas']['LinkPeer']
@@ -2669,6 +2743,11 @@ export interface components {
     }
     ListIssuesResponseBody: {
       issues: components['schemas']['IssueOut'][] | null
+    } & {
+      [key: string]: unknown
+    }
+    ListMetaprojectsResponseBody: {
+      metaprojects: components['schemas']['Metaproject'][] | null
     } & {
       [key: string]: unknown
     }
@@ -2729,6 +2808,49 @@ export interface components {
           if_absent: true
           key: string
         }
+    Metaproject: {
+      author: string
+      body: string
+      /** Format: date-time */
+      created_at: string
+      /** Format: int64 */
+      id: number
+      metadata: {
+        [key: string]: unknown
+      }
+      name: string
+      /** Format: int64 */
+      revision: number
+      uid: string
+      /** Format: date-time */
+      updated_at: string
+    } & {
+      [key: string]: unknown
+    }
+    MetaprojectMembersRequestBody: {
+      actor?: string
+      /** @description Stable task UIDs; the complete batch is applied atomically */
+      issue_uids: string[] | null
+    }
+    MetaprojectMembersResponseBody: {
+      changed: boolean
+      events: components['schemas']['Event'][] | null
+    } & {
+      [key: string]: unknown
+    }
+    MetaprojectMutationResponseBody: {
+      changed: boolean
+      event?: components['schemas']['Event']
+      metaproject: components['schemas']['Metaproject']
+    } & {
+      [key: string]: unknown
+    }
+    MetaprojectSummary: {
+      name: string
+      uid: string
+    } & {
+      [key: string]: unknown
+    }
     MoveIssueRequestBody: {
       actor?: string
       to_project_uid: string
@@ -2764,6 +2886,15 @@ export interface components {
       issue: components['schemas']['Issue']
     } & {
       [key: string]: unknown
+    }
+    PatchMetaprojectRequestBody: {
+      actor?: string
+      body?: string
+      /** @description Per-key metadata merge patch; null values remove keys */
+      metadata?: {
+        [key: string]: unknown
+      }
+      name?: string
     }
     PatchProjectMetadataRequestBody: {
       actor: string
@@ -3100,6 +3231,7 @@ export interface components {
       metadata: {
         [key: string]: unknown
       }
+      metaprojects?: components['schemas']['MetaprojectSummary'][] | null
       occurrence_key?: string
       owner?: string
       parent?: components['schemas']['LinkPeer']
@@ -3335,6 +3467,11 @@ export interface components {
       parent?: components['schemas']['IssueRef']
       pending_claims?: components['schemas']['PendingClaimOut'][] | null
       pending_leases?: components['schemas']['PendingClaimOut'][] | null
+    } & {
+      [key: string]: unknown
+    }
+    ShowMetaprojectResponseBody: {
+      metaproject: components['schemas']['Metaproject']
     } & {
       [key: string]: unknown
     }
@@ -4211,6 +4348,8 @@ export interface operations {
         unowned?: boolean
         owner?: string
         label?: string[] | null
+        /** @description Metaproject UIDs or names; repeated values are OR (union), unlike labels */
+        metaproject?: string[] | null
         exclude_label?: string[] | null
         meta?: string[] | null
       }
@@ -4260,6 +4399,277 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ShowIssueResponseBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorEnvelope']
+        }
+      }
+    }
+  }
+  listMetaprojects: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListMetaprojectsResponseBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorEnvelope']
+        }
+      }
+    }
+  }
+  createMetaproject: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateMetaprojectRequestBody']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          ETag?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MetaprojectMutationResponseBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorEnvelope']
+        }
+      }
+    }
+  }
+  showMetaproject: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description Metaproject UID or name */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ShowMetaprojectResponseBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorEnvelope']
+        }
+      }
+    }
+  }
+  deleteMetaproject: {
+    parameters: {
+      query?: {
+        actor?: string
+      }
+      header: {
+        'If-Match': string
+      }
+      path: {
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description No Content */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorEnvelope']
+        }
+      }
+    }
+  }
+  patchMetaproject: {
+    parameters: {
+      query?: never
+      header: {
+        'If-Match': string
+      }
+      path: {
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PatchMetaprojectRequestBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          ETag?: string
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MetaprojectMutationResponseBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorEnvelope']
+        }
+      }
+    }
+  }
+  listMetaprojectIssues: {
+    parameters: {
+      query?: {
+        status?: 'open' | 'closed' | ''
+        limit?: number
+      }
+      header?: never
+      path: {
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ListAllIssuesResponseBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorEnvelope']
+        }
+      }
+    }
+  }
+  addMetaprojectMembers: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MetaprojectMembersRequestBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MetaprojectMembersResponseBody']
+        }
+      }
+      /** @description Error */
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorEnvelope']
+        }
+      }
+    }
+  }
+  removeMetaprojectMembers: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MetaprojectMembersRequestBody']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MetaprojectMembersResponseBody']
         }
       }
       /** @description Error */
@@ -5141,6 +5551,8 @@ export interface operations {
         unowned?: boolean
         owner?: string
         label?: string[] | null
+        /** @description Metaproject UIDs or names; repeated values are OR (union), unlike labels */
+        metaproject?: string[] | null
         exclude_label?: string[] | null
         meta?: string[] | null
       }

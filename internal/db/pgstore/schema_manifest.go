@@ -11,9 +11,9 @@ import (
 )
 
 const (
-	canonicalColumnFingerprint     = "ac18204f243ce27534e2dc584392492ff0deb4f9bad259b4eb40dc2db2131bd3"
-	canonicalConstraintFingerprint = "622da4ed2d6779e3f627ef3e4c8287ef6d1b4876a139ca9b6f7d8fa11a8192f4"
-	canonicalIndexFingerprint      = "e128126dddd2ce0bc37ac07a4cc98352f556f0e986c34e0e83b73d06594e848b"
+	canonicalColumnFingerprint     = "f48accb63a81ebbce973ac083dcf96aadd0ac12b05886aafcc5605ef2a1f6716"
+	canonicalConstraintFingerprint = "a10fdf6e0f7fd2dc5dd479b44b43b9eb76d72fc144a0613a67bd3cc4b0f48903"
+	canonicalIndexFingerprint      = "cb0ffeb8bf272c21141b104f045f6db381f41a1bcd0f6303ae446cd7b5faa134"
 	vectorColumnFingerprint        = "b8c7cb5e43f3c17502fc3e1deba77a772c3e9a486be623a96729de8866381c31"
 	vectorConstraintFingerprint    = "3a39a82331175295586fb3399dff2221fe511171f21e31a88410dd091c3a3cf4"
 	vectorIndexFingerprint         = "7868c4a815ebee6451cef203509dcedcd21401c76f49fb666e9facaad2f7aef3"
@@ -41,6 +41,8 @@ var canonicalTableColumns = map[string]string{ //nolint:gosec // Catalog column 
 	"issues":                  "id,uid,project_id,short_id,title,body,status,closed_reason,owner,priority,author,created_at,updated_at,closed_at,deleted_at,metadata,revision,content_revision,recurrence_id,occurrence_key",
 	"issues_search":           "issue_id,tsv",
 	"links":                   "id,from_issue_id,to_issue_id,from_issue_uid,to_issue_uid,type,author,created_at",
+	"metaproject_members":     "metaproject_id,issue_uid,author,created_at",
+	"metaprojects":            "id,uid,name,body,metadata,author,revision,created_at,updated_at",
 	"meta":                    "key,value",
 	"pending_claim_requests":  "id,request_uid,project_id,issue_id,issue_uid,holder,holder_instance_uid,client_kind,claim_kind,ttl_seconds,purpose,requested_at,last_attempt_at,last_error,rejected_at,resolved_at",
 	"project_aliases":         "id,project_id,alias_identity,alias_kind,created_at",
@@ -62,7 +64,7 @@ idx_projects_active idx_project_aliases_project recurrences_project
 idx_issues_project_status_updated idx_issues_project_updated idx_issues_owner
 uniq_issues_project_short_id issues_recurrence_occurrence_uniq idx_comments_issue
 uniq_one_parent_per_child idx_links_from idx_links_to idx_links_from_uid idx_links_to_uid
-idx_issue_labels_label idx_events_project idx_events_issue idx_events_related
+idx_issue_labels_label idx_metaproject_members_issue_uid idx_events_project idx_events_issue idx_events_related
 idx_events_issue_uid idx_events_related_issue_uid idx_events_origin_instance
 idx_events_origin_project_id idx_events_hlc idx_events_content_hash idx_events_idempotency
 idx_purge_log_reset idx_purge_log_project_reset idx_purge_log_issue idx_purge_log_issue_uid

@@ -107,6 +107,7 @@ and decline to render issue detail.
 
 | Version | Change |
 | --- | --- |
+| `0.15.0` | Added instance-wide metaproject CRUD, atomic membership changes, union filters and group summaries on global issue lists. |
 | `0.14.0` | Added `external` close evidence with its required `account` field. |
 | `0.13.0` | Added optimistic revision guards to issue and project metadata patch requests. |
 | `0.12.0` | Added the optional `idle_shutdown` health block for effective auto-start idle shutdown state and capability discovery. |
@@ -153,6 +154,45 @@ These are the current intentions, not a contractual guarantee:
 If you build against this schema and hit a gap, please open an issue — the
 contract is meant to be useful to external clients, and feedback shapes how far
 the compatibility guarantees are taken.
+
+## Metaproject endpoints
+
+Metaprojects are optional, instance-wide task groups. Each task retains one UID,
+status and history, and may belong to any number of groups across projects.
+Deleting a group deletes only its identity and membership rows. Documents and
+repositories may be referenced through opaque `metadata`; their contents and
+lifetimes remain outside the group.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET / POST | `/api/v1/metaprojects` | List / create groups. Create accepts `name`, optional `body`, `metadata` and `actor`. |
+| GET / PATCH / DELETE | `/api/v1/metaprojects/{ref}` | Read / edit / delete a group by UID or name. PATCH and DELETE require `If-Match: "rev-N"`; DELETE accepts `actor` as a query parameter. |
+| POST / DELETE | `/api/v1/metaprojects/{ref}/members` | Atomically add / remove the JSON body's `issue_uids` array, with optional `actor`. Repeated membership changes are idempotent. DELETE intentionally accepts a JSON body for bulk removal. |
+| GET | `/api/v1/metaprojects/{ref}/issues` | List current member tasks across projects, optionally filtered by `status` and `limit`. |
+
+PATCH accepts optional `name`, `body` and a per-key `metadata` merge patch
+(JSON null removes a key). GET, create and PATCH return an `ETag` matching the
+group revision. Membership changes affect `updated_at`, not this revision.
+Existing actor attribution and authentication rules apply.
+
+Both global and project-scoped issue listings accept repeated
+`metaproject=<uid-or-name>` parameters. They select the **union (OR)** of the
+groups, returning each task once. This differs from repeated `label`, which
+selects the intersection (AND). Other issue filters still narrow the result.
+An unknown group returns 404 rather than an unfiltered backlog. Global issue
+lists include compact `metaprojects: [{uid, name}]` summaries; existing
+project-scoped reads do not expose these global identities. In an embedded
+host, metaproject routes and use of the grouping filter require all-project
+authority.
+
+Groups and memberships belong to this daemon instance and are not federated.
+Membership uses stable task UIDs, so local projection rebuilds do not erase it;
+unresolved tasks are omitted from task listings until they return. Removal by
+UID remains possible while a task is unavailable. The global event stream and
+hooks expose `metaproject.created`, `.updated`, `.deleted`, `.member_added` and
+`.member_removed`. These events use the internal system project and are absent
+from project-scoped feeds; consumers should render their group identity from
+the payload instead of resolving that internal project as a user project.
 
 ## Browser UI endpoints
 

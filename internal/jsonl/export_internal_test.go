@@ -140,3 +140,39 @@ func TestExportSnapshotProjectIncludesActiveMappingBeforeStateExists(t *testing.
 	assert.Equal(t, "connector-one", mappings[0].ConnectorInstance)
 	assert.Equal(t, "field-one", mappings[0].ExternalFieldID)
 }
+
+// TestExportSnapshotCarriesMetaprojectsAtCurrentSchema exercises the
+// cutover-only exporter's metaproject queries. They are gated on a source at
+// schema 27 or later, so today's upgrades (from 26) never reach them — this
+// pins the SQL now instead of discovering a typo during the next schema bump's
+// live cutover.
+func TestExportSnapshotCarriesMetaprojectsAtCurrentSchema(t *testing.T) {
+	t.Setenv("KATA_HOME", t.TempDir())
+	ctx := context.Background()
+	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = source.Close() })
+
+	project, err := source.CreateProject(ctx, "spoke-project")
+	require.NoError(t, err)
+	issue, _, err := source.CreateIssue(ctx, db.CreateIssueParams{
+		ProjectID: project.ID, Title: "grouped task", Author: "tester",
+	})
+	require.NoError(t, err)
+	group, _, err := source.CreateMetaproject(ctx, db.CreateMetaprojectIn{
+		Name: "agent-tooling", Body: "topic", Actor: "tester",
+	})
+	require.NoError(t, err)
+	_, err = source.AddMetaprojectMembers(ctx, db.MetaprojectMembersIn{
+		Ref: group.UID, IssueUIDs: []string{issue.UID}, Actor: "tester",
+	})
+	require.NoError(t, err)
+
+	var out bytes.Buffer
+	require.NoError(t, exportForCutover(ctx, source, &out, ExportOptions{IncludeDeleted: true}))
+
+	assert.Contains(t, out.String(), `"kind":"metaproject"`)
+	assert.Contains(t, out.String(), `"name":"agent-tooling"`)
+	assert.Contains(t, out.String(), `"kind":"metaproject_member"`)
+	assert.Contains(t, out.String(), `"issue_uid":"`+issue.UID+`"`)
+}

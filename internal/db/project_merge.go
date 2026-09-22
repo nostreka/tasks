@@ -315,6 +315,12 @@ func PrepareProjectMergeRecords(
 			}
 		case *ProjectPurgeLogExport:
 			return nil, fmt.Errorf("project merge does not accept project_purge_log records")
+		case *MetaprojectExport, *MetaprojectMemberExport:
+			// Metaprojects are instance-global: they belong to the catalog, not
+			// to any one project, so a project-scoped envelope never carries
+			// them and a merge has no offset to remap their IDs with. Refuse
+			// loudly rather than insert a source ID that collides in the target.
+			return nil, fmt.Errorf("project merge does not accept metaproject records")
 		case *SequenceExport:
 			// Scoped exports carry whole-database sequence floors. They do not
 			// describe this project. Live imported IDs and the derived tombstone

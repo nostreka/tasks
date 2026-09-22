@@ -19,7 +19,9 @@ const (
 	KindGitHubSyncBinding    Kind = "github_sync_binding"
 	KindGitHubSyncStatus     Kind = "github_sync_status"
 	KindRecurrence           Kind = "recurrence"
+	KindMetaproject          Kind = "metaproject"
 	KindIssue                Kind = "issue"
+	KindMetaprojectMember    Kind = "metaproject_member"
 	KindIssueEmbedding       Kind = "issue_embedding"
 	KindComment              Kind = "comment"
 	KindIssueLabel           Kind = "issue_label"
@@ -56,10 +58,12 @@ var kindOrder = map[Kind]int{
 	KindGitHubSyncBinding:    3,
 	KindGitHubSyncStatus:     4,
 	KindRecurrence:           5,
+	KindMetaproject:          5,
 	KindIssue:                6,
 	KindIssueEmbedding:       7,
 	KindComment:              8,
 	KindIssueLabel:           9,
+	KindMetaprojectMember:    10,
 	KindLink:                 10,
 	KindImportMapping:        11,
 	KindExternalFieldMapping: 12,

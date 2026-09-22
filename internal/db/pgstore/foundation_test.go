@@ -87,10 +87,13 @@ func TestPostgresMigrationRegistryIncludesExternalRootBridges(t *testing.T) {
 	t.Parallel()
 
 	migrations := pgstore.Migrations()
-	require.Len(t, migrations, 1)
+	require.Len(t, migrations, 2)
 	assert.Equal(t, 25, migrations[0].FromVersion)
 	assert.Equal(t, 26, migrations[0].ToVersion)
 	assert.Equal(t, "000026_external_root_bridges.up.sql", migrations[0].Name)
+	assert.Equal(t, 26, migrations[1].FromVersion)
+	assert.Equal(t, 27, migrations[1].ToVersion)
+	assert.Equal(t, "000027_metaprojects.up.sql", migrations[1].Name)
 }
 
 func TestExternalRootMigrationUpgradesVersion25(t *testing.T) {
@@ -120,7 +123,7 @@ func TestExternalRootMigrationUpgradesVersion25(t *testing.T) {
 	t.Cleanup(func() { _ = migrated.Close() })
 	version, err := migrated.SchemaVersion(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 26, version)
+	assert.Equal(t, 27, version)
 
 	project, err := migrated.CreateProject(ctx, "example-project")
 	require.NoError(t, err)
@@ -185,11 +188,15 @@ func setExternalRootMigrationSource(
 	schema string,
 ) {
 	t.Helper()
+	// Rewind past every schema version above 25 so the production migration
+	// path replays the whole chain (000026, then 000027) onto this database.
 	_, err := admin.ExecContext(ctx, fmt.Sprintf(`
+DROP TABLE %s.metaproject_members;
+DROP TABLE %s.metaprojects;
 DROP TABLE %s.external_field_states;
 DROP TABLE %s.external_field_mappings;
 DROP TABLE %s.external_root_bindings;
-UPDATE %s.meta SET value='25' WHERE key='schema_version'`, schema, schema, schema, schema)) // #nosec G201 -- schema is a fixed test identifier.
+UPDATE %s.meta SET value='25' WHERE key='schema_version'`, schema, schema, schema, schema, schema, schema)) // #nosec G201 -- schema is a fixed test identifier.
 	require.NoError(t, err)
 }
 

@@ -15,6 +15,22 @@ type LeaveFederationReplicaHeaders struct {
 	XKataConfirm *string `json:"X-Kata-Confirm,omitempty"`
 }
 
+type DeleteMetaprojectHeaders struct {
+	IfMatch string `json:"If-Match" validate:"required"`
+}
+
+func (d DeleteMetaprojectHeaders) Validate() error {
+	return runtime.ConvertValidatorError(typesValidator.Struct(d))
+}
+
+type PatchMetaprojectHeaders struct {
+	IfMatch string `json:"If-Match" validate:"required"`
+}
+
+func (p PatchMetaprojectHeaders) Validate() error {
+	return runtime.ConvertValidatorError(typesValidator.Struct(p))
+}
+
 type PurgeProjectHeaders struct {
 	XKataConfirm *string `json:"X-Kata-Confirm,omitempty"`
 }

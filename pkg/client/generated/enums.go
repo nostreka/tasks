@@ -277,6 +277,24 @@ func (l ListAllIssuesQueryStatus) Validate() error {
 	}
 }
 
+type ListMetaprojectIssuesQueryStatus string
+
+const (
+	ListMetaprojectIssuesQueryStatusClosed ListMetaprojectIssuesQueryStatus = "closed"
+	ListMetaprojectIssuesQueryStatusEmpty  ListMetaprojectIssuesQueryStatus = ""
+	ListMetaprojectIssuesQueryStatusOpen   ListMetaprojectIssuesQueryStatus = "open"
+)
+
+// Validate checks if the ListMetaprojectIssuesQueryStatus value is valid
+func (l ListMetaprojectIssuesQueryStatus) Validate() error {
+	switch l {
+	case ListMetaprojectIssuesQueryStatusClosed, ListMetaprojectIssuesQueryStatusEmpty, ListMetaprojectIssuesQueryStatusOpen:
+		return nil
+	default:
+		return runtime.NewValidationErrorsFromString("Enum", fmt.Sprintf("must be a valid ListMetaprojectIssuesQueryStatus value, got: %v", l))
+	}
+}
+
 type ListIssuesQueryStatus string
 
 const (
