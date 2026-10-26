@@ -42,6 +42,16 @@ func retryTransient(ctx context.Context, cfg retryConfig, isTransient func(error
 		}
 		return struct{}{}, err
 	}, backoff.WithBackOff(cfg.newBackOff()), backoff.WithMaxElapsedTime(cfg.maxElapsed))
+	// Keep retry control markers internal: callers classify the operation
+	// error or the context cause, including cancellation-only shutdowns.
+	if retryErr := backoff.AsRetryError(err); retryErr != nil {
+		switch retryErr.Cause {
+		case backoff.ErrPermanent, backoff.ErrExhausted, backoff.ErrMaxElapsedTime:
+			return retryErr.LastErr
+		default:
+			return retryErr.Cause
+		}
+	}
 	return err
 }
 

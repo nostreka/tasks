@@ -40,7 +40,24 @@ func TestRetryTransientDoesNotRetryPermanentErrors(t *testing.T) {
 		attempts++
 		return wantErr
 	})
-	assert.ErrorIs(t, err, wantErr)
+	assert.Same(t, wantErr, err)
+	assert.Equal(t, 1, attempts)
+}
+
+func TestRetryTransientReturnsContextCauseWhenCanceled(t *testing.T) {
+	ctx, cancel := context.WithCancelCause(context.Background())
+	defer cancel(nil)
+	wantErr := errors.New("service stopped")
+	attempts := 0
+	err := retryTransient(ctx, retryConfig{
+		maxElapsed: time.Second,
+		newBackOff: func() backoff.BackOff { return &backoff.ZeroBackOff{} },
+	}, alwaysTransient, func() error {
+		attempts++
+		cancel(wantErr)
+		return errors.New("busy")
+	})
+	assert.Same(t, wantErr, err)
 	assert.Equal(t, 1, attempts)
 }
 
