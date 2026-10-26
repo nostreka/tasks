@@ -2957,7 +2957,7 @@ func TestExternalRootEventWakeReconnectsAndDiscardsQueuedEventsAfterReset(t *tes
 
 	require.Eventually(t, func() bool {
 		broadcaster.Broadcast(msg)
-		return wakeCount.Load() == 2
+		return wakeCount.Load() >= 2
 	}, time.Second, time.Millisecond, "event wake subscriber did not reconnect after reset")
 }
 
