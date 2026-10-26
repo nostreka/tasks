@@ -122,7 +122,7 @@ async function parseManifest(root: string): Promise<Record<string, ManifestEntry
   try {
     parsed = JSON.parse(contents)
   } catch (error) {
-    throw new Error(`invalid Vite manifest: ${String(error)}`)
+    throw new Error(`invalid Vite manifest: ${String(error)}`, { cause: error })
   }
   if (parsed === null || Array.isArray(parsed) || typeof parsed !== 'object') {
     throw new Error('invalid Vite manifest: expected an object')
@@ -187,12 +187,13 @@ function htmlReferences(source: string): string[] {
 
 async function assetReferences(root: string, name: string): Promise<string[]> {
   if (name.endsWith('.js') || name.endsWith('.mjs')) {
-    await init
+    await init()
     const source = await readFile(resolveAsset(root, name), 'utf8')
     const [imports] = parseModules(source)
     return imports
-      .map((record) => record.n)
-      .filter((reference): reference is string => reference !== undefined)
+      .filter((record) => record.type !== 'dynamic' || !record.glob)
+      .map((record) => record.specifier)
+      .filter((reference): reference is string => typeof reference === 'string')
       .map((reference) => requireLocal(reference, 'module'))
   }
   if (name.endsWith('.css')) {

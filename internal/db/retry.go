@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	backoff "github.com/cenkalti/backoff/v5"
+	backoff "github.com/cenkalti/backoff/v7"
 )
 
 const (

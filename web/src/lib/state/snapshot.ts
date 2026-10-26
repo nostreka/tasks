@@ -18,8 +18,7 @@ export interface SnapshotRequestOptions {
 }
 
 export type SnapshotResponse<TSnapshot> =
-  | { status: 200; etag: string; snapshot: TSnapshot }
-  | { status: 304; etag?: string }
+  { status: 200; etag: string; snapshot: TSnapshot } | { status: 304; etag?: string }
 
 export type SnapshotRequest<TIntent, TSnapshot> = (
   intent: TIntent,

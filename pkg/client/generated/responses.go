@@ -438,6 +438,7 @@ type AuditClosesResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *AuditClosesResponse
+	JSONDefault  *AuditClosesErrorResponse
 }
 
 type ListConnectorsResp struct {
@@ -445,6 +446,7 @@ type ListConnectorsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListConnectorsResponse
+	JSONDefault  *ListConnectorsErrorResponse
 }
 
 type GetConnectorStatusResp struct {
@@ -452,6 +454,7 @@ type GetConnectorStatusResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *GetConnectorStatusResponse
+	JSONDefault  *GetConnectorStatusErrorResponse
 }
 
 type ReconcileExternalRootByKeyResp struct {
@@ -459,6 +462,7 @@ type ReconcileExternalRootByKeyResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ReconcileExternalRootByKeyResponse
+	JSONDefault  *ReconcileExternalRootByKeyErrorResponse
 }
 
 type ListConnectorFieldsResp struct {
@@ -466,6 +470,7 @@ type ListConnectorFieldsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListConnectorFieldsResponse
+	JSONDefault  *ListConnectorFieldsErrorResponse
 }
 
 type UnmapConnectorFieldResp struct {
@@ -473,6 +478,7 @@ type UnmapConnectorFieldResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *UnmapConnectorFieldResponse
+	JSONDefault  *UnmapConnectorFieldErrorResponse
 }
 
 type MapConnectorFieldResp struct {
@@ -480,6 +486,7 @@ type MapConnectorFieldResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *MapConnectorFieldResponse
+	JSONDefault  *MapConnectorFieldErrorResponse
 }
 
 type DigestGlobalResp struct {
@@ -487,6 +494,7 @@ type DigestGlobalResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *DigestGlobalResponse
+	JSONDefault  *DigestGlobalErrorResponse
 }
 
 type PollEventsResp struct {
@@ -494,12 +502,14 @@ type PollEventsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *PollEventsResponse
+	JSONDefault  *PollEventsErrorResponse
 }
 
 type StreamEventsResp struct {
 	HTTPResponse *http.Response
 	Body         []byte
 	StatusCode   int
+	JSONDefault  *StreamEventsErrorResponse
 }
 
 type ListFederationEnrollmentsResp struct {
@@ -507,6 +517,7 @@ type ListFederationEnrollmentsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListFederationEnrollmentsResponse
+	JSONDefault  *ListFederationEnrollmentsErrorResponse
 }
 
 type CreateFederationEnrollmentResp struct {
@@ -514,6 +525,7 @@ type CreateFederationEnrollmentResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *CreateFederationEnrollmentResponse
+	JSONDefault  *CreateFederationEnrollmentErrorResponse
 }
 
 type RotateFederationEnrollmentResp struct {
@@ -521,6 +533,7 @@ type RotateFederationEnrollmentResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RotateFederationEnrollmentResponse
+	JSONDefault  *RotateFederationEnrollmentErrorResponse
 }
 
 type RevokeFederationEnrollmentResp struct {
@@ -528,6 +541,7 @@ type RevokeFederationEnrollmentResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RevokeFederationEnrollmentResponse
+	JSONDefault  *RevokeFederationEnrollmentErrorResponse
 }
 
 type CreateFederationReplicaResp struct {
@@ -535,6 +549,7 @@ type CreateFederationReplicaResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *CreateFederationReplicaResponse
+	JSONDefault  *CreateFederationReplicaErrorResponse
 }
 
 type LeaveFederationReplicaResp struct {
@@ -542,6 +557,7 @@ type LeaveFederationReplicaResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *LeaveFederationReplicaResponse
+	JSONDefault  *LeaveFederationReplicaErrorResponse
 }
 
 type RebindFederationReplicaResp struct {
@@ -549,6 +565,7 @@ type RebindFederationReplicaResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RebindFederationReplicaResponse
+	JSONDefault  *RebindFederationReplicaErrorResponse
 }
 
 type GetFederationStatusResp struct {
@@ -556,6 +573,7 @@ type GetFederationStatusResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *GetFederationStatusResponse
+	JSONDefault  *GetFederationStatusErrorResponse
 }
 
 type HealthResp struct {
@@ -563,6 +581,7 @@ type HealthResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *HealthResponse
+	JSONDefault  *HealthErrorResponse
 }
 
 type InstanceResp struct {
@@ -570,6 +589,7 @@ type InstanceResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *InstanceResponse
+	JSONDefault  *InstanceErrorResponse
 }
 
 type ListAllIssuesResp struct {
@@ -577,6 +597,7 @@ type ListAllIssuesResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListAllIssuesResponse
+	JSONDefault  *ListAllIssuesErrorResponse
 }
 
 type ShowIssueByUIDResp struct {
@@ -584,6 +605,7 @@ type ShowIssueByUIDResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ShowIssueByUIDResponse
+	JSONDefault  *ShowIssueByUIDErrorResponse
 }
 
 type ListMetaprojectsResp struct {
@@ -591,6 +613,7 @@ type ListMetaprojectsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListMetaprojectsResponse
+	JSONDefault  *ListMetaprojectsErrorResponse
 }
 
 type CreateMetaprojectResp201Headers struct {
@@ -603,12 +626,14 @@ type CreateMetaprojectResp struct {
 	StatusCode   int
 	JSON201      *CreateMetaprojectResponse
 	Headers201   *CreateMetaprojectResp201Headers
+	JSONDefault  *CreateMetaprojectErrorResponse
 }
 
 type DeleteMetaprojectResp struct {
 	HTTPResponse *http.Response
 	Body         []byte
 	StatusCode   int
+	JSONDefault  *DeleteMetaprojectErrorResponse
 }
 
 type ShowMetaprojectResp200Headers struct {
@@ -621,6 +646,7 @@ type ShowMetaprojectResp struct {
 	StatusCode   int
 	JSON200      *ShowMetaprojectResponse
 	Headers200   *ShowMetaprojectResp200Headers
+	JSONDefault  *ShowMetaprojectErrorResponse
 }
 
 type PatchMetaprojectResp200Headers struct {
@@ -633,6 +659,7 @@ type PatchMetaprojectResp struct {
 	StatusCode   int
 	JSON200      *PatchMetaprojectResponse
 	Headers200   *PatchMetaprojectResp200Headers
+	JSONDefault  *PatchMetaprojectErrorResponse
 }
 
 type ListMetaprojectIssuesResp struct {
@@ -640,6 +667,7 @@ type ListMetaprojectIssuesResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListMetaprojectIssuesResponse
+	JSONDefault  *ListMetaprojectIssuesErrorResponse
 }
 
 type RemoveMetaprojectMembersResp struct {
@@ -647,6 +675,7 @@ type RemoveMetaprojectMembersResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RemoveMetaprojectMembersResponse
+	JSONDefault  *RemoveMetaprojectMembersErrorResponse
 }
 
 type AddMetaprojectMembersResp struct {
@@ -654,6 +683,7 @@ type AddMetaprojectMembersResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *AddMetaprojectMembersResponse
+	JSONDefault  *AddMetaprojectMembersErrorResponse
 }
 
 type PingResp struct {
@@ -661,6 +691,7 @@ type PingResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *PingResponse
+	JSONDefault  *PingErrorResponse
 }
 
 type ListProjectsResp struct {
@@ -668,6 +699,7 @@ type ListProjectsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListProjectsResponse
+	JSONDefault  *ListProjectsErrorResponse
 }
 
 type InitProjectResp struct {
@@ -675,6 +707,7 @@ type InitProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *InitProjectResponse
+	JSONDefault  *InitProjectErrorResponse
 }
 
 type ResolveProjectResp struct {
@@ -682,6 +715,7 @@ type ResolveProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ResolveProjectResponse
+	JSONDefault  *ResolveProjectErrorResponse
 }
 
 type RemoveProjectResp struct {
@@ -689,6 +723,7 @@ type RemoveProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RemoveProjectResponse
+	JSONDefault  *RemoveProjectErrorResponse
 }
 
 type ShowProjectResp struct {
@@ -696,6 +731,7 @@ type ShowProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ShowProjectResponse
+	JSONDefault  *ShowProjectErrorResponse
 }
 
 type RenameProjectResp struct {
@@ -703,6 +739,7 @@ type RenameProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RenameProjectResponse
+	JSONDefault  *RenameProjectErrorResponse
 }
 
 type PurgeProjectResp struct {
@@ -710,6 +747,7 @@ type PurgeProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *PurgeProjectResponse
+	JSONDefault  *PurgeProjectErrorResponse
 }
 
 type RewriteAuthorIdentityResp struct {
@@ -717,6 +755,7 @@ type RewriteAuthorIdentityResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RewriteAuthorIdentityResponse
+	JSONDefault  *RewriteAuthorIdentityErrorResponse
 }
 
 type DetachProjectAliasResp struct {
@@ -724,6 +763,7 @@ type DetachProjectAliasResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *DetachProjectAliasResponse
+	JSONDefault  *DetachProjectAliasErrorResponse
 }
 
 type DigestProjectResp struct {
@@ -731,6 +771,7 @@ type DigestProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *DigestProjectResponse
+	JSONDefault  *DigestProjectErrorResponse
 }
 
 type PollProjectEventsResp struct {
@@ -738,6 +779,7 @@ type PollProjectEventsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *PollProjectEventsResponse
+	JSONDefault  *PollProjectEventsErrorResponse
 }
 
 type GetProjectFederationResp struct {
@@ -745,6 +787,7 @@ type GetProjectFederationResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *GetProjectFederationResponse
+	JSONDefault  *GetProjectFederationErrorResponse
 }
 
 type EnableProjectFederationResp struct {
@@ -752,6 +795,7 @@ type EnableProjectFederationResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *EnableProjectFederationResponse
+	JSONDefault  *EnableProjectFederationErrorResponse
 }
 
 type PollFederationProjectEventsResp struct {
@@ -759,6 +803,7 @@ type PollFederationProjectEventsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *PollFederationProjectEventsResponse
+	JSONDefault  *PollFederationProjectEventsErrorResponse
 }
 
 type IngestFederationProjectEventsResp struct {
@@ -766,6 +811,7 @@ type IngestFederationProjectEventsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *IngestFederationProjectEventsResponse
+	JSONDefault  *IngestFederationProjectEventsErrorResponse
 }
 
 type GetFederationProjectMetadataResp struct {
@@ -773,6 +819,7 @@ type GetFederationProjectMetadataResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *GetFederationProjectMetadataResponse
+	JSONDefault  *GetFederationProjectMetadataErrorResponse
 }
 
 type RetryFederationQuarantineResp struct {
@@ -780,6 +827,7 @@ type RetryFederationQuarantineResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RetryFederationQuarantineResponse
+	JSONDefault  *RetryFederationQuarantineErrorResponse
 }
 
 type SkipFederationQuarantineResp struct {
@@ -787,6 +835,7 @@ type SkipFederationQuarantineResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *SkipFederationQuarantineResponse
+	JSONDefault  *SkipFederationQuarantineErrorResponse
 }
 
 type GetProjectFederationStatusResp struct {
@@ -794,6 +843,7 @@ type GetProjectFederationStatusResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *GetProjectFederationStatusResponse
+	JSONDefault  *GetProjectFederationStatusErrorResponse
 }
 
 type ImportIssuesResp struct {
@@ -801,6 +851,7 @@ type ImportIssuesResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ImportIssuesResponse
+	JSONDefault  *ImportIssuesErrorResponse
 }
 
 type DisableIssueSyncResp struct {
@@ -808,6 +859,7 @@ type DisableIssueSyncResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *DisableIssueSyncResponse
+	JSONDefault  *DisableIssueSyncErrorResponse
 }
 
 type EnableIssueSyncResp struct {
@@ -815,6 +867,7 @@ type EnableIssueSyncResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *EnableIssueSyncResponse
+	JSONDefault  *EnableIssueSyncErrorResponse
 }
 
 type RunIssueSyncOnceResp struct {
@@ -822,6 +875,7 @@ type RunIssueSyncOnceResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RunIssueSyncOnceResponse
+	JSONDefault  *RunIssueSyncOnceErrorResponse
 }
 
 type GetIssueSyncStatusResp struct {
@@ -829,6 +883,7 @@ type GetIssueSyncStatusResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *GetIssueSyncStatusResponse
+	JSONDefault  *GetIssueSyncStatusErrorResponse
 }
 
 type ListIssuesResp struct {
@@ -836,6 +891,7 @@ type ListIssuesResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListIssuesResponse
+	JSONDefault  *ListIssuesErrorResponse
 }
 
 type CreateIssueResp struct {
@@ -843,6 +899,7 @@ type CreateIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *CreateIssueResponse
+	JSONDefault  *CreateIssueErrorResponse
 }
 
 type ShowIssueResp struct {
@@ -850,6 +907,7 @@ type ShowIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ShowIssueResponse
+	JSONDefault  *ShowIssueErrorResponse
 }
 
 type EditIssueResp struct {
@@ -857,6 +915,7 @@ type EditIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *EditIssueResponse
+	JSONDefault  *EditIssueErrorResponse
 }
 
 type AssignIssueResp struct {
@@ -864,6 +923,7 @@ type AssignIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *AssignIssueResponse
+	JSONDefault  *AssignIssueErrorResponse
 }
 
 type ClaimIssueResp struct {
@@ -871,6 +931,7 @@ type ClaimIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ClaimIssueResponse
+	JSONDefault  *ClaimIssueErrorResponse
 }
 
 type CloseIssueResp struct {
@@ -878,6 +939,7 @@ type CloseIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *CloseIssueResponse
+	JSONDefault  *CloseIssueErrorResponse
 }
 
 type DeleteIssueResp struct {
@@ -885,6 +947,7 @@ type DeleteIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *DeleteIssueResponse
+	JSONDefault  *DeleteIssueErrorResponse
 }
 
 type MoveIssueResp200Headers struct {
@@ -897,6 +960,7 @@ type MoveIssueResp struct {
 	StatusCode   int
 	JSON200      *MoveIssueResponse
 	Headers200   *MoveIssueResp200Headers
+	JSONDefault  *MoveIssueErrorResponse
 }
 
 type SetIssuePriorityResp struct {
@@ -904,6 +968,7 @@ type SetIssuePriorityResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *SetIssuePriorityResponse
+	JSONDefault  *SetIssuePriorityErrorResponse
 }
 
 type PurgeIssueResp struct {
@@ -911,6 +976,7 @@ type PurgeIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *PurgeIssueResponse
+	JSONDefault  *PurgeIssueErrorResponse
 }
 
 type ReopenIssueResp struct {
@@ -918,6 +984,7 @@ type ReopenIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ReopenIssueResponse
+	JSONDefault  *ReopenIssueErrorResponse
 }
 
 type RestoreIssueResp struct {
@@ -925,6 +992,7 @@ type RestoreIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RestoreIssueResponse
+	JSONDefault  *RestoreIssueErrorResponse
 }
 
 type UnassignIssueResp struct {
@@ -932,6 +1000,7 @@ type UnassignIssueResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *UnassignIssueResponse
+	JSONDefault  *UnassignIssueErrorResponse
 }
 
 type UnbindExternalRootResp struct {
@@ -939,6 +1008,7 @@ type UnbindExternalRootResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *UnbindExternalRootResponse
+	JSONDefault  *UnbindExternalRootErrorResponse
 }
 
 type GetExternalRootBridgeResp struct {
@@ -946,6 +1016,7 @@ type GetExternalRootBridgeResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *GetExternalRootBridgeResponse
+	JSONDefault  *GetExternalRootBridgeErrorResponse
 }
 
 type BindExternalRootResp struct {
@@ -953,6 +1024,7 @@ type BindExternalRootResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *BindExternalRootResponse
+	JSONDefault  *BindExternalRootErrorResponse
 }
 
 type PauseExternalRootBridgeResp struct {
@@ -960,6 +1032,7 @@ type PauseExternalRootBridgeResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *PauseExternalRootBridgeResponse
+	JSONDefault  *PauseExternalRootBridgeErrorResponse
 }
 
 type ReconcileExternalRootBridgeResp struct {
@@ -967,6 +1040,7 @@ type ReconcileExternalRootBridgeResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ReconcileExternalRootBridgeResponse
+	JSONDefault  *ReconcileExternalRootBridgeErrorResponse
 }
 
 type ResolveExternalCommentResp struct {
@@ -974,6 +1048,7 @@ type ResolveExternalCommentResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ResolveExternalCommentResponse
+	JSONDefault  *ResolveExternalCommentErrorResponse
 }
 
 type ResolveExternalFieldResp struct {
@@ -981,6 +1056,7 @@ type ResolveExternalFieldResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ResolveExternalFieldResponse
+	JSONDefault  *ResolveExternalFieldErrorResponse
 }
 
 type ResumeExternalRootBridgeResp struct {
@@ -988,6 +1064,7 @@ type ResumeExternalRootBridgeResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ResumeExternalRootBridgeResponse
+	JSONDefault  *ResumeExternalRootBridgeErrorResponse
 }
 
 type CreateCommentResp struct {
@@ -995,6 +1072,7 @@ type CreateCommentResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *CreateCommentResponse
+	JSONDefault  *CreateCommentErrorResponse
 }
 
 type EditCommentResp struct {
@@ -1002,6 +1080,7 @@ type EditCommentResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *EditCommentResponse
+	JSONDefault  *EditCommentErrorResponse
 }
 
 type ReachableIssueGraphResp struct {
@@ -1009,6 +1088,7 @@ type ReachableIssueGraphResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ReachableIssueGraphResponse
+	JSONDefault  *ReachableIssueGraphErrorResponse
 }
 
 type AddLabelResp struct {
@@ -1016,6 +1096,7 @@ type AddLabelResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *AddLabelResponse
+	JSONDefault  *AddLabelErrorResponse
 }
 
 type RemoveLabelResp struct {
@@ -1023,6 +1104,7 @@ type RemoveLabelResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RemoveLabelResponse
+	JSONDefault  *RemoveLabelErrorResponse
 }
 
 type GetIssueLeaseStatusResp struct {
@@ -1030,6 +1112,7 @@ type GetIssueLeaseStatusResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *GetIssueLeaseStatusResponse
+	JSONDefault  *GetIssueLeaseStatusErrorResponse
 }
 
 type AcquireIssueLeaseResp struct {
@@ -1037,6 +1120,7 @@ type AcquireIssueLeaseResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *AcquireIssueLeaseResponse
+	JSONDefault  *AcquireIssueLeaseErrorResponse
 }
 
 type ForceReleaseIssueLeaseResp struct {
@@ -1044,6 +1128,7 @@ type ForceReleaseIssueLeaseResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ForceReleaseIssueLeaseResponse
+	JSONDefault  *ForceReleaseIssueLeaseErrorResponse
 }
 
 type ReleaseIssueLeaseResp struct {
@@ -1051,6 +1136,7 @@ type ReleaseIssueLeaseResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ReleaseIssueLeaseResponse
+	JSONDefault  *ReleaseIssueLeaseErrorResponse
 }
 
 type RenewIssueLeaseResp struct {
@@ -1058,6 +1144,7 @@ type RenewIssueLeaseResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RenewIssueLeaseResponse
+	JSONDefault  *RenewIssueLeaseErrorResponse
 }
 
 type CreateLinkResp struct {
@@ -1065,6 +1152,7 @@ type CreateLinkResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *CreateLinkResponse
+	JSONDefault  *CreateLinkErrorResponse
 }
 
 type DeleteLinkResp struct {
@@ -1072,6 +1160,7 @@ type DeleteLinkResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *DeleteLinkResponse
+	JSONDefault  *DeleteLinkErrorResponse
 }
 
 type PatchIssueMetadataResp200Headers struct {
@@ -1084,6 +1173,7 @@ type PatchIssueMetadataResp struct {
 	StatusCode   int
 	JSON200      *PatchIssueMetadataResponse
 	Headers200   *PatchIssueMetadataResp200Headers
+	JSONDefault  *PatchIssueMetadataErrorResponse
 }
 
 type ListLabelsResp struct {
@@ -1091,6 +1181,7 @@ type ListLabelsResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListLabelsResponse
+	JSONDefault  *ListLabelsErrorResponse
 }
 
 type MergeProjectResp struct {
@@ -1098,6 +1189,7 @@ type MergeProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *MergeProjectResponse
+	JSONDefault  *MergeProjectErrorResponse
 }
 
 type PatchProjectMetadataResp200Headers struct {
@@ -1110,6 +1202,7 @@ type PatchProjectMetadataResp struct {
 	StatusCode   int
 	JSON200      *PatchProjectMetadataResponse
 	Headers200   *PatchProjectMetadataResp200Headers
+	JSONDefault  *PatchProjectMetadataErrorResponse
 }
 
 type ReadyIssuesResp struct {
@@ -1117,6 +1210,7 @@ type ReadyIssuesResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ReadyIssuesResponse
+	JSONDefault  *ReadyIssuesErrorResponse
 }
 
 type ListRecurrencesResp struct {
@@ -1124,6 +1218,7 @@ type ListRecurrencesResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListRecurrencesResponse
+	JSONDefault  *ListRecurrencesErrorResponse
 }
 
 type CreateRecurrenceResp struct {
@@ -1131,12 +1226,14 @@ type CreateRecurrenceResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON201      *CreateRecurrenceResponse
+	JSONDefault  *CreateRecurrenceErrorResponse
 }
 
 type DeleteRecurrenceResp struct {
 	HTTPResponse *http.Response
 	Body         []byte
 	StatusCode   int
+	JSONDefault  *DeleteRecurrenceErrorResponse
 }
 
 type ShowRecurrenceResp struct {
@@ -1144,6 +1241,7 @@ type ShowRecurrenceResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ShowRecurrenceResponse
+	JSONDefault  *ShowRecurrenceErrorResponse
 }
 
 type PatchRecurrenceResp200Headers struct {
@@ -1156,6 +1254,7 @@ type PatchRecurrenceResp struct {
 	StatusCode   int
 	JSON200      *PatchRecurrenceResponse
 	Headers200   *PatchRecurrenceResp200Headers
+	JSONDefault  *PatchRecurrenceErrorResponse
 }
 
 type RestoreProjectResp struct {
@@ -1163,6 +1262,7 @@ type RestoreProjectResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RestoreProjectResponse
+	JSONDefault  *RestoreProjectErrorResponse
 }
 
 type SearchIssuesResp struct {
@@ -1170,6 +1270,7 @@ type SearchIssuesResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *SearchIssuesResponse
+	JSONDefault  *SearchIssuesErrorResponse
 }
 
 type ReadyIssuesGlobalResp struct {
@@ -1177,6 +1278,7 @@ type ReadyIssuesGlobalResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ReadyIssuesGlobalResponse
+	JSONDefault  *ReadyIssuesGlobalErrorResponse
 }
 
 type ListTokensResp struct {
@@ -1184,6 +1286,7 @@ type ListTokensResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ListTokensResponse
+	JSONDefault  *ListTokensErrorResponse
 }
 
 type CreateTokenResp struct {
@@ -1191,6 +1294,7 @@ type CreateTokenResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *CreateTokenResponse
+	JSONDefault  *CreateTokenErrorResponse
 }
 
 type RevokeTokenResp struct {
@@ -1198,6 +1302,7 @@ type RevokeTokenResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *RevokeTokenResponse
+	JSONDefault  *RevokeTokenErrorResponse
 }
 
 type ResolveUIIssueReferenceResp struct {
@@ -1205,6 +1310,7 @@ type ResolveUIIssueReferenceResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ResolveUIIssueReferenceResponse
+	JSONDefault  *ResolveUIIssueReferenceErrorResponse
 }
 
 type ReadUILaunchTargetResp struct {
@@ -1212,6 +1318,7 @@ type ReadUILaunchTargetResp struct {
 	Body         []byte
 	StatusCode   int
 	JSON200      *ReadUILaunchTargetResponse
+	JSONDefault  *ReadUILaunchTargetErrorResponse
 }
 
 type ReadUIReferencesResp200Headers struct {

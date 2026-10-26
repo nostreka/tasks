@@ -28,12 +28,7 @@ export interface KataGraphNodeData extends Record<string, unknown> {
 }
 
 export type KataGraphAdjacentRelation =
-  | 'blocks'
-  | 'blockedBy'
-  | 'child'
-  | 'parent'
-  | 'related'
-  | null
+  'blocks' | 'blockedBy' | 'child' | 'parent' | 'related' | null
 export type KataGraphDepthLimit = 'full' | '1' | '2' | '3'
 export type KataGraphContextDepth = 'all' | '1' | '2' | '3'
 export type KataGraphLayoutDirection = 'LR' | 'TB'

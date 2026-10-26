@@ -82,7 +82,7 @@ func TestOpenAPIClientArtifactUpToDate(t *testing.T) {
 		t.Fatalf("write generated spec: %v", err)
 	}
 
-	cmd := exec.Command("go", "run", "github.com/doordash-oss/oapi-codegen-dd/v3/cmd/oapi-codegen@v3.75.5", "-config", "config.yaml", "../openapi.yaml")
+	cmd := exec.Command("go", "run", "github.com/doordash-oss/oapi-codegen-dd/v3/cmd/oapi-codegen@v3.76.3", "-config", "config.yaml", "../openapi.yaml")
 	cmd.Dir = tmpGenerated
 	cmd.Env = append(os.Environ(), "GOWORK=off")
 	out, err := cmd.CombinedOutput()

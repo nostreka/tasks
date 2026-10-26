@@ -126,11 +126,14 @@ func (a AuditCloseRow) Validate() error {
 }
 
 type AuditClosesResponseBody struct {
-	Rows []AuditCloseRow `json:"rows,omitempty" validate:"required"`
+	Rows []AuditCloseRow `json:"rows" validate:"required"`
 }
 
 func (a AuditClosesResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(a.Rows, "required"); err != nil {
+		errors = errors.Append("Rows", err)
+	}
 	for i, item := range a.Rows {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -513,11 +516,14 @@ func (c CommentResponseBody) Validate() error {
 }
 
 type ConnectorFieldsResponseBody struct {
-	Fields []FieldDescriptor `json:"fields,omitempty" validate:"required"`
+	Fields []FieldDescriptor `json:"fields" validate:"required"`
 }
 
 func (c ConnectorFieldsResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(c.Fields, "required"); err != nil {
+		errors = errors.Append("Fields", err)
+	}
 	for i, item := range c.Fields {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -532,11 +538,14 @@ func (c ConnectorFieldsResponseBody) Validate() error {
 }
 
 type ConnectorListResponseBody struct {
-	Connectors []ConnectorOut `json:"connectors,omitempty" validate:"required"`
+	Connectors []ConnectorOut `json:"connectors" validate:"required"`
 }
 
 func (c ConnectorListResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(c.Connectors, "required"); err != nil {
+		errors = errors.Append("Connectors", err)
+	}
 	for i, item := range c.Connectors {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -851,7 +860,7 @@ func (d DetachProjectAliasResponseBody) Validate() error {
 
 type DigestActorEntry struct {
 	Actor  string               `json:"actor" validate:"required"`
-	Issues []DigestIssueActions `json:"issues,omitempty" validate:"required"`
+	Issues []DigestIssueActions `json:"issues" validate:"required"`
 	Totals DigestTotals         `json:"totals"`
 }
 
@@ -859,6 +868,9 @@ func (d DigestActorEntry) Validate() error {
 	var errors runtime.ValidationErrors
 	if err := typesValidator.Var(d.Actor, "required"); err != nil {
 		errors = errors.Append("Actor", err)
+	}
+	if err := typesValidator.Var(d.Issues, "required"); err != nil {
+		errors = errors.Append("Issues", err)
 	}
 	for i, item := range d.Issues {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -879,7 +891,7 @@ func (d DigestActorEntry) Validate() error {
 }
 
 type DigestIssueActions struct {
-	Actions      []string `json:"actions,omitempty" validate:"required"`
+	Actions      []string `json:"actions" validate:"required"`
 	IssueShortID string   `json:"issue_short_id" validate:"required"`
 	IssueUID     string   `json:"issue_uid" validate:"required"`
 	ProjectID    int64    `json:"project_id"`
@@ -891,7 +903,7 @@ func (d DigestIssueActions) Validate() error {
 }
 
 type DigestResponseBody struct {
-	Actors     []DigestActorEntry `json:"actors,omitempty" validate:"required"`
+	Actors     []DigestActorEntry `json:"actors" validate:"required"`
 	EventCount int64              `json:"event_count"`
 	ProjectID  int64              `json:"project_id"`
 	Since      time.Time          `json:"since" validate:"required"`
@@ -901,6 +913,9 @@ type DigestResponseBody struct {
 
 func (d DigestResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(d.Actors, "required"); err != nil {
+		errors = errors.Append("Actors", err)
+	}
 	for i, item := range d.Actors {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -1187,7 +1202,7 @@ func (e ExternalFieldConflictOut) Validate() error {
 }
 
 type ExternalFieldMappingOut struct {
-	AcceptedKinds     []string `json:"accepted_kinds,omitempty" validate:"required"`
+	AcceptedKinds     []string `json:"accepted_kinds" validate:"required"`
 	Active            bool     `json:"active"`
 	ExternalFieldID   string   `json:"external_field_id" validate:"required"`
 	ExternalFieldName string   `json:"external_field_name" validate:"required"`
@@ -1373,7 +1388,7 @@ func (f FederationIngestEventsRequestBody) Validate() error {
 
 type FederationProjectStatus struct {
 	ActiveQuarantineCount       int64                         `json:"active_quarantine_count"`
-	ActiveQuarantines           []FederationQuarantineSummary `json:"active_quarantines,omitempty" validate:"required"`
+	ActiveQuarantines           []FederationQuarantineSummary `json:"active_quarantines" validate:"required"`
 	AllowInsecure               *bool                         `json:"allow_insecure,omitempty"`
 	BoundActor                  *string                       `json:"bound_actor,omitempty"`
 	Capabilities                *string                       `json:"capabilities,omitempty"`
@@ -1403,7 +1418,7 @@ type FederationProjectStatus struct {
 	PushCursorEventID           int64                         `json:"push_cursor_event_id"`
 	PushEnabled                 bool                          `json:"push_enabled"`
 	RecentViolationCount        int64                         `json:"recent_violation_count"`
-	RecentViolations            []FederationViolationSummary  `json:"recent_violations,omitempty" validate:"required"`
+	RecentViolations            []FederationViolationSummary  `json:"recent_violations" validate:"required"`
 	ResetBlocker                *string                       `json:"reset_blocker,omitempty"`
 	Role                        string                        `json:"role" validate:"required"`
 	UnresolvedViolationCount    int64                         `json:"unresolved_violation_count"`
@@ -1411,6 +1426,9 @@ type FederationProjectStatus struct {
 
 func (f FederationProjectStatus) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(f.ActiveQuarantines, "required"); err != nil {
+		errors = errors.Append("ActiveQuarantines", err)
+	}
 	for i, item := range f.ActiveQuarantines {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -1423,6 +1441,9 @@ func (f FederationProjectStatus) Validate() error {
 	}
 	if err := typesValidator.Var(f.ProjectUID, "required"); err != nil {
 		errors = errors.Append("ProjectUID", err)
+	}
+	if err := typesValidator.Var(f.RecentViolations, "required"); err != nil {
+		errors = errors.Append("RecentViolations", err)
 	}
 	for i, item := range f.RecentViolations {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -1444,7 +1465,7 @@ type FederationQuarantineSummary struct {
 	CreatedAt    time.Time `json:"created_at" validate:"required"`
 	Direction    string    `json:"direction" validate:"required"`
 	ErrorData    string    `json:"error" validate:"required"`
-	EventUids    []string  `json:"event_uids,omitempty" validate:"required"`
+	EventUids    []string  `json:"event_uids" validate:"required"`
 	FirstEventID int64     `json:"first_event_id"`
 	ID           int64     `json:"id"`
 	LastEventID  int64     `json:"last_event_id"`
@@ -1465,11 +1486,14 @@ func (f FederationRebindProjectOut) Validate() error {
 }
 
 type FederationStatusBody struct {
-	Statuses []FederationProjectStatus `json:"statuses,omitempty" validate:"required"`
+	Statuses []FederationProjectStatus `json:"statuses" validate:"required"`
 }
 
 func (f FederationStatusBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(f.Statuses, "required"); err != nil {
+		errors = errors.Append("Statuses", err)
+	}
 	for i, item := range f.Statuses {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -1501,7 +1525,7 @@ func (f FederationViolationSummary) Validate() error {
 }
 
 type FieldDescriptor struct {
-	AcceptedKinds  []string `json:"accepted_kinds,omitempty" validate:"required"`
+	AcceptedKinds  []string `json:"accepted_kinds" validate:"required"`
 	DisplayName    string   `json:"display_name" validate:"required"`
 	ID             string   `json:"id" validate:"required"`
 	Nullable       bool     `json:"nullable"`
@@ -1592,8 +1616,8 @@ func (i IdleShutdownHealth) Validate() error {
 type ImportBatchResult struct {
 	Comments  int64              `json:"comments"`
 	Created   int64              `json:"created"`
-	Errors    []string           `json:"errors,omitempty" validate:"required"`
-	Items     []ImportItemResult `json:"items,omitempty" validate:"required"`
+	Errors    []string           `json:"errors" validate:"required"`
+	Items     []ImportItemResult `json:"items" validate:"required"`
 	Links     int64              `json:"links"`
 	Source    string             `json:"source" validate:"required"`
 	Unchanged int64              `json:"unchanged"`
@@ -1604,6 +1628,9 @@ func (i ImportBatchResult) Validate() error {
 	var errors runtime.ValidationErrors
 	if err := typesValidator.Var(i.Errors, "required"); err != nil {
 		errors = errors.Append("Errors", err)
+	}
+	if err := typesValidator.Var(i.Items, "required"); err != nil {
+		errors = errors.Append("Items", err)
 	}
 	for i, item := range i.Items {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -1732,7 +1759,7 @@ func (i ImportLinkInput) Validate() error {
 
 type ImportRequestBody struct {
 	Actor  string             `json:"actor" validate:"required"`
-	Items  []ImportIssueInput `json:"items,omitempty" validate:"required"`
+	Items  []ImportIssueInput `json:"items" validate:"required"`
 	Source string             `json:"source" validate:"required"`
 }
 
@@ -1740,6 +1767,9 @@ func (i ImportRequestBody) Validate() error {
 	var errors runtime.ValidationErrors
 	if err := typesValidator.Var(i.Actor, "required"); err != nil {
 		errors = errors.Append("Actor", err)
+	}
+	if err := typesValidator.Var(i.Items, "required"); err != nil {
+		errors = errors.Append("Items", err)
 	}
 	for i, item := range i.Items {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -2107,11 +2137,14 @@ func (l LabelCount) Validate() error {
 }
 
 type LabelsListResponseBody struct {
-	Labels []LabelCount `json:"labels,omitempty" validate:"required"`
+	Labels []LabelCount `json:"labels" validate:"required"`
 }
 
 func (l LabelsListResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(l.Labels, "required"); err != nil {
+		errors = errors.Append("Labels", err)
+	}
 	for i, item := range l.Labels {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2300,11 +2333,14 @@ type LinksDelta struct {
 }
 
 type ListAllIssuesResponseBody struct {
-	Issues []ListGlobalIssueOut `json:"issues,omitempty" validate:"required"`
+	Issues []ListGlobalIssueOut `json:"issues" validate:"required"`
 }
 
 func (l ListAllIssuesResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(l.Issues, "required"); err != nil {
+		errors = errors.Append("Issues", err)
+	}
 	for i, item := range l.Issues {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2319,11 +2355,14 @@ func (l ListAllIssuesResponseBody) Validate() error {
 }
 
 type ListFederationEnrollmentsBody struct {
-	Enrollments []FederationEnrollmentOut `json:"enrollments,omitempty" validate:"required"`
+	Enrollments []FederationEnrollmentOut `json:"enrollments" validate:"required"`
 }
 
 func (l ListFederationEnrollmentsBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(l.Enrollments, "required"); err != nil {
+		errors = errors.Append("Enrollments", err)
+	}
 	for i, item := range l.Enrollments {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2451,11 +2490,14 @@ func (l ListGlobalIssueOut) Validate() error {
 }
 
 type ListIssuesResponseBody struct {
-	Issues []IssueOut `json:"issues,omitempty" validate:"required"`
+	Issues []IssueOut `json:"issues" validate:"required"`
 }
 
 func (l ListIssuesResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(l.Issues, "required"); err != nil {
+		errors = errors.Append("Issues", err)
+	}
 	for i, item := range l.Issues {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2470,11 +2512,14 @@ func (l ListIssuesResponseBody) Validate() error {
 }
 
 type ListMetaprojectsResponseBody struct {
-	Metaprojects []Metaproject `json:"metaprojects,omitempty" validate:"required"`
+	Metaprojects []Metaproject `json:"metaprojects" validate:"required"`
 }
 
 func (l ListMetaprojectsResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(l.Metaprojects, "required"); err != nil {
+		errors = errors.Append("Metaprojects", err)
+	}
 	for i, item := range l.Metaprojects {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2489,11 +2534,14 @@ func (l ListMetaprojectsResponseBody) Validate() error {
 }
 
 type ListProjectsResponseBody struct {
-	Projects []ProjectOut `json:"projects,omitempty" validate:"required"`
+	Projects []ProjectOut `json:"projects" validate:"required"`
 }
 
 func (l ListProjectsResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(l.Projects, "required"); err != nil {
+		errors = errors.Append("Projects", err)
+	}
 	for i, item := range l.Projects {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2508,11 +2556,14 @@ func (l ListProjectsResponseBody) Validate() error {
 }
 
 type ListRecurrencesResponseBody struct {
-	Recurrences []Recurrence `json:"recurrences,omitempty" validate:"required"`
+	Recurrences []Recurrence `json:"recurrences" validate:"required"`
 }
 
 func (l ListRecurrencesResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(l.Recurrences, "required"); err != nil {
+		errors = errors.Append("Recurrences", err)
+	}
 	for i, item := range l.Recurrences {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2527,11 +2578,14 @@ func (l ListRecurrencesResponseBody) Validate() error {
 }
 
 type ListTokensResponseBody struct {
-	Tokens []TokenOut `json:"tokens,omitempty" validate:"required"`
+	Tokens []TokenOut `json:"tokens" validate:"required"`
 }
 
 func (l ListTokensResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(l.Tokens, "required"); err != nil {
+		errors = errors.Append("Tokens", err)
+	}
 	for i, item := range l.Tokens {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2654,20 +2708,33 @@ type MetaprojectMembersRequestBody struct {
 	Actor *string `json:"actor,omitempty"`
 
 	// IssueUids Stable task UIDs; the complete batch is applied atomically
-	IssueUids []string `json:"issue_uids,omitempty" validate:"required"`
+	IssueUids []string `json:"issue_uids" validate:"required"`
 }
 
 func (m MetaprojectMembersRequestBody) Validate() error {
-	return runtime.ConvertValidatorError(typesValidator.Struct(m))
+	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(m.IssueUids, "required"); err != nil {
+		errors = errors.Append("IssueUids", err)
+	}
+	if m.IssueUids != nil && len(m.IssueUids) < 1 {
+		errors = errors.Add("IssueUids", fmt.Sprintf("must have at least 1 items, got %d", len(m.IssueUids)))
+	}
+	if len(errors) == 0 {
+		return nil
+	}
+	return errors
 }
 
 type MetaprojectMembersResponseBody struct {
 	Changed bool    `json:"changed"`
-	Events  []Event `json:"events,omitempty" validate:"required"`
+	Events  []Event `json:"events" validate:"required"`
 }
 
 func (m MetaprojectMembersResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(m.Events, "required"); err != nil {
+		errors = errors.Append("Events", err)
+	}
 	for i, item := range m.Events {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -2953,7 +3020,7 @@ func (p PingResponseBody) Validate() error {
 }
 
 type PollEventsBody struct {
-	Events        []EventEnvelope `json:"events,omitempty" validate:"required"`
+	Events        []EventEnvelope `json:"events" validate:"required"`
 	NextAfterID   int64           `json:"next_after_id"`
 	ResetAfterID  *int64          `json:"reset_after_id,omitempty"`
 	ResetRequired bool            `json:"reset_required"`
@@ -2961,6 +3028,9 @@ type PollEventsBody struct {
 
 func (p PollEventsBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(p.Events, "required"); err != nil {
+		errors = errors.Append("Events", err)
+	}
 	for i, item := range p.Events {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -3131,7 +3201,7 @@ func (p ProjectResolveBody) Validate() error {
 
 type ProjectStats struct {
 	Closed      int64      `json:"Closed"`
-	LastEventAt *time.Time `json:"LastEventAt,omitempty" validate:"required"`
+	LastEventAt *time.Time `json:"LastEventAt" validate:"required"`
 	Open        int64      `json:"Open"`
 }
 
@@ -3141,7 +3211,7 @@ func (p ProjectStats) Validate() error {
 
 type ProjectStatsOut struct {
 	Closed      int64      `json:"closed"`
-	LastEventAt *time.Time `json:"last_event_at,omitempty" validate:"required"`
+	LastEventAt *time.Time `json:"last_event_at" validate:"required"`
 	Open        int64      `json:"open"`
 }
 
@@ -3250,11 +3320,11 @@ func (r ReachableGraphNode) Validate() error {
 
 type ReachableGraphResponseBody struct {
 	Depth          string                        `json:"depth" validate:"required"`
-	Edges          []ReachableGraphEdge          `json:"edges,omitempty" validate:"required"`
+	Edges          []ReachableGraphEdge          `json:"edges" validate:"required"`
 	HideDone       bool                          `json:"hide_done"`
-	Nodes          []ReachableGraphNode          `json:"nodes,omitempty" validate:"required"`
+	Nodes          []ReachableGraphNode          `json:"nodes" validate:"required"`
 	SourceUID      string                        `json:"source_uid" validate:"required"`
-	UnresolvedRefs []ReachableGraphUnresolvedRef `json:"unresolved_refs,omitempty" validate:"required"`
+	UnresolvedRefs []ReachableGraphUnresolvedRef `json:"unresolved_refs" validate:"required"`
 }
 
 func (r ReachableGraphResponseBody) Validate() error {
@@ -3262,12 +3332,18 @@ func (r ReachableGraphResponseBody) Validate() error {
 	if err := typesValidator.Var(r.Depth, "required"); err != nil {
 		errors = errors.Append("Depth", err)
 	}
+	if err := typesValidator.Var(r.Edges, "required"); err != nil {
+		errors = errors.Append("Edges", err)
+	}
 	for i, item := range r.Edges {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
 				errors = errors.Append(fmt.Sprintf("Edges[%d]", i), err)
 			}
 		}
+	}
+	if err := typesValidator.Var(r.Nodes, "required"); err != nil {
+		errors = errors.Append("Nodes", err)
 	}
 	for i, item := range r.Nodes {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -3278,6 +3354,9 @@ func (r ReachableGraphResponseBody) Validate() error {
 	}
 	if err := typesValidator.Var(r.SourceUID, "required"); err != nil {
 		errors = errors.Append("SourceUID", err)
+	}
+	if err := typesValidator.Var(r.UnresolvedRefs, "required"); err != nil {
+		errors = errors.Append("UnresolvedRefs", err)
 	}
 	for i, item := range r.UnresolvedRefs {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -3437,11 +3516,14 @@ func (r ReadyGlobalIssueOut) Validate() error {
 }
 
 type ReadyGlobalResponseBody struct {
-	Issues []ReadyGlobalIssueOut `json:"issues,omitempty" validate:"required"`
+	Issues []ReadyGlobalIssueOut `json:"issues" validate:"required"`
 }
 
 func (r ReadyGlobalResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(r.Issues, "required"); err != nil {
+		errors = errors.Append("Issues", err)
+	}
 	for i, item := range r.Issues {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -3456,11 +3538,14 @@ func (r ReadyGlobalResponseBody) Validate() error {
 }
 
 type ReadyResponseBody struct {
-	Issues []IssueOut `json:"issues,omitempty" validate:"required"`
+	Issues []IssueOut `json:"issues" validate:"required"`
 }
 
 func (r ReadyResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(r.Issues, "required"); err != nil {
+		errors = errors.Append("Issues", err)
+	}
 	for i, item := range r.Issues {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -3796,7 +3881,7 @@ func (r RunIssueSyncOnceResponseBody) Validate() error {
 
 type SearchHit struct {
 	Issue     Issue    `json:"issue"`
-	MatchedIn []string `json:"matched_in,omitempty" validate:"required"`
+	MatchedIn []string `json:"matched_in" validate:"required"`
 	Score     float64  `json:"score"`
 }
 
@@ -3821,7 +3906,7 @@ type SearchResponseBody struct {
 	DegradedReason *string     `json:"degraded_reason,omitempty"`
 	Mode           string      `json:"mode" validate:"required"`
 	Query          string      `json:"query" validate:"required"`
-	Results        []SearchHit `json:"results,omitempty" validate:"required"`
+	Results        []SearchHit `json:"results" validate:"required"`
 }
 
 func (s SearchResponseBody) Validate() error {
@@ -3831,6 +3916,9 @@ func (s SearchResponseBody) Validate() error {
 	}
 	if err := typesValidator.Var(s.Query, "required"); err != nil {
 		errors = errors.Append("Query", err)
+	}
+	if err := typesValidator.Var(s.Results, "required"); err != nil {
+		errors = errors.Append("Results", err)
 	}
 	for i, item := range s.Results {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -3851,14 +3939,14 @@ type ShowIssueResponseBody struct {
 	ClaimHubNow         *time.Time          `json:"claim_hub_now,omitempty"`
 	ClaimViolationCount *int64              `json:"claim_violation_count,omitempty"`
 	ClaimViolations     []ClaimViolationOut `json:"claim_violations,omitempty"`
-	Comments            []Comment           `json:"comments,omitempty" validate:"required"`
+	Comments            []Comment           `json:"comments" validate:"required"`
 	Issue               Issue               `json:"issue"`
-	Labels              []IssueLabel        `json:"labels,omitempty" validate:"required"`
+	Labels              []IssueLabel        `json:"labels" validate:"required"`
 	Lease               *IssueClaimOut      `json:"lease,omitempty"`
 	LeaseHubNow         *time.Time          `json:"lease_hub_now,omitempty"`
 	LeaseViolationCount *int64              `json:"lease_violation_count,omitempty"`
 	LeaseViolations     []ClaimViolationOut `json:"lease_violations,omitempty"`
-	Links               []LinkOut           `json:"links,omitempty" validate:"required"`
+	Links               []LinkOut           `json:"links" validate:"required"`
 	Parent              *IssueRef           `json:"parent,omitempty"`
 	PendingClaims       []PendingClaimOut   `json:"pending_claims,omitempty"`
 	PendingLeases       []PendingClaimOut   `json:"pending_leases,omitempty"`
@@ -3887,6 +3975,9 @@ func (s ShowIssueResponseBody) Validate() error {
 			}
 		}
 	}
+	if err := typesValidator.Var(s.Comments, "required"); err != nil {
+		errors = errors.Append("Comments", err)
+	}
 	for i, item := range s.Comments {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -3898,6 +3989,9 @@ func (s ShowIssueResponseBody) Validate() error {
 		if err := v.Validate(); err != nil {
 			errors = errors.Append("Issue", err)
 		}
+	}
+	if err := typesValidator.Var(s.Labels, "required"); err != nil {
+		errors = errors.Append("Labels", err)
 	}
 	for i, item := range s.Labels {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -3919,6 +4013,9 @@ func (s ShowIssueResponseBody) Validate() error {
 				errors = errors.Append(fmt.Sprintf("LeaseViolations[%d]", i), err)
 			}
 		}
+	}
+	if err := typesValidator.Var(s.Links, "required"); err != nil {
+		errors = errors.Append("Links", err)
 	}
 	for i, item := range s.Links {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -3972,12 +4069,15 @@ func (s ShowMetaprojectResponseBody) Validate() error {
 }
 
 type ShowProjectResponseBody struct {
-	Aliases []ProjectAlias `json:"aliases,omitempty" validate:"required"`
+	Aliases []ProjectAlias `json:"aliases" validate:"required"`
 	Project ProjectOut     `json:"project"`
 }
 
 func (s ShowProjectResponseBody) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(s.Aliases, "required"); err != nil {
+		errors = errors.Append("Aliases", err)
+	}
 	for i, item := range s.Aliases {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -4026,9 +4126,9 @@ type TokenOut struct {
 	Actor      string     `json:"actor" validate:"required"`
 	CreatedAt  time.Time  `json:"created_at" validate:"required"`
 	ID         int64      `json:"id"`
-	LastUsedAt *time.Time `json:"last_used_at,omitempty" validate:"required"`
-	Name       *string    `json:"name,omitempty" validate:"required"`
-	RevokedAt  *time.Time `json:"revoked_at,omitempty" validate:"required"`
+	LastUsedAt *time.Time `json:"last_used_at" validate:"required"`
+	Name       *string    `json:"name" validate:"required"`
+	RevokedAt  *time.Time `json:"revoked_at" validate:"required"`
 }
 
 func (t TokenOut) Validate() error {
@@ -4058,20 +4158,26 @@ func (u UICapabilities) Validate() error {
 }
 
 type UIGraph struct {
-	Edges          []UIGraphEdge          `json:"edges,omitempty" validate:"required"`
-	Issues         []UIIssue              `json:"issues,omitempty" validate:"required"`
-	Links          []UILink               `json:"links,omitempty" validate:"required"`
-	UnresolvedRefs []UIGraphUnresolvedRef `json:"unresolved_refs,omitempty" validate:"required"`
+	Edges          []UIGraphEdge          `json:"edges" validate:"required"`
+	Issues         []UIIssue              `json:"issues" validate:"required"`
+	Links          []UILink               `json:"links" validate:"required"`
+	UnresolvedRefs []UIGraphUnresolvedRef `json:"unresolved_refs" validate:"required"`
 }
 
 func (u UIGraph) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(u.Edges, "required"); err != nil {
+		errors = errors.Append("Edges", err)
+	}
 	for i, item := range u.Edges {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
 				errors = errors.Append(fmt.Sprintf("Edges[%d]", i), err)
 			}
 		}
+	}
+	if err := typesValidator.Var(u.Issues, "required"); err != nil {
+		errors = errors.Append("Issues", err)
 	}
 	for i, item := range u.Issues {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -4080,12 +4186,18 @@ func (u UIGraph) Validate() error {
 			}
 		}
 	}
+	if err := typesValidator.Var(u.Links, "required"); err != nil {
+		errors = errors.Append("Links", err)
+	}
 	for i, item := range u.Links {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
 				errors = errors.Append(fmt.Sprintf("Links[%d]", i), err)
 			}
 		}
+	}
+	if err := typesValidator.Var(u.UnresolvedRefs, "required"); err != nil {
+		errors = errors.Append("UnresolvedRefs", err)
 	}
 	for i, item := range u.UnresolvedRefs {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -4131,7 +4243,7 @@ type UIIssue struct {
 	DeadlineOnDate  *string        `json:"deadline_on_date,omitempty"`
 	DeletedAt       *time.Time     `json:"deleted_at,omitempty"`
 	ID              int64          `json:"id"`
-	Labels          []string       `json:"labels,omitempty" validate:"required"`
+	Labels          []string       `json:"labels" validate:"required"`
 	Metadata        map[string]any `json:"metadata"`
 	OccurrenceKey   *string        `json:"occurrence_key,omitempty"`
 	Owner           *string        `json:"owner,omitempty"`
@@ -4252,12 +4364,12 @@ type UIReferencesResponseBody struct {
 	Capabilities    UICapabilities     `json:"capabilities"`
 	ContractVersion string             `json:"contract_version" validate:"required"`
 	Cursor          int64              `json:"cursor"`
-	Issues          []UIIssueReference `json:"issues,omitempty" validate:"required"`
-	Labels          []string           `json:"labels,omitempty" validate:"required"`
+	Issues          []UIIssueReference `json:"issues" validate:"required"`
+	Labels          []string           `json:"labels" validate:"required"`
 	Origin          string             `json:"origin" validate:"required"`
 	OriginStable    bool               `json:"origin_stable"`
-	Owners          []string           `json:"owners,omitempty" validate:"required"`
-	Projects        []Project          `json:"projects,omitempty" validate:"required"`
+	Owners          []string           `json:"owners" validate:"required"`
+	Projects        []Project          `json:"projects" validate:"required"`
 }
 
 func (u UIReferencesResponseBody) Validate() error {
@@ -4269,6 +4381,9 @@ func (u UIReferencesResponseBody) Validate() error {
 	}
 	if err := typesValidator.Var(u.ContractVersion, "required"); err != nil {
 		errors = errors.Append("ContractVersion", err)
+	}
+	if err := typesValidator.Var(u.Issues, "required"); err != nil {
+		errors = errors.Append("Issues", err)
 	}
 	for i, item := range u.Issues {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -4286,6 +4401,9 @@ func (u UIReferencesResponseBody) Validate() error {
 	if err := typesValidator.Var(u.Owners, "required"); err != nil {
 		errors = errors.Append("Owners", err)
 	}
+	if err := typesValidator.Var(u.Projects, "required"); err != nil {
+		errors = errors.Append("Projects", err)
+	}
 	for i, item := range u.Projects {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -4300,23 +4418,29 @@ func (u UIReferencesResponseBody) Validate() error {
 }
 
 type UISelectedAuthority struct {
-	Comments    []Comment    `json:"comments,omitempty" validate:"required"`
-	History     []Event      `json:"history,omitempty" validate:"required"`
+	Comments    []Comment    `json:"comments" validate:"required"`
+	History     []Event      `json:"history" validate:"required"`
 	Issue       *UIIssue     `json:"issue,omitempty"`
-	Labels      []IssueLabel `json:"labels,omitempty" validate:"required"`
-	Links       []UILink     `json:"links,omitempty" validate:"required"`
-	Recurrences []Recurrence `json:"recurrences,omitempty" validate:"required"`
+	Labels      []IssueLabel `json:"labels" validate:"required"`
+	Links       []UILink     `json:"links" validate:"required"`
+	Recurrences []Recurrence `json:"recurrences" validate:"required"`
 	State       string       `json:"state" validate:"required"`
 }
 
 func (u UISelectedAuthority) Validate() error {
 	var errors runtime.ValidationErrors
+	if err := typesValidator.Var(u.Comments, "required"); err != nil {
+		errors = errors.Append("Comments", err)
+	}
 	for i, item := range u.Comments {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
 				errors = errors.Append(fmt.Sprintf("Comments[%d]", i), err)
 			}
 		}
+	}
+	if err := typesValidator.Var(u.History, "required"); err != nil {
+		errors = errors.Append("History", err)
 	}
 	for i, item := range u.History {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -4332,6 +4456,9 @@ func (u UISelectedAuthority) Validate() error {
 			}
 		}
 	}
+	if err := typesValidator.Var(u.Labels, "required"); err != nil {
+		errors = errors.Append("Labels", err)
+	}
 	for i, item := range u.Labels {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -4339,12 +4466,18 @@ func (u UISelectedAuthority) Validate() error {
 			}
 		}
 	}
+	if err := typesValidator.Var(u.Links, "required"); err != nil {
+		errors = errors.Append("Links", err)
+	}
 	for i, item := range u.Links {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
 				errors = errors.Append(fmt.Sprintf("Links[%d]", i), err)
 			}
 		}
+	}
+	if err := typesValidator.Var(u.Recurrences, "required"); err != nil {
+		errors = errors.Append("Recurrences", err)
 	}
 	for i, item := range u.Recurrences {
 		if v, ok := any(item).(runtime.Validator); ok {
@@ -4364,9 +4497,9 @@ func (u UISelectedAuthority) Validate() error {
 
 type UISnapshotResponseBody struct {
 	Capabilities    UICapabilities       `json:"capabilities"`
-	Catalog         []UIProject          `json:"catalog,omitempty" validate:"required"`
-	Collection      []UIIssue            `json:"collection,omitempty" validate:"required"`
-	CollectionLinks []UILink             `json:"collection_links,omitempty" validate:"required"`
+	Catalog         []UIProject          `json:"catalog" validate:"required"`
+	Collection      []UIIssue            `json:"collection" validate:"required"`
+	CollectionLinks []UILink             `json:"collection_links" validate:"required"`
 	ContractVersion string               `json:"contract_version" validate:"required"`
 	Cursor          int64                `json:"cursor"`
 	Graph           *UIGraph             `json:"graph,omitempty"`
@@ -4382,6 +4515,9 @@ func (u UISnapshotResponseBody) Validate() error {
 			errors = errors.Append("Capabilities", err)
 		}
 	}
+	if err := typesValidator.Var(u.Catalog, "required"); err != nil {
+		errors = errors.Append("Catalog", err)
+	}
 	for i, item := range u.Catalog {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
@@ -4389,12 +4525,18 @@ func (u UISnapshotResponseBody) Validate() error {
 			}
 		}
 	}
+	if err := typesValidator.Var(u.Collection, "required"); err != nil {
+		errors = errors.Append("Collection", err)
+	}
 	for i, item := range u.Collection {
 		if v, ok := any(item).(runtime.Validator); ok {
 			if err := v.Validate(); err != nil {
 				errors = errors.Append(fmt.Sprintf("Collection[%d]", i), err)
 			}
 		}
+	}
+	if err := typesValidator.Var(u.CollectionLinks, "required"); err != nil {
+		errors = errors.Append("CollectionLinks", err)
 	}
 	for i, item := range u.CollectionLinks {
 		if v, ok := any(item).(runtime.Validator); ok {

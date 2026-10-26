@@ -66,17 +66,15 @@ describe('Comments', () => {
   })
 
   it('inserts short references and qualifies duplicate names', async () => {
-    const searchReferences = vi.fn(
-      async (): Promise<Reference[]> => [
-        reference({ uid: 'issue-a', project_name: 'example-project' }),
-        reference({
-          uid: 'issue-b',
-          project_uid: 'project-b',
-          project_name: 'example-workspace',
-          title: 'Second shared issue',
-        }),
-      ],
-    )
+    const searchReferences = vi.fn(async (): Promise<Reference[]> => [
+      reference({ uid: 'issue-a', project_name: 'example-project' }),
+      reference({
+        uid: 'issue-b',
+        project_uid: 'project-b',
+        project_name: 'example-workspace',
+        title: 'Second shared issue',
+      }),
+    ])
     renderComments({ searchReferences })
 
     const composer = screen.getByLabelText('Comment') as HTMLTextAreaElement

@@ -73,11 +73,9 @@
     onDeleteIssue: () => boolean | Promise<boolean>
     onSelectIssue?: ((target: IssueNavigationTarget) => void | Promise<void>) | undefined
     onCreateRecurrence?:
-      | ((projectID: number, input: KataCreateRecurrenceInput) => Promise<void>)
-      | undefined
+      ((projectID: number, input: KataCreateRecurrenceInput) => Promise<void>) | undefined
     onPatchRecurrence?:
-      | ((id: number, input: KataPatchRecurrenceInput, etag: string) => Promise<void>)
-      | undefined
+      ((id: number, input: KataPatchRecurrenceInput, etag: string) => Promise<void>) | undefined
     onDeleteRecurrence?: ((recurrence: KataRecurrence) => Promise<boolean>) | undefined
     onOpenGraph?: ((issue: KataTaskDetail['issue']) => void) | undefined
     workspaceAction?: WorkspaceAction | undefined
@@ -435,8 +433,7 @@
           bind:this={bodyTextarea}
           bind:value={bodyDraft}
           disabled={savingBody}
-          onkeydown={handleBodyKeydown}
-        ></textarea>
+          onkeydown={handleBodyKeydown}></textarea>
         <div class="body-edit-actions">
           <span>Cmd/Ctrl+Enter saves</span>
           <div>

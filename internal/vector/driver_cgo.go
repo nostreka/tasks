@@ -9,11 +9,12 @@ import (
 )
 
 // sidecarDriver selects the database/sql driver the vector sidecar opens
-// with. On Unix with cgo it is mattn/go-sqlite3, the driver kit's
-// sqlitevec cgo build expects its sqlite-vec extension to be loaded into
-// (see sqlitevec.Register). On Windows or a no-cgo build, driver_modernc.go
+// with. On Unix with cgo it is mattn/go-sqlite3, with the sqlite-vec extension
+// registered below. On Windows or a no-cgo build, driver_modernc.go
 // substitutes the pure-Go modernc driver instead.
 const sidecarDriver = "sqlite3"
+
+func init() { vecext.Auto() }
 
 // sidecarDSN builds the mattn/go-sqlite3 DSN for the sidecar. Connection-local
 // settings live here so every pooled connection receives them; ConfigureWAL

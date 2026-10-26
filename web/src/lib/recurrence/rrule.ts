@@ -21,8 +21,7 @@ export type CommonRule = {
   byDay?: Weekday[]
   byMonth?: number
   dayInMonth?:
-    | { kind: 'dayOfMonth'; day: number }
-    | { kind: 'nthWeekday'; ordinal: Ordinal; weekday: Weekday }
+    { kind: 'dayOfMonth'; day: number } | { kind: 'nthWeekday'; ordinal: Ordinal; weekday: Weekday }
   end?: { kind: 'never' } | { kind: 'until'; date: string } | { kind: 'count'; count: number }
 }
 

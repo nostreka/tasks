@@ -7,15 +7,14 @@ import (
 	"strings"
 
 	kitvec "go.kenn.io/kit/vector"
-	_ "modernc.org/sqlite" // pure-Go SQLite driver registered as "sqlite"; kit's sqlitevec registers modernc.org/sqlite/vec extension at init
+	_ "modernc.org/sqlite"     // pure-Go SQLite driver registered as "sqlite"
+	_ "modernc.org/sqlite/vec" // register the sqlite-vec extension
 )
 
 // sidecarDriver selects the database/sql driver the vector sidecar opens
-// with. The cgo sqlite-vec bindings do not build on Windows, so kit's
-// sqlitevec registers the pure-Go modernc.org/sqlite/vec extension there
-// (via sqlite3_auto_extension at package init) and expects databases opened
-// with modernc's "sqlite" driver; sqlitevec.Register is a no-op in this
-// build. driver_cgo.go substitutes mattn/go-sqlite3 on cgo Unix builds.
+// with. The cgo sqlite-vec bindings do not build on Windows, so this build
+// registers the pure-Go extension and opens modernc's "sqlite" driver.
+// driver_cgo.go substitutes mattn/go-sqlite3 on cgo Unix builds.
 const sidecarDriver = "sqlite"
 
 // sidecarDSN builds the modernc "sqlite" DSN for the sidecar. Connection-local

@@ -246,8 +246,7 @@
         rows="4"
         placeholder="What was done? Any follow-ups? Cmd/Ctrl+Enter to confirm."
         bind:value={completeMessage}
-        disabled={pending}
-      ></textarea>
+        disabled={pending}></textarea>
     </label>
   </div>
 

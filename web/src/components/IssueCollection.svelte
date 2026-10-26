@@ -584,7 +584,7 @@
     const idx = rows.indexOf(target)
     if (idx === -1) return
 
-    let nextIdx: number | null = null
+    let nextIdx: number
     switch (event.key) {
       case 'ArrowDown':
       case 'j':
