@@ -1182,10 +1182,11 @@ func TestNormalizeRemoteURLCanonicalOrigin(t *testing.T) {
 		input string
 		want  string
 	}{
-		{"https://Daemon.Example:443/path?q=1#fragment", "https://daemon.example"},
-		{"http://127.0.0.1:80/path", "http://127.0.0.1"},
-		{"https://Daemon.Example:8443/path", "https://daemon.example:8443"},
-		{"https://[2001:db8::1]:443/path", "https://[2001:db8::1]"},
+		{"https://Daemon.Example:443/tasks/", "https://daemon.example/tasks"},
+		{"http://127.0.0.1:80/tasks", "http://127.0.0.1/tasks"},
+		{"https://Daemon.Example:8443/path", "https://daemon.example:8443/path"},
+		{"https://[2001:db8::1]:443/path", "https://[2001:db8::1]/path"},
+		{"https://Daemon.Example:443/", "https://daemon.example"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
@@ -1194,6 +1195,47 @@ func TestNormalizeRemoteURLCanonicalOrigin(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+	for _, bad := range []string{
+		"https://Daemon.Example:443/path?q=1",
+		"https://Daemon.Example:443/path#fragment",
+	} {
+		t.Run("rejects "+bad, func(t *testing.T) {
+			_, err := normalizeRemoteURL(bad, false)
+			require.Error(t, err)
+		})
+	}
+}
+
+// Catches regressions where a path-prefixed NTSK_SERVER behind bearer auth loses its prefix or fails /ping without Authorization.
+func TestResolveRemoteDaemon_PathPrefixWithBearerPing(t *testing.T) {
+	const token = "proxy-bearer-token"
+	var sawPath string
+	var sawAuth string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sawPath = r.URL.Path
+		sawAuth = r.Header.Get("Authorization")
+		if r.URL.Path != "/tasks/api/v1/ping" {
+			http.NotFound(w, r)
+			return
+		}
+		if sawAuth != "Bearer "+token {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true,"service":"ntsk","version":"test"}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	t.Setenv("NTSK_SERVER", srv.URL+"/tasks/")
+	t.Setenv("NTSK_AUTH_TOKEN", token)
+
+	resolved, ok, err := ResolveRemoteDaemon(context.Background(), "")
+	require.NoError(t, err)
+	require.True(t, ok)
+	assert.Equal(t, srv.URL+"/tasks", resolved.BaseURL)
+	assert.Equal(t, "/tasks/api/v1/ping", sawPath)
+	assert.Equal(t, "Bearer "+token, sawAuth)
 }
 
 // TestResolveRemote_EnvSchemeGuardRejectsPublicHTTP verifies the guard
@@ -1303,7 +1345,7 @@ func TestEnvAllowInsecure_Truthiness(t *testing.T) {
 func stubProbe(t *testing.T, ok bool) {
 	t.Helper()
 	saved := probeRemote
-	probeRemote = func(_ context.Context, _ string) bool { return ok }
+	probeRemote = func(_ context.Context, _ string, _ TargetAuth) bool { return ok }
 	t.Cleanup(func() { probeRemote = saved })
 }
 

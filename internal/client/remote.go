@@ -107,7 +107,7 @@ func LocateNamedRunningTarget(ctx context.Context, name string) (RunningDaemon, 
 			return RunningDaemon{}, fmt.Errorf("%s daemon %q url %q: %w",
 				daemonConfigSource(), daemon.Name, remoteURLForError(daemon.URL), err)
 		}
-		if !probeRemote(ctx, baseURL) {
+		if !probeRemote(ctx, baseURL, probeAuthForCatalogDaemon(daemon)) {
 			return RunningDaemon{}, fmt.Errorf("%w: %s (%s daemon %q)",
 				ErrRemoteUnavailable, baseURL, daemonConfigSource(), daemon.Name)
 		}
@@ -117,9 +117,10 @@ func LocateNamedRunningTarget(ctx context.Context, name string) (RunningDaemon, 
 }
 
 // NormalizeRemoteURL exposes ntsk's remote URL validation/canonicalization
-// for TUI daemon-catalog entries. It returns scheme://host[:port] with path
-// and query stripped, and applies the same allow_insecure semantics used by
-// NTSK_SERVER, .ntsk.local.toml, and active daemon-catalog entries.
+// for TUI daemon-catalog entries. It returns scheme://host[:port][path] with
+// any reverse-proxy path prefix preserved and query/fragment rejected, applying
+// the same allow_insecure semantics used by NTSK_SERVER, .ntsk.local.toml, and
+// active daemon-catalog entries.
 func NormalizeRemoteURL(v string, allowInsecure bool) (string, error) {
 	return normalizeRemoteURL(v, allowInsecure)
 }
@@ -199,7 +200,7 @@ func resolveRemoteSelection(
 			return ResolvedDaemon{}, false,
 				fmt.Errorf("NTSK_SERVER %q: %w", remoteURLForError(value), err)
 		}
-		if !probeRemote(ctx, baseURL) {
+		if !probeRemote(ctx, baseURL, probeGlobalAuth(allowInsecure)) {
 			return ResolvedDaemon{}, false,
 				fmt.Errorf("%w: %s (NTSK_SERVER)", ErrRemoteUnavailable, baseURL)
 		}
@@ -235,7 +236,7 @@ func resolveRemoteSelection(
 		return ResolvedDaemon{}, false,
 			fmt.Errorf("%s server.url %q: %w", path, remoteURLForError(cfg.Server.URL), err)
 	}
-	if !probeRemote(ctx, baseURL) {
+	if !probeRemote(ctx, baseURL, probeGlobalAuth(cfg.Server.AllowInsecure)) {
 		return ResolvedDaemon{}, false,
 			fmt.Errorf("%w: %s (%s)", ErrRemoteUnavailable, baseURL, path)
 	}
@@ -263,7 +264,15 @@ func resolveActiveRemoteSelection(
 			return ResolvedDaemon{}, false, err
 		}
 	}
-	if !probeRemote(ctx, target.BaseURL) {
+	probeToken := target.Token
+	if target.TokenEnv != "" {
+		probeToken = strings.TrimSpace(os.Getenv(target.TokenEnv))
+	}
+	if !probeRemote(ctx, target.BaseURL, TargetAuth{
+		Token:               probeToken,
+		AllowInsecure:       target.AllowInsecure,
+		TrustPrivateNetwork: resolveAuthConfig().TrustPrivateNetwork,
+	}) {
 		return ResolvedDaemon{}, false, fmt.Errorf("%w: %s (%s active_daemon %q)",
 			ErrRemoteUnavailable, target.BaseURL, daemonConfigSource(), target.Name)
 	}
@@ -339,7 +348,7 @@ func buildNamedDaemonTarget(
 		if err != nil {
 			return namedDaemonTarget{}, false, err
 		}
-		if !probeRemote(ctx, target.BaseURL) {
+		if !probeRemote(ctx, target.BaseURL, probeAuthForCatalogDaemon(d)) {
 			return namedDaemonTarget{}, false, fmt.Errorf("%w: %s (%s daemon %q)",
 				ErrRemoteUnavailable, target.BaseURL, daemonConfigSource(), d.Name)
 		}
@@ -800,8 +809,9 @@ func localConfigTrackState(root string) (tracked, determined bool) {
 }
 
 // normalizeRemoteURL parses a value as an http(s) URL and returns the
-// canonical scheme://host[:port] form (no path, no query). Empty path
-// matches the daemon's expectation: callers append /api/v1/... themselves.
+// canonical scheme://host[:port][path] form (no query, no fragment).
+// Preserving a configured reverse-proxy path prefix allows mounting the API
+// under a path such as https://home.example/tasks.
 //
 // Enforces a scheme guard: plain http is allowed only for private IP
 // literals (loopback, RFC1918, CGNAT, link-local, ULA — the same set
@@ -809,10 +819,11 @@ func localConfigTrackState(root string) (tracked, determined bool) {
 // http and public IPs over plain http are rejected unless allowInsecure
 // is true. https URLs are unaffected.
 func normalizeRemoteURL(v string, allowInsecure bool) (string, error) {
-	u, err := url.Parse(v)
+	u, err := url.Parse(strings.TrimSpace(v))
 	if err != nil {
 		return "", errors.New("invalid URL syntax")
 	}
+	u.Scheme = strings.ToLower(u.Scheme)
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return "", fmt.Errorf("scheme must be http or https, got %q", u.Scheme)
 	}
@@ -822,7 +833,33 @@ func normalizeRemoteURL(v string, allowInsecure bool) (string, error) {
 	if err := requireSecureOrPrivate(u, allowInsecure); err != nil {
 		return "", err
 	}
-	return config.CanonicalHTTPOrigin(u.String())
+	return config.CanonicalHTTPBaseURL(u.String())
+}
+
+func probeGlobalAuth(allowInsecure bool) TargetAuth {
+	auth := resolveAuthConfig()
+	token := auth.Token
+	if override := authTokenEnvOverride(); override != "" {
+		token = override
+	}
+	return TargetAuth{
+		Token:               token,
+		AllowInsecure:       allowInsecure,
+		TrustPrivateNetwork: auth.TrustPrivateNetwork,
+	}
+}
+
+func probeAuthForCatalogDaemon(d config.CatalogDaemonConfig) TargetAuth {
+	auth := resolveAuthConfig()
+	token := d.Token
+	if d.TokenEnv != "" {
+		token = strings.TrimSpace(os.Getenv(d.TokenEnv))
+	}
+	return TargetAuth{
+		Token:               token,
+		AllowInsecure:       d.AllowInsecure,
+		TrustPrivateNetwork: auth.TrustPrivateNetwork,
+	}
 }
 
 // requireSecureOrPrivate returns nil when the URL is safe to dial over
@@ -858,8 +895,15 @@ func remoteURLForError(raw string) string {
 // Indirected through a package-level var so tests that exercise
 // resolution paths past the probe (e.g. allow_insecure bypass) can
 // stub the network call without dialing TEST-NET addresses.
-var probeRemote = func(ctx context.Context, base string) bool {
+var probeRemote = func(ctx context.Context, base string, auth TargetAuth) bool {
 	timeout, _ := ParseHTTPTimeout(os.Getenv(HTTPTimeoutEnvVar), DefaultHTTPTimeout)
 	client := &http.Client{Timeout: timeout}
+	if err := ConfigureOriginPinnedRedirects(client, base); err != nil {
+		return false
+	}
+	if auth.Token != "" {
+		policy := bearerPolicyFor(auth.TrustPrivateNetwork, auth.AllowInsecure)
+		_ = policy.ConfigureClient(client, base, auth.Token)
+	}
 	return Ping(ctx, client, base)
 }

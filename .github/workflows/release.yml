@@ -1,0 +1,94 @@
+name: Release
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-x64
+          - os: macos-latest
+            platform: darwin-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      CGO_ENABLED: '0'
+      COPYFILE_DISABLE: '1'
+      NTSK_TEST_POSTGRES_AUTO_CONTAINER: '0'
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-version-file: go.mod
+      - run: make build
+      - run: go test -p 2 ./...
+      - name: Check embedded notices and package the CLI
+        run: |
+          ./ntsk --version
+          (cat NOTICE; echo; cat LICENSE) | diff -u - <(./ntsk license)
+          tar czf ntsk-${{ matrix.platform }}.tar.gz ntsk LICENSE NOTICE
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: ${{ matrix.platform }}
+          path: ntsk-${{ matrix.platform }}.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Package source archive and checksums
+        run: |
+          git archive --prefix=tasks/ --format=tar.gz HEAD > dist/tasks-source.tar.gz
+          (
+            cd dist
+            sha256sum ntsk-linux-x64.tar.gz ntsk-darwin-arm64.tar.gz tasks-source.tar.gz > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+      - name: Publish GitHub release and verify assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          prerelease=()
+          if [[ "$TAG" == v0.* || "$TAG" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            "${prerelease[@]}" \
+            --title "Nostreka Tasks $TAG" \
+            --generate-notes \
+            dist/ntsk-linux-x64.tar.gz \
+            dist/ntsk-darwin-arm64.tar.gz \
+            dist/tasks-source.tar.gz \
+            dist/SHA256SUMS
+          readback=$(mktemp -d "$RUNNER_TEMP/tasks-readback.XXXXXX")
+          trap 'rm -rf "$readback"' EXIT
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          for file in ntsk-linux-x64.tar.gz ntsk-darwin-arm64.tar.gz tasks-source.tar.gz SHA256SUMS; do
+            curl --fail --location --silent --show-error --retry 3 --output "$readback/$file" "$base/$file"
+          done
+          cmp dist/SHA256SUMS "$readback/SHA256SUMS"
+          (cd "$readback" && sha256sum -c SHA256SUMS)
