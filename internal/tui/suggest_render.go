@@ -6,7 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/mattn/go-runewidth"
-	"go.kenn.io/kata/internal/textsafe"
+	"github.com/nostreka/tasks/internal/textsafe"
 )
 
 // suggestMenuMaxRows caps the menu's visible-entry budget. The

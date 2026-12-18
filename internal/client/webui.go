@@ -13,8 +13,8 @@ import (
 	"slices"
 	"strings"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/daemon"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/daemon"
 	kitdaemon "go.kenn.io/kit/daemon"
 )
 
@@ -346,7 +346,7 @@ func validatedWebBaseURL(value string, allowPath bool) (*url.URL, error) {
 
 func normalizeWebUIReturnPath(value string) (string, error) {
 	if value == "" {
-		return "/kata", nil
+		return "/ntsk", nil
 	}
 	parsed, err := url.Parse(value)
 	if err != nil || parsed.IsAbs() || parsed.Host != "" || parsed.User != nil ||
@@ -357,7 +357,7 @@ func normalizeWebUIReturnPath(value string) (string, error) {
 }
 
 func webLaunchURL(base *url.URL) string {
-	return webLaunchURLAt(base, "/kata")
+	return webLaunchURLAt(base, "/ntsk")
 }
 
 func webLaunchURLAt(base *url.URL, returnPath string) string {

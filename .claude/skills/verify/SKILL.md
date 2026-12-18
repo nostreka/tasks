@@ -1,30 +1,30 @@
 ---
 name: verify
-description: Build and drive the kata CLI/TUI to verify changes at the real terminal surface
+description: Build and drive the ntsk CLI/TUI to verify changes at the real terminal surface
 ---
 
-# Verifying kata changes
+# Verifying ntsk changes
 
 ## Build
 
 ```bash
-go build -tags kit_posthog_disabled -o /tmp/kata-verify ./cmd/kata
+go build -tags kit_posthog_disabled -o /tmp/ntsk-verify ./cmd/ntsk
 ```
 
-## CLI surface (cmd/kata)
+## CLI surface (cmd/ntsk)
 
-- Piped (must be ANSI-free): `/tmp/kata-verify list --limit 3 | cat -v`
+- Piped (must be ANSI-free): `/tmp/ntsk-verify list --limit 3 | cat -v`
 - TTY-colored: run inside the tmux session below and capture with `-e`.
 
 ## TUI surface (internal/tui)
 
 The TUI requires a real pty; use an isolated tmux socket. A local
 daemon must be reachable (any workspace-bound directory works; the
-repo itself is bound to the `kata` project).
+repo itself is bound to the `tasks` project).
 
 ```bash
 tmux -L kataverify new-session -d -s v -x 120 -y 32
-tmux -L kataverify send-keys -t v "cd <repo> && /tmp/kata-verify tui" Enter
+tmux -L kataverify send-keys -t v "cd <repo> && /tmp/ntsk-verify tui" Enter
 sleep 3
 tmux -L kataverify capture-pane -t v -p        # plain frame
 tmux -L kataverify capture-pane -t v -e -p     # with ANSI, for color checks

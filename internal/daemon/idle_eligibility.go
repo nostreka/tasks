@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 	kitdaemon "go.kenn.io/kit/daemon"
 )
 

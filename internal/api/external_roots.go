@@ -3,8 +3,8 @@ package api //nolint:revive // package name is the stable wire-types layout.
 import (
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 // ConnectorOut is the secret-free status of one configured connector instance.
@@ -41,7 +41,7 @@ type ConnectorFieldsResponse struct {
 	}
 }
 
-// MapConnectorFieldRequest maps one Kata planning field to an external field.
+// MapConnectorFieldRequest maps one Tasks planning field to an external field.
 type MapConnectorFieldRequest struct {
 	Instance  string `path:"instance"`
 	KataField string `path:"kata_field"`
@@ -78,7 +78,7 @@ type ExternalRootIssueRequest struct {
 	Actor     string `query:"actor,omitempty"`
 }
 
-// BindExternalRootRequest creates a bridge for one Kata issue.
+// BindExternalRootRequest creates a bridge for one Tasks issue.
 type BindExternalRootRequest struct {
 	ProjectID int64  `path:"project_id"`
 	Ref       string `path:"ref"`

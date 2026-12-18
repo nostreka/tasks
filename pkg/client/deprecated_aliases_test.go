@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/pkg/client/generated"
+	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
 // ReadyGlobalIssue was renamed to ReadyGlobalIssueOut when ready rows were

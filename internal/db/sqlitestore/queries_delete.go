@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // SoftDeleteIssue sets deleted_at on the issue and emits issue.soft_deleted.
@@ -552,7 +552,7 @@ func lookupIssueIncludingDeleted(ctx context.Context, r sqlReader, issueID int64
 // Aggregated issue.links_changed events are excluded from the
 // related_issue_id delete path even though iteration-16 sets
 // related_issue_id for single-peer edits. Without that exclusion a
-// `kata edit subject --blocks target` would lose subject's link history
+// `ntsk edit subject --blocks target` would lose subject's link history
 // when target is purged, while the same edit batched with a second peer
 // (multi-peer → NULL related_issue_id) would survive — a batch-size-
 // dependent inconsistency. Per Jesse's design call on kata#1, purging

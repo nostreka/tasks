@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 // TestCreateIssue_AcceptsMetadata pins that the create body's metadata (opaque

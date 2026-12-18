@@ -279,7 +279,7 @@ func parentEndpointsFromLinksChangedPayload(payload []byte) *linksChangedParents
 // appendPeers extends refs/uids in lockstep. When uids is shorter than
 // shorts, the missing slots are padded with "" so RefUIDs stays
 // parallel to Refs. The daemon always emits matched-length slices in
-// the post-kata#1 wire shape; the padding is defensive.
+// the post-ntsk#1 wire shape; the padding is defensive.
 func appendPeers(refs *[]string, refUIDs *[]string, shorts, uids []string) {
 	for i, s := range shorts {
 		*refs = append(*refs, s)

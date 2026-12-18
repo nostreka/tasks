@@ -1,4 +1,4 @@
-package kata_test
+package tasks_test
 
 import (
 	"bufio"
@@ -17,32 +17,32 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata"
 )
 
 type recordingAccessController struct {
 	mu                   sync.Mutex
-	requests             []kata.AccessRequest
+	requests             []tasks.AccessRequest
 	err                  error
-	lease                kata.AccessLease
-	transactionFence     kata.TransactionFence
+	lease                tasks.AccessLease
+	transactionFence     tasks.TransactionFence
 	omitTransactionFence bool
-	authorize            func(kata.AccessRequest) error
+	authorize            func(tasks.AccessRequest) error
 }
 
 func (c *recordingAccessController) Authorize(
 	_ context.Context,
-	request kata.AccessRequest,
-) (kata.AccessDecision, error) {
+	request tasks.AccessRequest,
+) (tasks.AccessDecision, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.requests = append(c.requests, request)
-	decision := kata.AccessDecision{}
+	decision := tasks.AccessDecision{}
 	decision.TransactionFence = c.transactionFence
 	if decision.TransactionFence == nil && !c.omitTransactionFence {
-		decision.TransactionFence = func(context.Context, kata.Transaction) error { return nil }
+		decision.TransactionFence = func(context.Context, tasks.Transaction) error { return nil }
 	}
 	if request.Operation.ID == "streamEvents" {
 		decision.Lease = c.lease
@@ -55,12 +55,12 @@ func (c *recordingAccessController) Authorize(
 
 func TestServiceMutationFailsClosedWithoutTransactionFence(t *testing.T) {
 	controller := &recordingAccessController{omitTransactionFence: true}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
-	project, err := service.EnsureProject(context.Background(), kata.ProjectSpec{
+	project, err := service.EnsureProject(context.Background(), tasks.ProjectSpec{
 		UID: "01HZNQ7VFPK1XGD8R5MABCD4EX", Name: "example-project",
 	})
 	require.NoError(t, err)
@@ -69,7 +69,7 @@ func TestServiceMutationFailsClosedWithoutTransactionFence(t *testing.T) {
 		strconv.FormatInt(project.Project.ID, 10)+"/issues",
 		bytes.NewBufferString(`{"actor":"ignored","title":"must not be stored"}`))
 	request.Header.Set("Content-Type", "application/json")
-	request = request.WithContext(kata.WithPrincipal(request.Context(), kata.Principal{
+	request = request.WithContext(tasks.WithPrincipal(request.Context(), tasks.Principal{
 		Subject: "user-123", Actor: "Example User",
 	}))
 	response := httptest.NewRecorder()
@@ -82,7 +82,7 @@ func TestServiceMutationFailsClosedWithoutTransactionFence(t *testing.T) {
 
 	listRequest := httptest.NewRequest(http.MethodGet, "/api/v1/projects/"+
 		strconv.FormatInt(project.Project.ID, 10)+"/issues", nil)
-	listRequest = listRequest.WithContext(kata.WithPrincipal(listRequest.Context(), kata.Principal{
+	listRequest = listRequest.WithContext(tasks.WithPrincipal(listRequest.Context(), tasks.Principal{
 		Subject: "user-123", Actor: "Example User",
 	}))
 	listed := httptest.NewRecorder()
@@ -97,7 +97,7 @@ func TestServiceTransactionFenceSharesMutationCommitAndRollback(t *testing.T) {
 	release := make(chan struct{})
 	var attempts atomic.Int64
 	controller := &recordingAccessController{}
-	controller.transactionFence = func(ctx context.Context, tx kata.Transaction) error {
+	controller.transactionFence = func(ctx context.Context, tx tasks.Transaction) error {
 		attempt := attempts.Add(1)
 		_, err := tx.ExecContext(ctx, `INSERT INTO fence_markers(attempt) VALUES(?)`, attempt)
 		if err != nil {
@@ -112,12 +112,12 @@ func TestServiceTransactionFenceSharesMutationCommitAndRollback(t *testing.T) {
 				return ctx.Err()
 			}
 		}
-		return kata.ErrAccessDenied
+		return tasks.ErrAccessDenied
 	}
-	service, err := kata.New(context.Background(), kata.Config{DSN: databasePath, Access: controller})
+	service, err := tasks.New(context.Background(), tasks.Config{DSN: databasePath, Access: controller})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
-	project, err := service.EnsureProject(context.Background(), kata.ProjectSpec{
+	project, err := service.EnsureProject(context.Background(), tasks.ProjectSpec{
 		UID: "01HZNQ7VFPK1XGD8R5MABCD4EX", Name: "example-project",
 	})
 	require.NoError(t, err)
@@ -128,9 +128,9 @@ func TestServiceTransactionFenceSharesMutationCommitAndRollback(t *testing.T) {
 	_, err = inspection.Exec(`CREATE TABLE fence_markers (attempt INTEGER NOT NULL)`)
 	require.NoError(t, err)
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -185,20 +185,20 @@ type revocableAccessLease struct {
 
 func (l *revocableAccessLease) Revalidate(context.Context) error {
 	if l.revoked.Load() {
-		return kata.ErrAccessDenied
+		return tasks.ErrAccessDenied
 	}
 	return nil
 }
 
-func (c *recordingAccessController) snapshot() []kata.AccessRequest {
+func (c *recordingAccessController) snapshot() []tasks.AccessRequest {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return append([]kata.AccessRequest(nil), c.requests...)
+	return append([]tasks.AccessRequest(nil), c.requests...)
 }
 
 func TestServiceAccessControllerRequiresAnInProcessPrincipal(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:    filepath.Join(t.TempDir(), "service.db"),
 		Access: controller,
 	})
@@ -216,8 +216,8 @@ func TestServiceAccessControllerRequiresAnInProcessPrincipal(t *testing.T) {
 }
 
 func TestServiceAccessControllerDeniesWithoutDisclosingProjectData(t *testing.T) {
-	controller := &recordingAccessController{err: kata.ErrAccessDenied}
-	service, err := kata.New(context.Background(), kata.Config{
+	controller := &recordingAccessController{err: tasks.ErrAccessDenied}
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:    filepath.Join(t.TempDir(), "service.db"),
 		Access: controller,
 	})
@@ -225,7 +225,7 @@ func TestServiceAccessControllerDeniesWithoutDisclosingProjectData(t *testing.T)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/projects/42", nil)
-	request = request.WithContext(kata.WithPrincipal(request.Context(), kata.Principal{
+	request = request.WithContext(tasks.WithPrincipal(request.Context(), tasks.Principal{
 		Subject: "user-123",
 		Actor:   "Example User",
 	}))
@@ -236,13 +236,13 @@ func TestServiceAccessControllerDeniesWithoutDisclosingProjectData(t *testing.T)
 	assert.JSONEq(t, `{"status":404,"error":{"code":"not_found","message":"resource not found"}}`,
 		response.Body.String())
 	require.Len(t, controller.snapshot(), 1)
-	assert.Equal(t, kata.Operation{
+	assert.Equal(t, tasks.Operation{
 		ID:         "showProject",
 		Method:     http.MethodGet,
 		Path:       "/api/v1/projects/{project_id}",
 		PathParams: map[string]string{"project_id": "42"},
-		Policy: kata.OperationPolicy{
-			Kind: kata.OperationProjectRead, Capability: kata.CapabilityRead,
+		Policy: tasks.OperationPolicy{
+			Kind: tasks.OperationProjectRead, Capability: tasks.CapabilityRead,
 		},
 		ProjectIDs: []int64{42},
 	}, controller.snapshot()[0].Operation)
@@ -250,25 +250,25 @@ func TestServiceAccessControllerDeniesWithoutDisclosingProjectData(t *testing.T)
 
 func TestServiceAccessControllerReceivesOperationPolicy(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:    filepath.Join(t.TempDir(), "service.db"),
 		Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	project, err := service.EnsureProject(context.Background(), kata.ProjectSpec{
+	project, err := service.EnsureProject(context.Background(), tasks.ProjectSpec{
 		UID: "01HZNQ7VFPK1XGD8R5MABCD4EX", Name: "example-project",
 	})
 	require.NoError(t, err)
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	serve := func(method, target string, body []byte) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(method, target, bytes.NewReader(body))
 		if len(body) > 0 {
 			request.Header.Set("Content-Type", "application/json")
 		}
-		request = request.WithContext(kata.WithPrincipal(request.Context(), principal))
+		request = request.WithContext(tasks.WithPrincipal(request.Context(), principal))
 		response := httptest.NewRecorder()
 		service.Handler().ServeHTTP(response, request)
 		return response
@@ -286,34 +286,34 @@ func TestServiceAccessControllerReceivesOperationPolicy(t *testing.T) {
 
 	requests := controller.snapshot()
 	require.Len(t, requests, 3)
-	assert.Equal(t, kata.OperationPolicy{
-		Kind: kata.OperationTaskRead, Capability: kata.CapabilityRead,
+	assert.Equal(t, tasks.OperationPolicy{
+		Kind: tasks.OperationTaskRead, Capability: tasks.CapabilityRead,
 	}, requests[0].Operation.Policy)
-	assert.Equal(t, kata.OperationPolicy{
-		Kind: kata.OperationTaskMutation, Capability: kata.CapabilityWrite, Mutation: true,
+	assert.Equal(t, tasks.OperationPolicy{
+		Kind: tasks.OperationTaskMutation, Capability: tasks.CapabilityWrite, Mutation: true,
 	}, requests[1].Operation.Policy)
-	assert.Equal(t, kata.OperationPolicy{
-		Kind: kata.OperationTokenAdministration, Capability: kata.CapabilityManage,
+	assert.Equal(t, tasks.OperationPolicy{
+		Kind: tasks.OperationTokenAdministration, Capability: tasks.CapabilityManage,
 	}, requests[2].Operation.Policy)
 }
 
 func TestRestrictedEmbeddingProfileDeniesNativeAdministration(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
-		Profile: kata.EmbeddingProfileRestricted,
+		Profile: tasks.EmbeddingProfileRestricted,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	project, err := service.EnsureProject(context.Background(), kata.ProjectSpec{
+	project, err := service.EnsureProject(context.Background(), tasks.ProjectSpec{
 		UID: "01HZNQ7VFPK1XGD8R5MABCD4EX", Name: "example-project",
 	})
 	require.NoError(t, err)
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	serve := func(method, target string) *httptest.ResponseRecorder {
 		request := httptest.NewRequest(method, target, nil)
-		request = request.WithContext(kata.WithPrincipal(request.Context(), principal))
+		request = request.WithContext(tasks.WithPrincipal(request.Context(), principal))
 		response := httptest.NewRecorder()
 		service.Handler().ServeHTTP(response, request)
 		return response
@@ -344,26 +344,26 @@ func TestRestrictedEmbeddingProfileDeniesNativeAdministration(t *testing.T) {
 }
 
 func TestNewRejectsUnknownEmbeddingProfile(t *testing.T) {
-	_, err := kata.New(context.Background(), kata.Config{
+	_, err := tasks.New(context.Background(), tasks.Config{
 		DSN:     filepath.Join(t.TempDir(), "service.db"),
-		Auth:    kata.AuthConfig{TrustCallerAuthentication: true},
-		Profile: kata.EmbeddingProfile("unknown"),
+		Auth:    tasks.AuthConfig{TrustCallerAuthentication: true},
+		Profile: tasks.EmbeddingProfile("unknown"),
 	})
 	require.EqualError(t, err, `kata: unknown embedding profile "unknown"`)
 }
 
 func TestServiceAccessControllerSuppliesTheMutationActor(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:    filepath.Join(t.TempDir(), "service.db"),
 		Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -403,7 +403,7 @@ func TestServiceAccessControllerSuppliesTheMutationActor(t *testing.T) {
 
 func TestServiceAccessControllerKeepsUnexpectedFailuresDistinctFromDenials(t *testing.T) {
 	controller := &recordingAccessController{err: errors.New("policy store unavailable")}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:    filepath.Join(t.TempDir(), "service.db"),
 		Access: controller,
 	})
@@ -411,7 +411,7 @@ func TestServiceAccessControllerKeepsUnexpectedFailuresDistinctFromDenials(t *te
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/projects", nil)
-	request = request.WithContext(kata.WithPrincipal(request.Context(), kata.Principal{
+	request = request.WithContext(tasks.WithPrincipal(request.Context(), tasks.Principal{
 		Subject: "user-123",
 		Actor:   "Example User",
 	}))
@@ -426,16 +426,16 @@ func TestServiceAccessControllerKeepsUnexpectedFailuresDistinctFromDenials(t *te
 func TestServiceAccessLeaseStopsAStreamBeforeTheNextEvent(t *testing.T) {
 	lease := &revocableAccessLease{}
 	controller := &recordingAccessController{lease: lease}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:    filepath.Join(t.TempDir(), "service.db"),
 		Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -490,7 +490,7 @@ func TestServiceAccessLeaseStopsAStreamBeforeTheNextEvent(t *testing.T) {
 
 func TestServiceAccessControllerRequiresALeaseForEventStreams(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:    filepath.Join(t.TempDir(), "service.db"),
 		Access: controller,
 	})
@@ -499,7 +499,7 @@ func TestServiceAccessControllerRequiresALeaseForEventStreams(t *testing.T) {
 
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/events/stream?after_id=0", nil)
 	request.Header.Set("Accept", "text/event-stream")
-	request = request.WithContext(kata.WithPrincipal(request.Context(), kata.Principal{
+	request = request.WithContext(tasks.WithPrincipal(request.Context(), tasks.Principal{
 		Subject: "user-123",
 		Actor:   "Example User",
 	}))
@@ -513,11 +513,11 @@ func TestServiceAccessControllerRequiresALeaseForEventStreams(t *testing.T) {
 
 func TestNewRejectsHostAccessCombinedWithAnotherAuthenticationPolicy(t *testing.T) {
 	controller := &recordingAccessController{}
-	for _, auth := range []kata.AuthConfig{
+	for _, auth := range []tasks.AuthConfig{
 		{Token: "service-token"},
 		{TrustCallerAuthentication: true},
 	} {
-		service, err := kata.New(context.Background(), kata.Config{
+		service, err := tasks.New(context.Background(), tasks.Config{
 			DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller, Auth: auth,
 		})
 		assert.Nil(t, service)
@@ -527,15 +527,15 @@ func TestNewRejectsHostAccessCombinedWithAnotherAuthenticationPolicy(t *testing.
 }
 
 func TestWithPrincipalDoesNotChangeTrustedCallerMode(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:  filepath.Join(t.TempDir(), "service.db"),
-		Auth: kata.AuthConfig{TrustCallerAuthentication: true},
+		Auth: tasks.AuthConfig{TrustCallerAuthentication: true},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := kata.WithPrincipal(r.Context(), kata.Principal{
+		ctx := tasks.WithPrincipal(r.Context(), tasks.Principal{
 			Subject: "must-be-ignored", Actor: "must-be-ignored",
 		})
 		service.Handler().ServeHTTP(w, r.WithContext(ctx))
@@ -562,7 +562,7 @@ func TestWithPrincipalDoesNotChangeTrustedCallerMode(t *testing.T) {
 
 func TestServiceAccessControllerProtectsTheOpenAPIDocument(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:    filepath.Join(t.TempDir(), "service.db"),
 		Access: controller,
 	})
@@ -575,8 +575,8 @@ func TestServiceAccessControllerProtectsTheOpenAPIDocument(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, missing.Code)
 
 	request := httptest.NewRequest(http.MethodGet, "/openapi.yaml", nil)
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
-	request = request.WithContext(kata.WithPrincipal(request.Context(), principal))
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
+	request = request.WithContext(tasks.WithPrincipal(request.Context(), principal))
 	allowed := httptest.NewRecorder()
 	service.Handler().ServeHTTP(allowed, request)
 	require.Equal(t, http.StatusOK, allowed.Code)
@@ -584,36 +584,36 @@ func TestServiceAccessControllerProtectsTheOpenAPIDocument(t *testing.T) {
 	requests := controller.snapshot()
 	require.Len(t, requests, 1)
 	assert.Equal(t, principal, requests[0].Principal)
-	assert.Equal(t, kata.Operation{
+	assert.Equal(t, tasks.Operation{
 		ID: "openAPI", Method: http.MethodGet, Path: "/openapi.yaml",
 		PathParams: map[string]string{},
-		Policy: kata.OperationPolicy{
-			Kind: kata.OperationServiceRead, Capability: kata.CapabilityRead,
+		Policy: tasks.OperationPolicy{
+			Kind: tasks.OperationServiceRead, Capability: tasks.CapabilityRead,
 		},
 	}, requests[0].Operation)
 }
 
 func TestServiceAccessControllerAuthorizesBothProjectsBeforeMerge(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 
 	target := createProject(t, server.URL, "target-project")
 	source := createProject(t, server.URL, "source-project")
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "mergeProject" &&
 			containsInt64(request.Operation.ProjectIDs, source.Project.ID) {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -637,15 +637,15 @@ func TestServiceAccessControllerAuthorizesBothProjectsBeforeMerge(t *testing.T) 
 
 func TestServiceAccessControllerAuthorizesMoveDestination(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -666,10 +666,10 @@ func TestServiceAccessControllerAuthorizesMoveDestination(t *testing.T) {
 	}
 	require.NoError(t, json.NewDecoder(issueResponse.Body).Decode(&created))
 
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "moveIssue" &&
 			containsString(request.Operation.ProjectUIDs, target.Project.UID) {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -693,21 +693,21 @@ func TestServiceAccessControllerAuthorizesMoveDestination(t *testing.T) {
 
 func TestServiceAccessControllerRequiresCompleteEventStreamScope(t *testing.T) {
 	controller := &recordingAccessController{lease: &revocableAccessLease{}}
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "streamEvents" {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -738,16 +738,16 @@ func TestServiceAccessControllerRequiresCompleteEventStreamScope(t *testing.T) {
 
 func TestServiceAccessControllerPreservesScopedFederationAuthentication(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" {
-			r = r.WithContext(kata.WithPrincipal(r.Context(), principal))
+			r = r.WithContext(tasks.WithPrincipal(r.Context(), principal))
 		}
 		service.Handler().ServeHTTP(w, r)
 	})
@@ -840,15 +840,15 @@ func TestServiceAccessControllerPreservesScopedFederationAuthentication(t *testi
 
 func TestServiceAccessControllerSuppliesForceReleaseActor(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)

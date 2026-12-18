@@ -15,7 +15,7 @@ import (
 
 	ghinstallation "github.com/bradleyfalzon/ghinstallation/v2"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 // CredentialKind identifies the credential source selected for a GitHub sync

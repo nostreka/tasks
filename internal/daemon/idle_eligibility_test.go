@@ -3,9 +3,9 @@ package daemon_test
 import (
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
 	"github.com/stretchr/testify/assert"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
 	kitdaemon "go.kenn.io/kit/daemon"
 )
 

@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/testfix"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/testfix"
 )
 
 func TestDiscoverPaths_FindsKataTomlAndGit(t *testing.T) {

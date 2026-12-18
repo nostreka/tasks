@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // UpsertIssueSyncBinding creates or re-enables the issue sync binding for a

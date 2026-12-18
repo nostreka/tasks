@@ -8,11 +8,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/api"
+	clientpkg "github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/db"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/api"
-	clientpkg "go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/db"
 )
 
 func TestFederationClientPollProjectEvents(t *testing.T) {

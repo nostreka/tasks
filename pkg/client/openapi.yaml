@@ -4506,7 +4506,7 @@ components:
           type: string
       type: object
 info:
-  title: kata
+  title: Tasks
   version: 0.15.0
 openapi: 3.0.3
 paths:

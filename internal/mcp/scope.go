@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	"go.kenn.io/kata/internal/shortid"
-	kataclient "go.kenn.io/kata/pkg/client"
-	"go.kenn.io/kata/pkg/client/generated"
+	"github.com/nostreka/tasks/internal/shortid"
+	kataclient "github.com/nostreka/tasks/pkg/client"
+	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
 // ScopeMode identifies how the MCP server selected its projects at startup.
@@ -42,7 +42,7 @@ func NewBoundScope(project ProjectIdentity) (*Scope, error) {
 // ResolveBoundScope resolves one project ID and stores its immutable UID.
 func ResolveBoundScope(ctx context.Context, client *kataclient.Client, resolved ProjectIdentity) (*Scope, error) {
 	if client == nil {
-		return nil, errors.New("kata API client is required")
+		return nil, errors.New("ntsk API client is required")
 	}
 	if err := validateProjectIdentity(resolved, false); err != nil {
 		return nil, err
@@ -91,7 +91,7 @@ func NewAllScope() *Scope {
 // ResolveAllowlistScope resolves names once and stores their immutable UIDs.
 func ResolveAllowlistScope(ctx context.Context, client *kataclient.Client, names []string) (*Scope, error) {
 	if client == nil {
-		return nil, errors.New("kata API client is required")
+		return nil, errors.New("ntsk API client is required")
 	}
 	seen := make(map[string]struct{}, len(names))
 	clean := make([]string, 0, len(names))
@@ -267,13 +267,13 @@ func loadScopeProjects(ctx context.Context, client *kataclient.Client, includeAr
 
 func validateProjectIdentity(project ProjectIdentity, requireUID bool) error {
 	if project.ID <= 0 {
-		return errors.New("kata project ID is required")
+		return errors.New("ntsk project ID is required")
 	}
 	if strings.TrimSpace(project.Name) == "" {
-		return errors.New("kata project name is required")
+		return errors.New("ntsk project name is required")
 	}
 	if requireUID && strings.TrimSpace(project.UID) == "" {
-		return errors.New("kata project UID is required")
+		return errors.New("ntsk project UID is required")
 	}
 	return nil
 }

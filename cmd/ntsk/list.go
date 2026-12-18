@@ -1,0 +1,327 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+
+	"github.com/spf13/cobra"
+)
+
+func newListCmd() *cobra.Command {
+	var status string
+	var limit int
+	var priority int
+	var maxPriority int
+	var unowned bool
+	var owner string
+	var labels []string
+	var noLabels []string
+	var meta []string
+	var metaprojects []string
+	var all bool
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "list issues",
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if limit < 0 {
+				return &cliError{Message: "--limit must be non-negative", Kind: kindValidation, ExitCode: ExitValidation}
+			}
+			if cmd.Flags().Changed("priority") && (priority < 0 || priority > 4) {
+				return &cliError{Message: "--priority must be between 0 and 4", Kind: kindValidation, ExitCode: ExitValidation}
+			}
+			if cmd.Flags().Changed("max-priority") && (maxPriority < 0 || maxPriority > 4) {
+				return &cliError{Message: "--max-priority must be between 0 and 4", Kind: kindValidation, ExitCode: ExitValidation}
+			}
+			if unowned && owner != "" {
+				return &cliError{Message: "--unowned and --owner are mutually exclusive", Kind: kindValidation, ExitCode: ExitValidation}
+			}
+			for _, mp := range metaprojects {
+				if strings.TrimSpace(mp) == "" {
+					return &cliError{
+						Message:  "--metaproject must not be empty",
+						Kind:     kindValidation,
+						ExitCode: ExitValidation,
+					}
+				}
+			}
+			if all && strings.TrimSpace(flags.Project) != "" {
+				return &cliError{Message: "--project and --all are mutually exclusive", Kind: kindUsage, ExitCode: ExitUsage}
+			}
+			ctx := cmd.Context()
+			baseURL, err := ensureDaemon(ctx)
+			if err != nil {
+				return err
+			}
+			client, err := httpClientFor(ctx, baseURL)
+			if err != nil {
+				return err
+			}
+			if all && (unowned || owner != "" || len(labels) > 0 || len(noLabels) > 0 || len(meta) > 0) {
+				if err := requireDaemonAPIVersion(ctx, client, baseURL,
+					apiVersionGlobalListFilters, "filtered list --all"); err != nil {
+					return err
+				}
+			}
+			// The metaproject filter fails closed on both the project-scoped
+			// and global routes: an older daemon ignores the unknown query
+			// parameter and would answer with every issue, which reads as
+			// "this group contains everything".
+			if len(metaprojects) > 0 {
+				if err := requireDaemonAPIVersion(ctx, client, baseURL,
+					apiVersionMetaprojects, "list --metaproject"); err != nil {
+					return err
+				}
+			}
+			// "all" is a CLI sentinel meaning "no filter"; the server expects
+			// an empty status to return both open and closed.
+			apiStatus := status
+			if apiStatus == "all" {
+				apiStatus = ""
+			}
+			requestLimit := limit
+			if all && !cmd.Flags().Changed("limit") {
+				requestLimit = 0
+			}
+			getURL := baseURL + "/api/v1/issues"
+			if !all {
+				start, err := resolveStartPath(flags.Workspace)
+				if err != nil {
+					return err
+				}
+				pid, err := resolveProjectID(ctx, baseURL, start)
+				if err != nil {
+					return err
+				}
+				getURL = fmt.Sprintf("%s/api/v1/projects/%d/issues", baseURL, pid)
+			}
+
+			// Build query parameters
+			params := url.Values{}
+			params.Set("status", apiStatus)
+			if requestLimit > 0 {
+				params.Set("limit", fmt.Sprintf("%d", requestLimit))
+			}
+			if cmd.Flags().Changed("priority") {
+				params.Set("priority", fmt.Sprintf("%d", priority))
+			}
+			if cmd.Flags().Changed("max-priority") {
+				params.Set("max_priority", fmt.Sprintf("%d", maxPriority))
+			}
+			if unowned {
+				params.Set("unowned", "true")
+			}
+			if owner != "" {
+				params.Set("owner", owner)
+			}
+			for _, l := range labels {
+				params.Add("label", l)
+			}
+			for _, l := range noLabels {
+				params.Add("exclude_label", l)
+			}
+			// Metadata filters are forwarded verbatim as repeated meta params;
+			// the daemon splits each on the first "=" into key / key=value.
+			for _, m := range meta {
+				params.Add("meta", m)
+			}
+			// Repeated metaproject filters are a union: an issue matches when
+			// it belongs to any of the named groups. This is deliberately
+			// unlike --label, which ANDs, because a metaproject is a
+			// membership bucket rather than an attribute.
+			for _, mp := range metaprojects {
+				params.Add("metaproject", strings.TrimSpace(mp))
+			}
+
+			// Append query string
+			getURL += "?" + params.Encode()
+			httpStatus, bs, err := httpDoJSON(ctx, client, http.MethodGet, getURL, nil)
+			if err != nil {
+				return err
+			}
+			if httpStatus >= 400 {
+				return apiErrFromBody(httpStatus, bs)
+			}
+			mode := currentOutputMode()
+			if mode == outputJSON {
+				var buf bytes.Buffer
+				if err := emitJSON(&buf, json.RawMessage(bs)); err != nil {
+					return err
+				}
+				_, err := fmt.Fprint(cmd.OutOrStdout(), buf.String())
+				return err
+			}
+			var b struct {
+				Issues []struct {
+					ShortID     string   `json:"short_id"`
+					QualifiedID string   `json:"qualified_id"`
+					ProjectName string   `json:"project_name"`
+					Title       string   `json:"title"`
+					Status      string   `json:"status"`
+					Owner       *string  `json:"owner"`
+					Priority    *int64   `json:"priority"`
+					Labels      []string `json:"labels"`
+					Blocked     bool     `json:"blocked"`
+					Parent      *struct {
+						QualifiedID string `json:"qualified_id"`
+					} `json:"parent"`
+				} `json:"issues"`
+			}
+			if err := json.Unmarshal(bs, &b); err != nil {
+				return err
+			}
+			if mode == outputAgent {
+				out := cmd.OutOrStdout()
+				if _, err := fmt.Fprintf(out, "OK list count=%d\n", len(b.Issues)); err != nil {
+					return err
+				}
+				for _, i := range b.Issues {
+					ref := i.ShortID
+					if all {
+						ref = i.QualifiedID
+					}
+					if err := writeAgentKVRow(out,
+						agentRowField("issue", ref),
+						agentRowField("status", i.Status),
+						agentRowIntField("priority", i.Priority),
+						agentOptionalRowField("owner", i.Owner),
+						agentRowListField("labels", i.Labels),
+						agentRowField("title", i.Title),
+					); err != nil {
+						return err
+					}
+				}
+				return nil
+			}
+			// Show owner in parens to match ready's convention. Owner
+			// is the actionable identity ("who's responsible") whereas
+			// author is historical metadata; mixing the two between
+			// list and ready confused users (hammer-test finding #10).
+			// Unowned issues render as "(unowned)" so the trailing
+			// "(...)" cell is never empty.
+			rows := make([]issueRow, len(b.Issues))
+			// Tree keys are qualified ids: parent links can cross
+			// projects, and a bare short_id is only unique per project.
+			keys := make([]string, len(b.Issues))
+			parents := make([]string, len(b.Issues))
+			for idx, i := range b.Issues {
+				owner := "unowned"
+				if i.Owner != nil && *i.Owner != "" {
+					owner = *i.Owner
+				}
+				rows[idx] = issueRow{
+					ID:       i.ShortID,
+					Title:    i.Title,
+					Owner:    owner,
+					Priority: i.Priority,
+					Status:   i.Status,
+					Blocked:  i.Blocked,
+					Labels:   i.Labels,
+				}
+				if all {
+					rows[idx].ID = i.QualifiedID
+				}
+				keys[idx] = i.QualifiedID
+				if i.Parent != nil {
+					parents[idx] = i.Parent.QualifiedID
+				}
+			}
+			rows = treeRows(rows, keys, parents)
+			renderer := newRowRenderer(cmd.OutOrStdout())
+			if err := renderer.renderRows(cmd.OutOrStdout(), rows); err != nil {
+				return err
+			}
+			// Truncation heuristic: when we got exactly --limit rows back
+			// the daemon may have more. Has a false positive when the
+			// project has exactly --limit issues, which we accept as a
+			// much smaller harm than silently reporting a total that
+			// isn't one.
+			truncated := requestLimit > 0 && len(b.Issues) == requestLimit
+			if !flags.Quiet && len(rows) > 0 {
+				if err := renderer.renderListFooter(cmd.OutOrStdout(), rows, truncated); err != nil {
+					return err
+				}
+			}
+			// Truncation hint: print to stderr so pipelines stay clean
+			// (ntsk list | grep ...). Quiet suppresses it.
+			if !flags.Quiet && truncated {
+				if _, err := fmt.Fprintf(cmd.ErrOrStderr(),
+					"... showing %d (raise --limit to see more)\n", requestLimit); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&status, "status", "open", "filter by status: open|closed|all")
+	cmd.Flags().IntVar(&limit, "limit", 200, "max rows (0 = no limit; --all defaults to 0)")
+	cmd.Flags().BoolVar(&all, "all", false, "list issues across all non-archived projects")
+	cmd.Flags().IntVar(&priority, "priority", 0, "exact priority filter (0..4); 0 = highest")
+	cmd.Flags().IntVar(&maxPriority, "max-priority", 0, "include only priority <= this value (0..4)")
+	cmd.Flags().BoolVar(&unowned, "unowned", false, "only issues with no owner")
+	cmd.Flags().StringVar(&owner, "owner", "", "only issues owned by this actor")
+	cmd.Flags().StringSliceVar(&labels, "label", nil, "only issues with this label (repeatable, AND logic)")
+	cmd.Flags().StringSliceVar(&noLabels, "no-label", nil, "exclude issues with this label (repeatable)")
+	cmd.Flags().StringArrayVar(&meta, "meta", nil,
+		"filter by metadata key or key=value (repeatable, AND logic)")
+	cmd.Flags().StringArrayVar(&metaprojects, "metaproject", nil,
+		"only issues in this metaproject, by uid or name (repeatable, OR logic)")
+	return cmd
+}
+
+type agentField struct {
+	name  string
+	value *string
+}
+
+func agentRowField(name, value string) agentField {
+	return agentField{name: name, value: &value}
+}
+
+func agentOptionalRowField(name string, value *string) agentField {
+	if value == nil || *value == "" {
+		return agentField{name: name}
+	}
+	return agentField{name: name, value: value}
+}
+
+func agentRowIntField(name string, value *int64) agentField {
+	if value == nil {
+		return agentField{name: name}
+	}
+	s := fmt.Sprint(*value)
+	return agentField{name: name, value: &s}
+}
+
+func agentRowFloatField(name string, value float64) agentField {
+	s := fmt.Sprintf("%.2f", value)
+	return agentField{name: name, value: &s}
+}
+
+func agentRowListField(name string, values []string) agentField {
+	if len(values) == 0 {
+		return agentField{name: name}
+	}
+	s := strings.Join(values, ",")
+	return agentField{name: name, value: &s}
+}
+
+func writeAgentKVRow(w io.Writer, fields ...agentField) error {
+	if _, err := fmt.Fprint(w, "-"); err != nil {
+		return err
+	}
+	for _, f := range fields {
+		if f.value == nil {
+			continue
+		}
+		if _, err := fmt.Fprintf(w, " %s=%s", f.name, agentValue(*f.value)); err != nil {
+			return err
+		}
+	}
+	_, err := fmt.Fprintln(w)
+	return err
+}

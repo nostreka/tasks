@@ -12,14 +12,14 @@ import (
 )
 
 // ErrProjectConfigMissing is returned by ReadProjectConfig when the workspace
-// has no .kata.toml at the given path.
-var ErrProjectConfigMissing = errors.New(".kata.toml not found")
+// has no .ntsk.toml at the given path.
+var ErrProjectConfigMissing = errors.New(".ntsk.toml not found")
 
 // ProjectConfigFilename is the canonical filename committed at workspace roots.
-const ProjectConfigFilename = ".kata.toml"
+const ProjectConfigFilename = ".ntsk.toml"
 
-// ProjectConfig is the parsed contents of a workspace .kata.toml or
-// .kata.local.toml. The same struct serves both files; readers differ
+// ProjectConfig is the parsed contents of a workspace .ntsk.toml or
+// .ntsk.local.toml. The same struct serves both files; readers differ
 // only in which validations they enforce.
 type ProjectConfig struct {
 	Version int             `toml:"version"`
@@ -35,9 +35,9 @@ type ProjectBindings struct {
 
 // ServerConfig carries the [server] block. Optional in both committed
 // and local config files. URL is the daemon base URL (e.g.
-// http://100.64.0.5:7777). When set on .kata.local.toml it directs
+// http://100.64.0.5:7777). When set on .ntsk.local.toml it directs
 // the client to a remote daemon; ignored if it appears in committed
-// .kata.toml in v1, but parsed without error.
+// .ntsk.toml in v1, but parsed without error.
 //
 // AllowInsecure opts out of the client-side scheme guard that rejects
 // plain http to a non-private host. Required when URL uses a hostname
@@ -48,7 +48,7 @@ type ServerConfig struct {
 	AllowInsecure bool   `toml:"allow_insecure,omitempty"`
 }
 
-// ReadProjectConfig parses <workspaceRoot>/.kata.toml and validates v1 fields.
+// ReadProjectConfig parses <workspaceRoot>/.ntsk.toml and validates v1 fields.
 // Returns (nil, ErrProjectConfigMissing) when the file does not exist; other
 // I/O or validation errors are returned as-is.
 func ReadProjectConfig(workspaceRoot string) (*ProjectConfig, error) {
@@ -65,7 +65,7 @@ func ReadProjectConfig(workspaceRoot string) (*ProjectConfig, error) {
 		return nil, fmt.Errorf("parse %s: %w", path, err)
 	}
 	if cfg.Version != 1 {
-		return nil, fmt.Errorf("unsupported .kata.toml version %d (expected 1)", cfg.Version)
+		return nil, fmt.Errorf("unsupported .ntsk.toml version %d (expected 1)", cfg.Version)
 	}
 	cfg.Project.LegacyIdentity = strings.TrimSpace(cfg.Project.LegacyIdentity)
 	cfg.Project.Name = strings.TrimSpace(cfg.Project.Name)
@@ -79,8 +79,8 @@ func ReadProjectConfig(workspaceRoot string) (*ProjectConfig, error) {
 }
 
 // FindProjectConfig walks upward from startPath looking for a readable
-// .kata.toml. Returns the parsed config and the directory it was found
-// in. Returns ErrProjectConfigMissing if no .kata.toml is found. In a git
+// .ntsk.toml. Returns the parsed config and the directory it was found
+// in. Returns ErrProjectConfigMissing if no .ntsk.toml is found. In a git
 // workspace, discovery stops at the git root; otherwise it stops at the
 // filesystem root.
 //
@@ -103,7 +103,7 @@ func FindProjectConfig(startPath string) (*ProjectConfig, string, error) {
 	return cfg, disc.WorkspaceRoot, nil
 }
 
-// WriteProjectConfig writes a v1 .kata.toml at <workspaceRoot>/.kata.toml.
+// WriteProjectConfig writes a v1 .ntsk.toml at <workspaceRoot>/.ntsk.toml.
 func WriteProjectConfig(workspaceRoot, name string) error {
 	name = strings.TrimSpace(name)
 	if err := ValidateProjectName(name); err != nil {

@@ -35,7 +35,7 @@ var Commit = unknown
 var BuildDate = unknown
 
 // Distribution identifies a package manager that owns this binary. An empty
-// value denotes an ordinary Kata archive or source build.
+// value denotes an ordinary Tasks archive or source build.
 var Distribution string
 
 func init() {

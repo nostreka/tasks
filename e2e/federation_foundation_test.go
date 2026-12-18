@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/jsonl"
-	"go.kenn.io/kata/internal/testenv"
-	"go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/jsonl"
+	"github.com/nostreka/tasks/internal/testenv"
+	"github.com/nostreka/tasks/internal/uid"
 )
 
 // TestSmoke_FederationFoundationV3 covers spec §8.9: full pipeline from a

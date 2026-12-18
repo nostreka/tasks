@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/dbtest"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/dbtest"
-	"go.kenn.io/kata/internal/db/sqlitestore"
 )
 
 func TestStorageConformance(t *testing.T) {
@@ -19,7 +19,7 @@ func TestStorageConformance(t *testing.T) {
 		Name: "sqlite",
 		Open: func(t *testing.T) db.Storage {
 			t.Helper()
-			store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "kata.db"))
+			store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
 			require.NoError(t, err)
 			return store
 		},
@@ -92,7 +92,7 @@ func TestExternalRootConformance(t *testing.T) {
 		Name: "sqlite",
 		Open: func(t *testing.T) db.Storage {
 			t.Helper()
-			store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "kata.db"))
+			store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
 			require.NoError(t, err)
 			return store
 		},
@@ -108,7 +108,7 @@ func TestExternalRootContentOwned(t *testing.T) {
 		Name: "sqlite",
 		Open: func(t *testing.T) db.Storage {
 			t.Helper()
-			store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "kata.db"))
+			store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
 			require.NoError(t, err)
 			return store
 		},

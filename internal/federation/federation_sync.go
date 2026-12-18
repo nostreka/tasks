@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/activity"
-	"go.kenn.io/kata/internal/api"
-	clientpkg "go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/federationcoord"
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/api"
+	clientpkg "github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/federationcoord"
 )
 
 const federationPollLimit = 1000
@@ -35,7 +35,7 @@ const maxFederationHubIngestBodyBytes = 64 << 20
 // per-request work grows with the size of the federated data rather than with
 // the request. A budget sized for interactive calls turns a hub that is merely
 // slow into a permanently stuck spoke, because every attempt is cancelled at the
-// same point and retried from the start. KATA_HTTP_TIMEOUT overrides this.
+// same point and retried from the start. NTSK_HTTP_TIMEOUT overrides this.
 const defaultFederationClientTimeout = 60 * time.Second
 
 // ErrFederationResetRequired reports a hub that still requires reset after the

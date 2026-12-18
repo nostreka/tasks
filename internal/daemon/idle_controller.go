@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"go.kenn.io/kata/internal/activity"
+	"github.com/nostreka/tasks/internal/activity"
 )
 
 type idleTimer interface {

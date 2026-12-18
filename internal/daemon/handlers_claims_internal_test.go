@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/db"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/db"
 	kitdaemon "go.kenn.io/kit/daemon"
 )
 
@@ -46,7 +46,7 @@ func TestBoundSpokeClaimPrincipalKeepsLegacyClientIdentity(t *testing.T) {
 }
 
 func TestNewClaimHubClientHonorsTrustedPrivateNetwork(t *testing.T) {
-	t.Setenv("KATA_TRUST_PRIVATE_NETWORK", "1")
+	t.Setenv("NTSK_TRUST_PRIVATE_NETWORK", "1")
 
 	client, err := newClaimHubClient(context.Background(), "http://100.64.0.5:7787", "enrollment-token", false)
 
@@ -119,8 +119,8 @@ func TestClaimHubClientUsesUnixRuntimeForKataInvalid(t *testing.T) {
 	tmp, err := os.MkdirTemp("/tmp", "kata-claim-unix-*")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(tmp) })
-	t.Setenv("KATA_HOME", tmp)
-	t.Setenv("KATA_DB", filepath.Join(tmp, "kata.db"))
+	t.Setenv("NTSK_HOME", tmp)
+	t.Setenv("NTSK_DB", filepath.Join(tmp, "tasks.db"))
 	t.Setenv("TMPDIR", tmp)
 	ns, err := NewNamespace()
 	require.NoError(t, err)
@@ -158,7 +158,7 @@ func TestClaimHubClientUsesUnixRuntimeForKataInvalid(t *testing.T) {
 		PID:       os.Getpid(),
 		Network:   "unix",
 		Address:   sock,
-		Metadata:  map[string]string{"db_path": filepath.Join(tmp, "kata.db")},
+		Metadata:  map[string]string{"db_path": filepath.Join(tmp, "tasks.db")},
 		StartedAt: time.Now().UTC(),
 	})
 	require.NoError(t, err)

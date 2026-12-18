@@ -8,7 +8,7 @@ import (
 	"sort"
 	"time"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 // ReplayEventProjectName selects the durable name covered by an event's

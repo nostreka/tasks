@@ -11,11 +11,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/metadata"
-	"go.kenn.io/kata/internal/similarity"
-	"go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/metadata"
+	"github.com/nostreka/tasks/internal/similarity"
+	"github.com/nostreka/tasks/internal/uid"
 )
 
 const minIssueUIDPrefixLen = 8
@@ -588,7 +588,7 @@ func mapAtomicEditError(err error, issueShortID string, delta *api.LinksDelta) e
 func externalRootContentOwnedAPIError() error {
 	return api.NewError(409, "external_root_content_owned",
 		"the issue title and body are owned by an active external root binding",
-		"edit the external root or run kata bridge unbind <issue-ref> before editing title or body", nil)
+		"edit the external root or run ntsk bridge unbind <issue-ref> before editing title or body", nil)
 }
 
 // validateLinksDelta rejects deltas that are internally contradictory before
@@ -1298,7 +1298,7 @@ func tryIdempotencyMatch(ctx context.Context, cfg ServerConfig, in *api.CreateIs
 		}
 		return "", nil, api.NewError(409, "idempotency_deleted",
 			"idempotency key matched a soft-deleted issue",
-			"run `kata restore "+existing.ShortID+"` or use a fresh key",
+			"run `ntsk restore "+existing.ShortID+"` or use a fresh key",
 			map[string]any{
 				"uid":          existing.UID,
 				"short_id":     existing.ShortID,

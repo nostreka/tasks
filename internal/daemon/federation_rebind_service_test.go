@@ -14,13 +14,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/federation"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/federation"
 )
 
 const (

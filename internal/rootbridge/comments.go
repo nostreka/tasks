@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 func (r *Reconciler) applyInboundComments(

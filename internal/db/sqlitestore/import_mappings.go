@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // UpsertImportMapping inserts or updates a source identity mapping.

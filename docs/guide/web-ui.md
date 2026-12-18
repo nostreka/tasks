@@ -1,11 +1,13 @@
 ---
 title: Web UI
-description: Browse and manage Kata projects and issues in the daemon-served browser application.
+description: Browse and manage Tasks projects and issues in the daemon-served browser application.
 ---
 
 # Web UI
 
-Kata's Web UI is a browser client for the same daemon and issue data used by
+This guide applies to custom builds with `web-embed`. Nostreka Tasks ships without the embedded browser UI.
+
+Tasks' Web UI is a browser client for the same daemon and issue data used by
 the CLI and TUI. It manages projects, issue collections, issue detail,
 relationships, recurrences, and configured daemons without adding a separate
 application server.
@@ -15,25 +17,25 @@ application server.
 From a bound workspace, run:
 
 ```sh
-kata ui
+ntsk ui
 ```
 
 This starts or discovers the local daemon and opens its Inbox. Pass any issue
-reference accepted by `kata show` to open that issue directly:
+reference accepted by `ntsk show` to open that issue directly:
 
 ```sh
-kata ui abc4
-kata ui example-project#abc4
+ntsk ui abc4
+ntsk ui example-project#abc4
 ```
 
-Kata resolves the reference before opening the browser, then uses the issue and
+Tasks resolves the reference before opening the browser, then uses the issue and
 project UIDs in the URL so the bookmark survives project renames and issue
-state changes. `kata daemon status` prints the same browser origin. See the
+state changes. `ntsk daemon status` prints the same browser origin. See the
 [CLI reference](../reference/cli.md#web-ui) for route and launch details.
 
 Release binaries contain the browser assets. A binary installed with
 `go install` does not, because that path does not run the browser build; use a
-[release or `make install`](../get-started/install.md) when you need `kata ui`.
+[release or `make install`](../get-started/install.md) when you need `ntsk ui`.
 
 ## Navigate projects and collections
 
@@ -56,7 +58,7 @@ At narrow window widths the task list stays primary: below 700px the sidebar
 moves into a drawer, and filter controls wrap to fit the list pane, including
 side-by-side detail layouts.
 
-![Kata Web UI showing a synthetic project and issue hierarchy](/assets/screenshots/web-ui/workspace.png)
+![Tasks Web UI showing a synthetic project and issue hierarchy](/assets/screenshots/web-ui/workspace.png)
 
 ## Manage an issue
 
@@ -78,7 +80,7 @@ Mutations use the same daemon validation, actor attribution, revision checks,
 events, and hooks as the CLI. Controls are disabled while authority is stale,
 read-only, or another mutation is pending.
 
-![Kata Web UI issue detail with Markdown, properties, recurrence, links, checklist, and comment](/assets/screenshots/web-ui/issue-detail.png)
+![Tasks Web UI issue detail with Markdown, properties, recurrence, links, checklist, and comment](/assets/screenshots/web-ui/issue-detail.png)
 
 ## Explore relationships
 
@@ -87,19 +89,19 @@ The selected issue stays anchored while the graph shows parents, children,
 blocking dependencies, and related issues. Graph filters choose the link types,
 direction, and traversal depth; selecting a node opens its issue detail.
 
-![Kata Web UI relationship graph generated from synthetic issues](/assets/screenshots/web-ui/relationships.png)
+![Tasks Web UI relationship graph generated from synthetic issues](/assets/screenshots/web-ui/relationships.png)
 
 ## Work across daemons
 
-A plain `kata ui` opens the local browser gateway. When
-`<KATA_HOME>/config.toml` contains `[[daemon]]` entries, the daemon switcher can
+A plain `ntsk ui` opens the local browser gateway. When
+`<NTSK_HOME>/config.toml` contains `[[daemon]]` entries, the daemon switcher can
 move among them without leaving that browser origin. Configured bearer tokens
 remain server-side, and the application remembers the active route separately
 for each daemon.
 
-![Kata Web UI switching between two synthetic configured daemons](/assets/screenshots/web-ui/daemon-switcher.png)
+![Tasks Web UI switching between two synthetic configured daemons](/assets/screenshots/web-ui/daemon-switcher.png)
 
-Use `kata ui --daemon <name>` when you want to open one configured target
+Use `ntsk ui --daemon <name>` when you want to open one configured target
 directly instead. See [Configuration](../reference/configuration.md#daemon-config)
 for catalog settings and [Remote daemon](../operations/remote-daemon.md) for
 network, authentication, and proxy setup.
@@ -119,7 +121,7 @@ browser sessions.
 Non-loopback, identity-authenticated, or proxied deployments do not receive
 local-web authority automatically. They require the configured login mechanism
 and an exact public origin. A static daemon token does not disable the direct
-loopback session, so `kata ui` remains local and passwordless when that token is
+loopback session, so `ntsk ui` remains local and passwordless when that token is
 also used by API clients. Plain HTTP outside loopback is limited to an explicitly
 trusted private network; otherwise terminate HTTPS at the same origin.
 `--insecure-readonly` can serve an anonymous browser but never grants mutation

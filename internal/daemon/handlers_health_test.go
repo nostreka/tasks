@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 func TestHealth_ReportsSchemaAndUptime(t *testing.T) {

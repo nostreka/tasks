@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	kataclient "go.kenn.io/kata/pkg/client"
+	kataclient "github.com/nostreka/tasks/pkg/client"
 )
 
 func TestScopeIssueTargetRequiresQualificationInMultiProjectMode(t *testing.T) {

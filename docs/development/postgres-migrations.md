@@ -1,6 +1,6 @@
 # PostgreSQL migrations
 
-Kata installs a new PostgreSQL database from the current canonical schema. The
+Tasks installs a new PostgreSQL database from the current canonical schema. The
 first release with PostgreSQL support is the migration floor, so the initial
 release contains no historical migration SQL. A forward migration is required
 only after a released schema must be upgraded in place.
@@ -30,7 +30,7 @@ After the persisted-state change is approved:
 5. Update the operator documentation with compatibility, downtime, role, and
    rollback requirements.
 
-Kata does not run down migrations. Rollback uses a pre-upgrade backup and the
+Tasks does not run down migrations. Rollback uses a pre-upgrade backup and the
 matching older binary. Do not add no-op version markers, conditional repair
 DDL for impossible schema/version combinations, or a second transaction that
 can separate physical schema changes from the recorded version.
@@ -49,13 +49,13 @@ already on main, down migrations, and filenames outside the
 `NNNNNN_description.up.sql` convention. Fetch `origin/main` before committing;
 the check fails closed when the comparison ref is unavailable.
 
-Use `KATA_MIGRATION_BASE_REF` only when the canonical base has another local
-ref name, such as in an isolated test repository. `KATA_MIGRATION_DIR` exists
+Use `NTSK_MIGRATION_BASE_REF` only when the canonical base has another local
+ref name, such as in an isolated test repository. `NTSK_MIGRATION_DIR` exists
 for checker tests and should not relocate production assets.
 
 ## Runtime guarantees
 
-`kata storage postgres migrate` runs as the schema-owner role. It holds a
+`ntsk storage postgres migrate` runs as the schema-owner role. It holds a
 transaction-scoped PostgreSQL advisory lock and commits the migration SQL and
 schema-version stamp together. Runtime credentials use validation-only startup
 and cannot migrate. Preserve those properties in every future migration.

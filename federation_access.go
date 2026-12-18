@@ -1,11 +1,11 @@
-package kata
+package tasks
 
 import (
 	"context"
 	"errors"
 )
 
-// ErrFederationAdmissionLimited asks Kata to reject an authenticated
+// ErrFederationAdmissionLimited asks Tasks to reject an authenticated
 // federation request with 429 before reading a large request body. Embedding
 // hosts may return it when their bounded request admission is full.
 var ErrFederationAdmissionLimited = errors.New("kata: federation request admission limited")
@@ -22,14 +22,14 @@ const (
 )
 
 // FederationOperation describes the authenticated transport operation. ID is
-// a stable Kata operation identifier. Mutation is true when the operation can
+// a stable Tasks operation identifier. Mutation is true when the operation can
 // change stored task, cursor, or lease state.
 type FederationOperation struct {
 	ID       string
 	Mutation bool
 }
 
-// FederationAccessRequest contains the Kata-authenticated enrollment and
+// FederationAccessRequest contains the Tasks-authenticated enrollment and
 // project facts supplied to a mounting application's additional authorization
 // boundary. It never contains the plaintext credential or its stored hash.
 type FederationAccessRequest struct {
@@ -45,7 +45,7 @@ type FederationAccessDecision struct {
 	TransactionFence TransactionFence
 }
 
-// FederationAccessController adds host-owned authorization after Kata has
+// FederationAccessController adds host-owned authorization after Tasks has
 // authenticated a project-scoped enrollment. Returning ErrAccessDenied makes
 // the credential unusable without disclosing which outside authority changed.
 // Mutating operations require a TransactionFence in the returned decision.

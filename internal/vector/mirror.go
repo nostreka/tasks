@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/embedding"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/embedding"
 )
 
 const mirrorPageSize = 500

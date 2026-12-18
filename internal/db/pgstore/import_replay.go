@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // ImportReplay atomically restores normalized JSONL records into Postgres.

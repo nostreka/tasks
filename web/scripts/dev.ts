@@ -13,7 +13,7 @@ import {
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const stateRoot = join(repositoryRoot, '.kata-web-dev')
 const activeRuntimePath = join(stateRoot, 'active.json')
-const vitePort = parsePort(process.env.KATA_WEB_DEV_PORT ?? '5173', 'KATA_WEB_DEV_PORT')
+const vitePort = parsePort(process.env.NTSK_WEB_DEV_PORT ?? '5173', 'NTSK_WEB_DEV_PORT')
 const publicOrigin = `http://127.0.0.1:${vitePort}`
 
 await mkdir(stateRoot, { recursive: true })
@@ -43,7 +43,7 @@ await writeFile(
 const childEnvironment = createDevChildEnvironment(process.env, {
   home,
   workspace,
-  database: join(home, 'kata.db'),
+  database: join(home, 'tasks.db'),
 })
 
 await runChecked(['go', ...developmentKataBuildArguments(binary)], repositoryRoot, childEnvironment)
@@ -66,7 +66,7 @@ try {
   await waitForPing(backendOrigin, publicOrigin, daemon)
   await runChecked([binary, 'projects', 'create', 'example-project'], workspace, childEnvironment)
   await writeFile(
-    join(workspace, '.kata.toml'),
+    join(workspace, '.ntsk.toml'),
     'version = 1\n\n[project]\nname = "example-project"\n',
   )
   await writeFile(
@@ -89,9 +89,9 @@ try {
     cwd: join(repositoryRoot, 'web'),
     env: {
       ...childEnvironment,
-      KATA_WEB_DEV_BACKEND: backendOrigin,
-      KATA_WEB_DEV_ORIGIN: publicOrigin,
-      KATA_WEB_DEV_PORT: String(vitePort),
+      NTSK_WEB_DEV_BACKEND: backendOrigin,
+      NTSK_WEB_DEV_ORIGIN: publicOrigin,
+      NTSK_WEB_DEV_PORT: String(vitePort),
     },
     stdin: 'ignore',
     stdout: 'inherit',

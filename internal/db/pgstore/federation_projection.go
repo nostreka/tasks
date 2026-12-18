@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/shortid"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/shortid"
 )
 
 // EnableProjectFederation writes a replay baseline and binds a local project as a hub.

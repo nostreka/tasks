@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/recurrence"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/recurrence"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 const recurrenceSelect = `SELECT r.id, r.uid, r.project_id, r.rrule, r.dtstart, r.timezone,

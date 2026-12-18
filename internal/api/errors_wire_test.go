@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 // TestAPIError_WireShape pins the on-the-wire JSON envelope shape so a future

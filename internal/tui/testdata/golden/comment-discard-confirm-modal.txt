@@ -1,4 +1,4 @@
- Project: kata                                                                                          kata カタ · dev
+ Project: ntsk                                                                                              Tasks · dev
 
   #42aa  fix bug                                                                            [open]
   owner: none   p╭────────────────────────────────────────────────────────────────────────────────────╮

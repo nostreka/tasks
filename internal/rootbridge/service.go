@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
-	"go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 var (

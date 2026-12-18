@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 func streamExportRows[T any](

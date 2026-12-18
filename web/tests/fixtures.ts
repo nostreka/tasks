@@ -129,26 +129,26 @@ token = "example-remote-token"
     ...createDevChildEnvironment(process.env, {
       home,
       workspace,
-      database: join(home, 'kata.db'),
+      database: join(home, 'tasks.db'),
     }),
-    KATA_AUTH_TOKEN: 'example-local-token',
-    KATA_SERVER: '',
+    NTSK_AUTH_TOKEN: 'example-local-token',
+    NTSK_SERVER: '',
   }
   const remoteEnvironment = {
     ...createDevChildEnvironment(process.env, {
       home: remoteHome,
       workspace: remoteWorkspace,
-      database: join(remoteHome, 'kata.db'),
+      database: join(remoteHome, 'tasks.db'),
     }),
-    KATA_AUTH_TOKEN: 'example-remote-token',
-    KATA_SERVER: '',
+    NTSK_AUTH_TOKEN: 'example-remote-token',
+    NTSK_SERVER: '',
   }
 
   const remoteDaemon = startDaemon(binary, remoteWorkspace, remoteEnvironment)
   await waitForPing(remoteOrigin, remoteDaemon)
   run(binary, ['projects', 'create', 'example-remote-project'], remoteWorkspace, remoteEnvironment)
   await writeFile(
-    join(remoteWorkspace, '.kata.toml'),
+    join(remoteWorkspace, '.ntsk.toml'),
     'version = 1\n\n[project]\nname = "example-remote-project"\n',
   )
   run(binary, ['create', 'Remote daemon task'], remoteWorkspace, remoteEnvironment)
@@ -163,7 +163,7 @@ token = "example-remote-token"
   run(binary, ['projects', 'create', 'example-project'], workspace, environment)
   run(binary, ['projects', 'create', 'example-inbox'], workspace, environment)
   await writeFile(
-    join(workspace, '.kata.toml'),
+    join(workspace, '.ntsk.toml'),
     'version = 1\n\n[project]\nname = "example-project"\n',
   )
 

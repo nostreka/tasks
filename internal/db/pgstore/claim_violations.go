@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 const claimViolationSelect = `SELECT e.id,e.uid,

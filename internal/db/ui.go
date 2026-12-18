@@ -3,7 +3,7 @@ package db
 import (
 	"context"
 
-	"go.kenn.io/kata/internal/metadata"
+	"github.com/nostreka/tasks/internal/metadata"
 )
 
 // UIStore is the narrow coherent-read contract used by the browser API.

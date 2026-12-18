@@ -5,17 +5,17 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/testfix"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/testfix"
 )
 
 func setupKataProjectDir(t *testing.T, body string) string {
 	t.Helper()
 	dir := t.TempDir()
-	path := filepath.Join(dir, ".kata.toml")
-	require.NoError(t, os.WriteFile(path, []byte(body), 0o644)) //nolint:gosec // test fixture matches production .kata.toml mode
+	path := filepath.Join(dir, ".ntsk.toml")
+	require.NoError(t, os.WriteFile(path, []byte(body), 0o644)) //nolint:gosec // test fixture matches production .ntsk.toml mode
 	return dir
 }
 
@@ -81,7 +81,7 @@ name = "y"
 
 	_, err := config.ReadProjectConfig(dir)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "unsupported .kata.toml version")
+	assert.Contains(t, err.Error(), "unsupported .ntsk.toml version")
 }
 
 func TestReadProjectConfig_RejectsBlankName(t *testing.T) {
@@ -99,7 +99,7 @@ name = "   "
 func TestWriteProjectConfig_WritesNameOnly(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, config.WriteProjectConfig(dir, "foo"))
-	bs, err := os.ReadFile(filepath.Join(dir, ".kata.toml")) //nolint:gosec // test fixture under TempDir
+	bs, err := os.ReadFile(filepath.Join(dir, ".ntsk.toml")) //nolint:gosec // test fixture under TempDir
 	require.NoError(t, err)
 	assert.Contains(t, string(bs), `name = "foo"`)
 	assert.NotContains(t, string(bs), "identity")
@@ -139,8 +139,8 @@ func TestProjectConfig_RejectsControlCharactersInName(t *testing.T) {
 }
 
 func TestWriteProjectConfig_PreservesName(t *testing.T) {
-	cfg := writeAndReadConfig(t, "Kata Tracker %20 github.com/example/foo")
-	assert.Equal(t, "Kata Tracker %20 github.com/example/foo", cfg.Project.Name)
+	cfg := writeAndReadConfig(t, "Tasks Tracker %20 github.com/example/foo")
+	assert.Equal(t, "Tasks Tracker %20 github.com/example/foo", cfg.Project.Name)
 }
 
 func TestReadProjectConfig_AcceptsOptionalServerBlock(t *testing.T) {

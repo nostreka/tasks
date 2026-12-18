@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/config"
+	protocol "github.com/nostreka/tasks/pkg/connector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	protocol "go.kenn.io/kata/pkg/connector"
 )
 
 func TestProcessClientPassesOneRequestAndOnlyAllowedEnvironment(t *testing.T) {

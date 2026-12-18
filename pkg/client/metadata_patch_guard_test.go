@@ -7,7 +7,7 @@ import (
 	"github.com/doordash-oss/oapi-codegen-dd/v3/pkg/runtime"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/pkg/client/generated"
+	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
 func TestMetadataPatchGuardValidationRequiresCondition(t *testing.T) {

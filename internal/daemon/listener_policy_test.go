@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 )
 
 func TestBrowserHostPolicy(t *testing.T) {

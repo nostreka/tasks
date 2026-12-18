@@ -1,8 +1,8 @@
-# Kata Federation
+# Tasks Federation
 
-Federation lets multiple kata daemons share selected projects while each user
+Federation lets multiple ntsk daemons share selected projects while each user
 keeps a local daemon and local database. It is opt-in per project. A normal
-single-user kata installation with no federated bindings should not read
+single-user ntsk installation with no federated bindings should not read
 federation credentials or make federation network calls unless an operator
 invokes federation commands.
 
@@ -50,20 +50,20 @@ visible-state convergence.
 
 ## Tokens And Trust Boundaries
 
-Kata federation uses two different bearer-token systems. They are intentionally
+Tasks federation uses two different bearer-token systems. They are intentionally
 separate:
 
 - **Daemon API tokens** identify clients talking to a daemon's normal API. They
-  are configured with `KATA_AUTH_TOKEN` or `[auth].token` and managed with
-  `kata tokens ...` when token identity is required. Operator commands such as
-  `kata federation enroll`, `kata federation revoke`, `kata federation status`,
-  `kata federation quarantine skip`, and hub-local force-release use this normal
-  daemon API auth surface. `kata federation enroll` is special only in target
+  are configured with `NTSK_AUTH_TOKEN` or `[auth].token` and managed with
+  `ntsk tokens ...` when token identity is required. Operator commands such as
+  `ntsk federation enroll`, `ntsk federation revoke`, `ntsk federation status`,
+  `ntsk federation quarantine skip`, and hub-local force-release use this normal
+  daemon API auth surface. `ntsk federation enroll` is special only in target
   selection: its `--hub-url` flag selects the hub daemon for the enrollment API
   call while the CLI's default daemon remains the spoke being enrolled.
 - **Federation enrollment tokens** authorize one spoke to call hub federation
   transport routes for an enrolled scope and capability set. They are created by
-  `kata federation enroll`, stored hashed on the hub, stored plaintext only in
+  `ntsk federation enroll`, stored hashed on the hub, stored plaintext only in
   the spoke federation credentials file, and used for pull, push, join metadata
   fetches, and forwarded lease actions. Each enrollment is bound to one actor;
   pushed event actors and forwarded lease holders must match that bound actor.
@@ -76,7 +76,7 @@ request to the hub with its federation enrollment token; the hub derives
 command has only the first hop and uses daemon API auth. When
 `[auth].require_token_identity = true`, local operator and lease commands must
 use DB-backed API tokens from
-`kata tokens create`; enrollment tokens still only authenticate spoke-to-hub
+`ntsk tokens create`; enrollment tokens still only authenticate spoke-to-hub
 federation transport.
 
 When a daemon listens on a non-loopback address, configure a daemon API token
@@ -88,11 +88,11 @@ token = "..."
 trust_private_network = true
 ```
 
-The equivalent environment variables are `KATA_AUTH_TOKEN` and
-`KATA_TRUST_PRIVATE_NETWORK=1`. Plain HTTP private-network clients that attach
+The equivalent environment variables are `NTSK_AUTH_TOKEN` and
+`NTSK_TRUST_PRIVATE_NETWORK=1`. Plain HTTP private-network clients that attach
 bearer tokens also require this trust opt-in. That includes normal CLI/TUI
 access to a remote daemon and spoke-to-hub federation calls that use enrollment
-tokens. Without the opt-in, kata refuses to put bearer tokens on plaintext
+tokens. Without the opt-in, ntsk refuses to put bearer tokens on plaintext
 non-loopback HTTP connections. HTTPS, Unix sockets, and loopback HTTP do not
 need the private-network trust opt-in.
 
@@ -107,14 +107,14 @@ need the private-network trust opt-in.
   attachment, Unix-socket HTTP clients, TCP remote selection, and SSE clients.
 - `internal/federation`: spoke-side hub HTTP client, pull/push runner, pending
   lease retry, failpoints, and federation runner tests.
-- `cmd/kata`: federation operator CLI, lease CLI, daemon runner startup, and
+- `cmd/ntsk`: federation operator CLI, lease CLI, daemon runner startup, and
   normal CLI client wiring.
 - `e2e` and `docker/federation`: multi-daemon, mixed-storage matrix, randomized
   stress, failpoint, and Docker Compose smoke coverage.
 
 ## Setup Model
 
-Federation setup is an operator workflow. The `kata federation` command is
+Federation setup is an operator workflow. The `ntsk federation` command is
 visible in CLI help, but it remains separate from ordinary issue commands so
 users who never opt into a federated project do not see daemon prompts,
 credential reads, or network calls.
@@ -126,24 +126,24 @@ On the hub:
    command:
 
    ```bash
-   kata init --project fedlab
+   ntsk init --project fedlab
    ```
 
 2. Enable federation for a project when you want an explicit enable step:
 
    ```bash
-   kata federation enable --project fedlab
+   ntsk federation enable --project fedlab
    ```
 
    This records `project.federation_enabled` and baseline `issue.snapshot`
    events at the replay horizon. This step is optional when the next command is
-   `kata federation enroll`, because enrollment creates the hub project when it
+   `ntsk federation enroll`, because enrollment creates the hub project when it
    does not already exist and auto-enables the project if it is not already
    federated.
 3. Create one enrollment token per trusted spoke:
 
    ```bash
-   kata federation enroll --project fedlab \
+   ntsk federation enroll --project fedlab \
      --spoke-instance 01H... \
      --hub-url http://<private-hub-ip>:7787 \
      --actor wesm
@@ -151,7 +151,7 @@ On the hub:
 
    The hub stores only the token hash. The enrollment records the spoke
    instance UID, optional project scope, capabilities, and bound actor. The CLI
-   prints a pasteable `kata federation join ...` command using the binary name
+   prints a pasteable `ntsk federation join ...` command using the binary name
    that invoked `enroll`, and containing the generated token and actor; treat
    that command as secret-bearing material.
 
@@ -160,13 +160,13 @@ On each spoke:
 1. Read the spoke instance UID when creating the hub enrollment:
 
    ```bash
-   kata federation identity
+   ntsk federation identity
    ```
 
 2. Run the join command printed by the hub:
 
    ```bash
-   kata federation join --project fedlab \
+   ntsk federation join --project fedlab \
      --hub-url http://<private-hub-ip>:7787 \
      --hub-project-id 1 \
      --token ... \
@@ -186,11 +186,11 @@ On each spoke:
    If the spoke already has a non-federated project that should join the
    hub under the same name, opt in explicitly with `--adopt-existing`, which
    requires `--push`. For differently named spoke projects, create the
-   enrollment with `kata federation enroll --adopt-existing`, then edit the
+   enrollment with `ntsk federation enroll --adopt-existing`, then edit the
    printed join command's `--project` value:
 
    ```bash
-   kata federation join --project fedlab \
+   ntsk federation join --project fedlab \
      --hub-url http://<private-hub-ip>:7787 \
      --hub-project-id 1 \
      --token ... \
@@ -205,7 +205,7 @@ On each spoke:
    the hub can accept adoption snapshot authors:
 
    ```bash
-   kata federation join --project shared-foo \
+   ntsk federation join --project shared-foo \
      --hub-url http://<private-hub-ip>:7787 \
      --hub-project-id 1 \
      --token ... \
@@ -227,8 +227,8 @@ On each spoke:
    Adoption is a current-state cutover rather than a history merge. Operators
    who need the pre-adoption event timeline for audit or rollback context should
    run a scoped JSONL export before `--adopt-existing`, for example
-   `kata --project <project> export --output <path>.jsonl`. The federated event
-   stream starts from the adoption snapshots; kata does not currently retain a
+   `ntsk --project <project> export --output <path>.jsonl`. The federated event
+   stream starts from the adoption snapshots; ntsk does not currently retain a
    separate in-product archive of pre-adoption events.
 
 Enrollment capabilities and local spoke behavior are separate knobs:
@@ -238,14 +238,14 @@ back to the hub. If the token has `push` but `join` is run without `--push`, the
 spoke remains pull-only and the CLI prints a warning.
 
 The transport routes use enrollment bearer tokens. Local operator routes,
-including `kata federation status`, quarantine skip, force-release, and purge,
+including `ntsk federation status`, quarantine skip, force-release, and purge,
 use the normal daemon local/admin auth surface. Federated hub purge uses the
 same live-lease conflict gate as other issue mutations; an operator can
 force-release first when an abandoned lease blocks destructive maintenance.
 
 The daemon federation runner polls every 30 seconds by default. For tests,
 short-lived labs, or latency-sensitive private deployments, set
-`KATA_FEDERATION_PULL_INTERVAL_MS=<milliseconds>` on the daemon process. Very
+`NTSK_FEDERATION_PULL_INTERVAL_MS=<milliseconds>` on the daemon process. Very
 short intervals are useful for smoke tests but increase wakeups and database
 traffic.
 
@@ -383,36 +383,36 @@ originally performed. An offline edit that was covered at edit time can arrive
 after another holder acquires a lease and be marked violated because the hub
 checks current state during ingest.
 
-`kata show` surfaces the current lease and recent unresolved lease violations
-for a federated issue. `kata federation status` shows project-level counts and
+`ntsk show` surfaces the current lease and recent unresolved lease violations
+for a federated issue. `ntsk federation status` shows project-level counts and
 recent violation summaries.
 
 ## Operator Commands
 
 ```bash
-kata federation identity
-kata federation enable --project <project>
-kata federation enroll --project <project> --spoke-instance <uid> --hub-url <url> \
+ntsk federation identity
+ntsk federation enable --project <project>
+ntsk federation enroll --project <project> --spoke-instance <uid> --hub-url <url> \
   --actor <actor> [--allow-insecure]
-kata federation join --project <project> --hub-url <url> --hub-project-id <id> \
+ntsk federation join --project <project> --hub-url <url> --hub-project-id <id> \
   --token <token> --actor <actor> [--push]
-kata federation join --project <existing-project> --hub-url <url> --hub-project-id <id> \
+ntsk federation join --project <existing-project> --hub-url <url> --hub-project-id <id> \
   --token <token> --actor <actor> --push --adopt-existing
-kata federation enrollments list
-kata federation revoke <enrollment-id>
-kata federation leave <project> [--delete [--force]] [--local-only] [--hub <name>]
-kata federation status
-kata federation status --json
-kata federation lease acquire <issue-ref> [--ttl 30m]
-kata federation lease release <issue-ref>
+ntsk federation enrollments list
+ntsk federation revoke <enrollment-id>
+ntsk federation leave <project> [--delete [--force]] [--local-only] [--hub <name>]
+ntsk federation status
+ntsk federation status --json
+ntsk federation lease acquire <issue-ref> [--ttl 30m]
+ntsk federation lease release <issue-ref>
 ```
 
-`kata federation enrollments list` audits hub-side spoke grants without showing
-token hashes or plaintext tokens. `kata federation revoke <enrollment-id>` marks
+`ntsk federation enrollments list` audits hub-side spoke grants without showing
+token hashes or plaintext tokens. `ntsk federation revoke <enrollment-id>` marks
 an enrollment inactive so the token no longer authorizes pull, push, or lease
 transport calls.
 
-`kata federation leave <project>` is the spoke-side inverse of `join`. It
+`ntsk federation leave <project>` is the spoke-side inverse of `join`. It
 revokes the matching hub enrollment, then detaches the local spoke back to a
 standalone project — removing the binding, sync-status, quarantine, and claim
 rows and deleting the daemon-local hub credential in one daemon-route operation
@@ -421,7 +421,7 @@ so a hub failure leaves local state intact for a clean retry; it is idempotent
 (a project with no binding reports "already standalone", and the daemon route
 still runs so a stale hub credential left by a partial leave is deleted on the
 retry). `--delete` also archives the
-now-standalone project (reversible via `kata projects restore`), with archive
+now-standalone project (reversible via `ntsk projects restore`), with archive
 eligibility checked before any detach so an open-issue refusal cannot leave the
 project half-torn-down; `--force` overrides that refusal. An advisory daemon
 preflight (`preflight=true` on the leave route) runs before the hub revoke for
@@ -459,7 +459,7 @@ gated behind a typed-confirmation screen stating the local-INTO-hub
 relationship, and the enrollment recovery screen prints the actual join error
 (the token-expiry hint is reserved for 401/403).
 
-`kata federation status` reports one entry for each local federation binding:
+`ntsk federation status` reports one entry for each local federation binding:
 
 - project name, role, enabled state, and push-enabled state
 - pull and push cursors
@@ -482,8 +482,8 @@ active rows through the status-backed discovery commands before choosing a
 mutation:
 
 ```bash
-kata federation quarantine list
-kata federation quarantine show <id>
+ntsk federation quarantine list
+ntsk federation quarantine show <id>
 ```
 
 The TUI renders retained quarantine summaries only in project detail so the
@@ -493,7 +493,7 @@ row or move a cursor; recovery goes through the durable retry transition.
 After fixing a recoverable root cause, an operator can explicitly retry:
 
 ```bash
-kata federation quarantine retry <id> \
+ntsk federation quarantine retry <id> \
   --confirm "RETRY FEDERATION BATCH <id>" \
   --reason "hub upgraded"
 ```
@@ -516,7 +516,7 @@ they remain quarantined and stop push before network access.
 Operators can also intentionally skip a quarantined batch:
 
 ```bash
-kata federation quarantine skip <id> \
+ntsk federation quarantine skip <id> \
   --confirm "SKIP FEDERATION BATCH <id>" \
   --reason "operator accepted the skipped outbound batch"
 ```
@@ -538,7 +538,7 @@ When a hub purge removes replay history, it records a reset boundary in
 state. A spoke whose pull cursor is below that boundary receives
 `reset_required` and re-bootstrap from the current federation horizon. A
 push-enabled spoke refuses to reset while it has unaccepted local-origin events
-or an active quarantine. `kata federation status` reports these reset blockers.
+or an active quarantine. `ntsk federation status` reports these reset blockers.
 
 ## Recurrences, Merge, And Other Boundaries
 

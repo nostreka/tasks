@@ -5,16 +5,16 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
 func TestCreateIssueRetriesPostCommitReadWithoutDuplicatingIssue(t *testing.T) {
 	ctx := context.Background()
-	t.Setenv("KATA_HOME", t.TempDir())
-	d, err := Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	t.Setenv("NTSK_HOME", t.TempDir())
+	d, err := Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = d.Close() })
 
@@ -55,8 +55,8 @@ func TestCreateIssueRetriesPostCommitReadWithoutDuplicatingIssue(t *testing.T) {
 
 func TestCreateCommentRetriesPostCommitReadWithoutDuplicatingComment(t *testing.T) {
 	ctx := context.Background()
-	t.Setenv("KATA_HOME", t.TempDir())
-	d, err := Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	t.Setenv("NTSK_HOME", t.TempDir())
+	d, err := Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = d.Close() })
 

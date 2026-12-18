@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/embedding"
+	"github.com/nostreka/tasks/internal/vector"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/activity"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/embedding"
-	"go.kenn.io/kata/internal/vector"
 	kitvec "go.kenn.io/kit/vector"
 )
 
@@ -22,9 +22,9 @@ import (
 // so the dirty-target predicate and upsert round-trip are covered end to end.
 func newReconcilerTestStore(t *testing.T) *sqlitestore.Store {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	d, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	d, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}

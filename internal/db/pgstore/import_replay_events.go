@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 func pgReplayEvent(

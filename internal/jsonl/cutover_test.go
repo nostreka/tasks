@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/jsonl"
+	"github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/jsonl"
-	"go.kenn.io/kata/internal/uid"
 	_ "modernc.org/sqlite"
 )
 
@@ -41,7 +41,7 @@ func TestAutoCutoverRefusesExistingTempFiles(t *testing.T) {
 
 func TestAutoCutoverFailureLeavesSourceAndRemovesTemps(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	writeVersionZeroDB(t, path)
 	before, err := os.ReadFile(path) //nolint:gosec // test fixture under TempDir
 	require.NoError(t, err)
@@ -57,7 +57,7 @@ func TestAutoCutoverFailureLeavesSourceAndRemovesTemps(t *testing.T) {
 
 func TestAutoCutoverUpgradesLegacyV1DB(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	writeLegacyV1DB(t, path)
 
 	require.NoError(t, jsonl.AutoCutover(ctx, path))
@@ -78,7 +78,7 @@ func TestAutoCutoverUpgradesLegacyV1DB(t *testing.T) {
 
 func TestAutoCutoverUpgradesLegacyV11DB(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 
 	d := openCutoverTargetDB(t, ctx, path)
 	project, err := d.CreateProject(ctx, "legacy-v11")
@@ -124,7 +124,7 @@ func TestAutoCutoverUpgradesLegacyV11DB(t *testing.T) {
 // an empty project_purge_log.
 func TestAutoCutoverUpgradesLegacyV19DB(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	d := openCutoverTargetDB(t, ctx, path)
 	_, err := d.CreateProject(ctx, "spoke-project")
 	require.NoError(t, err)
@@ -151,7 +151,7 @@ func TestAutoCutoverUpgradesLegacyV19DB(t *testing.T) {
 // schema with them present and empty, and carry every pre-existing record.
 func TestAutoCutoverUpgradesLegacyV26DB(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 
 	d := openCutoverTargetDB(t, ctx, path)
 	project, err := d.CreateProject(ctx, "spoke-project")
@@ -217,7 +217,7 @@ func TestAutoCutoverUpgradesLegacyV26DB(t *testing.T) {
 
 func TestAutoCutoverUpgradesLegacyV17GitHubStatus(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	writeLegacyV17GitHubStatusDB(t, path)
 
 	require.NoError(t, jsonl.AutoCutover(ctx, path))
@@ -243,7 +243,7 @@ func TestAutoCutoverUpgradesLegacyV17GitHubStatus(t *testing.T) {
 
 func TestAutoCutover_ReconstructsAPITokensFromEvents(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	d := openCutoverTargetDB(t, ctx, path)
 	active, _, err := d.CreateAPIToken(ctx, db.CreateAPITokenParams{
 		PlaintextToken: "active-token",
@@ -343,7 +343,7 @@ func TestRoundtripV4PreservesDeletedAt(t *testing.T) {
 
 func writeVersionZeroDB(t *testing.T, path string) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
@@ -367,7 +367,7 @@ func assertNoCutoverTemps(t *testing.T, path string) {
 // untouched and no temp files remain.
 func TestAutoCutover_HaltsOnUnknownFKClass(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV3DBWithOrphans(t, path, orphanSpec{OrphanProjectAlias: true})
 
 	before, err := os.ReadFile(path) //nolint:gosec // test fixture under TempDir
@@ -392,7 +392,7 @@ func TestAutoCutover_HaltsOnUnknownFKClass(t *testing.T) {
 // links / issue_labels. NULL-scrubbed events are NOT counted.
 func TestAutoCutover_PrintsOrphanSummary(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV3DBWithOrphans(t, path, orphanSpec{
 		OrphanComments:     2,
 		OrphanLinks:        2,
@@ -418,7 +418,7 @@ func TestAutoCutover_PrintsOrphanSummary(t *testing.T) {
 // clean DB see no behavior change.
 func TestAutoCutover_NoSummaryWhenClean(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV3DBWithOrphans(t, path, orphanSpec{}) // baseline only
 
 	stderr, restore := captureStderr(t)
@@ -435,7 +435,7 @@ func TestAutoCutover_NoSummaryWhenClean(t *testing.T) {
 // formatting artifact.
 func TestAutoCutover_HaltErrorRendersNullRowid(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV3DBWithOrphans(t, path, orphanSpec{})
 	addWithoutRowidOrphan(t, path)
 
@@ -457,7 +457,7 @@ func TestAutoCutover_HaltErrorRendersNullRowid(t *testing.T) {
 // test exercises.
 func TestAutoCutover_V8HaltsOnOrphanImportMapping(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV8DBWithOrphans(t, path, orphanSpec{OrphanImportMappingLink: 1})
 
 	before, err := os.ReadFile(path) //nolint:gosec // test fixture under TempDir
@@ -484,7 +484,7 @@ func TestAutoCutover_V8HaltsOnOrphanImportMapping(t *testing.T) {
 // cutover with orphans across the known classes.
 func TestAutoCutover_V8DropsAllKnownOrphanClasses(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV8DBWithOrphans(t, path, orphanSpec{
 		OrphanComments:     2,
 		OrphanLinks:        2,
@@ -534,7 +534,7 @@ func TestAutoCutover_V8DropsAllKnownOrphanClasses(t *testing.T) {
 // DB to v9.
 func TestAutoCutover_V8Clean(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV8DBWithOrphans(t, path, orphanSpec{})
 
 	stderr, restore := captureStderr(t)
@@ -553,7 +553,7 @@ func TestAutoCutover_V8Clean(t *testing.T) {
 // are preserved with NULL related fields.
 func TestAutoCutover_DropsAllKnownOrphanClasses(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV3DBWithOrphans(t, path, orphanSpec{
 		OrphanComments:     2,
 		OrphanLinks:        2,
@@ -607,7 +607,7 @@ func TestAutoCutover_DropsAllKnownOrphanClasses(t *testing.T) {
 // survive with both related columns NULL, not be dropped and not dangle.
 func TestAutoCutover_V2ScrubsOrphanRelatedEvent(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV2DBWithOrphanRelatedEvent(t, path)
 
 	_, restore := captureStderr(t)
@@ -640,7 +640,7 @@ func TestAutoCutover_V2ScrubsOrphanRelatedEvent(t *testing.T) {
 // alone without referencing a column that does not exist.
 func TestAutoCutover_V1ScrubsOrphanRelatedEvent(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV1DBWithOrphanRelatedEvent(t, path)
 
 	_, restore := captureStderr(t)
@@ -888,7 +888,7 @@ func TestCutover_PreservesStoredShortIDs(t *testing.T) {
 
 func TestAutoCutoverV9SchemaDB(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV9SchemaDB(t, path)
 
 	require.NoError(t, jsonl.AutoCutover(ctx, path))

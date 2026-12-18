@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/jsonl"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/jsonl"
 )
 
 func mustParseTime(t *testing.T, s string) time.Time {
@@ -87,9 +87,9 @@ func importJSONL(ctx context.Context, d *sqlitestore.Store, lines ...string) err
 // file with no open handles.
 func setupClosedTestDB(t *testing.T) (context.Context, string) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
 	require.NoError(t, d.Close())
@@ -145,7 +145,7 @@ func writeLegacyV3DB(t *testing.T, path string) {
 // is closed via t.Cleanup.
 func openCutoverDB(ctx context.Context, t *testing.T, seedFn func(*testing.T, string)) *sqlitestore.Store {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedFn(t, path)
 	require.NoError(t, jsonl.AutoCutover(ctx, path))
 	d, err := sqlitestore.Open(ctx, path)
@@ -616,7 +616,7 @@ func seedV8DBWithOrphans(t *testing.T, path string, spec orphanSpec) {
 
 	// First bootstrap the DB so meta is populated correctly, then close to
 	// release the handle before the raw connection takes over.
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
 	require.NoError(t, d.Close())

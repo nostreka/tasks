@@ -18,11 +18,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 const identityBootstrapToken = "identity-bootstrap-token"
@@ -150,7 +150,7 @@ func TestTokenIdentity_FederationPersonalTokenEnrollJoinAndPush(t *testing.T) {
 	bin := buildKataBinary(t)
 	hubAddr, hubHome, stopHub := startIdentityDaemon(t, bin)
 	defer stopHub()
-	hubDB, err := sqlitestore.Open(ctx, filepath.Join(hubHome, "kata.db"))
+	hubDB, err := sqlitestore.Open(ctx, filepath.Join(hubHome, "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = hubDB.Close() })
 
@@ -163,9 +163,9 @@ func TestTokenIdentity_FederationPersonalTokenEnrollJoinAndPush(t *testing.T) {
 
 	spokeDirs := newE2EDirs(t)
 	spokeEnv := append(spokeDirs.env(),
-		"KATA_AUTH_TOKEN=",
-		"KATA_FEDERATION_PULL_INTERVAL_MS=25",
-		"KATA_HTTP_TIMEOUT=10s",
+		"NTSK_AUTH_TOKEN=",
+		"NTSK_FEDERATION_PULL_INTERVAL_MS=25",
+		"NTSK_HTTP_TIMEOUT=10s",
 	)
 	spokeStderr := startDaemon(t, bin, spokeEnv)
 	_, _ = connectDaemon(t, spokeDirs, spokeStderr)
@@ -179,9 +179,9 @@ func TestTokenIdentity_FederationPersonalTokenEnrollJoinAndPush(t *testing.T) {
 	require.NotEmpty(t, spokeIdentity.InstanceUID)
 
 	bootstrapEnrollEnv := append(spokeDirs.env(),
-		"KATA_AUTH_TOKEN="+identityBootstrapToken,
-		"KATA_AUTHOR=e2e-client",
-		"KATA_HTTP_TIMEOUT=10s",
+		"NTSK_AUTH_TOKEN="+identityBootstrapToken,
+		"NTSK_AUTHOR=e2e-client",
+		"NTSK_HTTP_TIMEOUT=10s",
 	)
 	bootstrapOut, bootstrapErr := runRemoteCmdOutputErr(t, bin, spokeDirs.repoDir, bootstrapEnrollEnv,
 		"federation", "enroll", projectName,
@@ -192,9 +192,9 @@ func TestTokenIdentity_FederationPersonalTokenEnrollJoinAndPush(t *testing.T) {
 	assert.Contains(t, bootstrapOut, "bootstrap token cannot perform attributed writes")
 
 	enrollEnv := append(spokeDirs.env(),
-		"KATA_AUTH_TOKEN="+userToken,
-		"KATA_AUTHOR=e2e-client",
-		"KATA_HTTP_TIMEOUT=10s",
+		"NTSK_AUTH_TOKEN="+userToken,
+		"NTSK_AUTHOR=e2e-client",
+		"NTSK_HTTP_TIMEOUT=10s",
 	)
 	enrollOut := runRemoteCmdOutput(t, bin, spokeDirs.repoDir, enrollEnv,
 		"federation", "enroll", projectName,
@@ -271,10 +271,10 @@ func startIdentityDaemon(t *testing.T, bin string) (addr, serverHome string, sto
 	stderr := &safeBuffer{}
 	cmd := exec.Command(bin, "daemon", "start", "--foreground", "--listen", addr) //nolint:gosec
 	cmd.Env = append(os.Environ(),
-		"KATA_HOME="+serverHome,
-		"KATA_DB="+filepath.Join(serverHome, "kata.db"),
-		"KATA_AUTH_TOKEN=",
-		"KATA_AUTOSTART=",
+		"NTSK_HOME="+serverHome,
+		"NTSK_DB="+filepath.Join(serverHome, "tasks.db"),
+		"NTSK_AUTH_TOKEN=",
+		"NTSK_AUTOSTART=",
 	)
 	cmd.Stdout = io.Discard
 	cmd.Stderr = stderr
@@ -301,11 +301,11 @@ func startIdentityDaemon(t *testing.T, bin string) (addr, serverHome string, sto
 
 func identityCLIEnv(home, addr, token string) []string {
 	return append(os.Environ(),
-		"KATA_HOME="+home,
-		"KATA_DB="+filepath.Join(home, "kata.db"),
-		"KATA_SERVER=http://"+addr,
-		"KATA_AUTH_TOKEN="+token,
-		"KATA_AUTHOR=e2e-client",
+		"NTSK_HOME="+home,
+		"NTSK_DB="+filepath.Join(home, "tasks.db"),
+		"NTSK_SERVER=http://"+addr,
+		"NTSK_AUTH_TOKEN="+token,
+		"NTSK_AUTHOR=e2e-client",
 	)
 }
 
@@ -346,7 +346,7 @@ func extractFederationJoinCommand(t *testing.T, out string) string {
 }
 
 func runShellOutput(workdir string, env []string, command string) (string, error) {
-	cmd := exec.Command("sh", "-c", command) //nolint:gosec // test executes a kata-generated join command.
+	cmd := exec.Command("sh", "-c", command) //nolint:gosec // test executes a ntsk-generated join command.
 	cmd.Dir = workdir
 	cmd.Env = env
 	out, err := cmd.CombinedOutput()

@@ -150,7 +150,7 @@ type FederationManagedCredentialStore interface {
 }
 
 // homeFederationCredentialStore uses the standalone daemon's
-// <KATA_HOME>/credentials.toml file.
+// <NTSK_HOME>/credentials.toml file.
 type homeFederationCredentialStore struct{}
 
 func (homeFederationCredentialStore) FederationCredential(
@@ -221,7 +221,7 @@ func DefaultFederationCredentialStore() FederationManagedCredentialStore {
 	return homeFederationCredentialStore{}
 }
 
-// ReadFederationCredentials reads <KATA_HOME>/credentials.toml. Missing files
+// ReadFederationCredentials reads <NTSK_HOME>/credentials.toml. Missing files
 // return an empty credential set.
 func ReadFederationCredentials() (*FederationCredentials, error) {
 	federationCredentialsMu.Lock()
@@ -235,7 +235,7 @@ func readFederationCredentials() (*FederationCredentials, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := os.ReadFile(path) //nolint:gosec // path is derived from KATA_HOME
+	data, err := os.ReadFile(path) //nolint:gosec // path is derived from NTSK_HOME
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return &FederationCredentials{Projects: map[string]FederationCredential{}}, nil
@@ -285,7 +285,7 @@ func FederationCredentialMetadataFromStore(
 }
 
 // DeleteFederationCredential removes one project credential from
-// <KATA_HOME>/credentials.toml. It is idempotent: a missing entry or a missing
+// <NTSK_HOME>/credentials.toml. It is idempotent: a missing entry or a missing
 // file is not an error. Called from the daemon leave route, mirroring
 // WriteFederationCredential.
 func DeleteFederationCredential(projectUID string) error {
@@ -377,7 +377,7 @@ func writeAllFederationCredentials(file *os.File, data []byte) error {
 }
 
 // WriteFederationCredential upserts one project credential into
-// <KATA_HOME>/credentials.toml with owner-only permissions.
+// <NTSK_HOME>/credentials.toml with owner-only permissions.
 func WriteFederationCredential(projectUID string, c FederationCredential) error {
 	return updateFederationCredentials(func(creds *FederationCredentials) error {
 		creds.Projects[projectUID] = c

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/similarity"
 	"github.com/stretchr/testify/assert"
-	"go.kenn.io/kata/internal/similarity"
 )
 
 const epsilon = 1e-9

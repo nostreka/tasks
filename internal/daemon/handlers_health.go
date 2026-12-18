@@ -7,8 +7,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/version"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/version"
 )
 
 // registerHealthHandlers installs /api/v1/ping and /api/v1/health on humaAPI.
@@ -23,7 +23,7 @@ func registerHealthHandlers(humaAPI huma.API, cfg ServerConfig) {
 		_ = ctx
 		out := &api.PingResponse{}
 		out.Body.OK = true
-		out.Body.Service = "kata"
+		out.Body.Service = "ntsk"
 		out.Body.Version = version.Version
 		out.Body.PID = os.Getpid()
 		return out, nil

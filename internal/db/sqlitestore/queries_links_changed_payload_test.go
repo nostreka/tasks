@@ -3,10 +3,10 @@ package sqlitestore_test
 import (
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
 )
 
 // TestLinksChangedPayload_GoldenBytes pins the exact wire bytes produced by

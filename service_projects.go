@@ -1,4 +1,4 @@
-package kata
+package tasks
 
 import (
 	"context"
@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // ErrProjectConflict reports that a requested stable project identity or name

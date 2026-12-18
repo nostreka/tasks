@@ -1,4 +1,4 @@
-// Package tui implements the kata terminal UI built on Bubble Tea.
+// Package tui implements the ntsk terminal UI built on Bubble Tea.
 package tui
 
 import (
@@ -13,7 +13,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"go.kenn.io/kata/internal/shortid"
+	"github.com/nostreka/tasks/internal/shortid"
 	"golang.org/x/term"
 )
 
@@ -239,7 +239,7 @@ func resolveInitialIssue(
 		return bootInit{}, err
 	}
 	if detail == nil || detail.Issue == nil {
-		return bootInit{}, fmt.Errorf("kata tui %q returned an empty issue response", ref)
+		return bootInit{}, fmt.Errorf("ntsk tui %q returned an empty issue response", ref)
 	}
 	bi.initialIssue = detail.Issue
 	return bi, nil
@@ -258,7 +258,7 @@ func resolveInitialIssueTarget(
 	}
 	if bi.scope.projectID == 0 || bi.scope.empty || bi.scope.allProjects {
 		return 0, "", fmt.Errorf(
-			"no project bound to this workspace; use a qualified ref (e.g. kata#abc4)",
+			"no project bound to this workspace; use a qualified ref (e.g. ntsk#abc4)",
 		)
 	}
 	if ref.ULID != "" {
@@ -423,7 +423,7 @@ func bootResolveScopeWith(
 }
 
 // errNotATTY indicates the TUI was launched outside a terminal.
-var errNotATTY = errors.New("kata tui requires a terminal (stdin/stdout must be a tty)")
+var errNotATTY = errors.New("ntsk tui requires a terminal (stdin/stdout must be a tty)")
 
 // isTerminal reports whether f is connected to a real terminal. We use
 // golang.org/x/term so /dev/null and other character devices do not

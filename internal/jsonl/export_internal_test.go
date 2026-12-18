@@ -9,16 +9,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
 )
 
 func TestExportSnapshotV14FederationEnrollmentPreservesAdoptionMarker(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = source.Close() })
 	project, err := source.CreateProject(ctx, "hub")
@@ -40,9 +40,9 @@ func TestExportSnapshotV14FederationEnrollmentPreservesAdoptionMarker(t *testing
 }
 
 func TestExportSnapshotCarriesExternalRootStateWithoutLiveClaim(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = source.Close() })
 	project, err := source.CreateProject(ctx, "spoke-project")
@@ -89,9 +89,9 @@ func TestExportSnapshotCarriesExternalRootStateWithoutLiveClaim(t *testing.T) {
 }
 
 func TestExportSnapshotProjectIncludesActiveMappingBeforeStateExists(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := t.Context()
-	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = source.Close() })
 	project, err := source.CreateProject(ctx, "spoke-project")
@@ -147,9 +147,9 @@ func TestExportSnapshotProjectIncludesActiveMappingBeforeStateExists(t *testing.
 // pins the SQL now instead of discovering a typo during the next schema bump's
 // live cutover.
 func TestExportSnapshotCarriesMetaprojectsAtCurrentSchema(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	source, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = source.Close() })
 

@@ -1,4 +1,4 @@
-kata — keybindings
+ntsk — keybindings
 
 Global
 ?         help

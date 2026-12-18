@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/testenv"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testenv"
 )
 
 // moveURL builds the move action URL for the given source project and issue

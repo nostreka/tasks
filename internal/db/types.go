@@ -95,7 +95,7 @@ func (JSONStringArray) Schema(huma.Registry) *huma.Schema {
 }
 
 // Project mirrors a row in projects. DeletedAt is set when the project has
-// been archived via kata projects remove (#24); the row stays in the table so
+// been archived via ntsk projects remove (#24); the row stays in the table so
 // events/issues keep referring to a valid FK target, but read paths filter it
 // out. Name is the user-facing unique project key.
 type Project struct {

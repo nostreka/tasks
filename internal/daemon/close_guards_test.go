@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 // throttledEventRecord captures the close.throttled events returned by the
@@ -406,7 +406,7 @@ func TestParentCloseCompleteness_TruncatesLongChildList(t *testing.T) {
 		"expected truncation suffix mentioning '2 more': %s", body)
 	// The hint should reference the user-facing parent ref so the
 	// suggested command is something the user can actually run.
-	parentHint := fmt.Sprintf("kata show %s --json", refForIssue(t, env, parent))
+	parentHint := fmt.Sprintf("ntsk show %s --json", refForIssue(t, env, parent))
 	assert.Truef(t, strings.Contains(body, parentHint),
 		"expected suffix hint %q: %s", parentHint, body)
 }

@@ -7,7 +7,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 // registerSearchHandlers installs GET /api/v1/projects/{id}/search. Returns the

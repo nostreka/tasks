@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/testenv"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testenv"
 )
 
 // The tests in this file set Accept-Encoding explicitly on every request so
@@ -129,7 +129,7 @@ func TestGzip_WebHandlerCompressesHTML(t *testing.T) {
 	plain, err := io.ReadAll(reader)
 	require.NoError(t, err)
 	require.NoError(t, reader.Close())
-	assert.Contains(t, string(plain), "Kata UI assets are not built")
+	assert.Contains(t, string(plain), "Tasks UI assets are not built")
 }
 
 func TestGzip_WebHandlerStaticShellBypassesBearer(t *testing.T) {
@@ -137,7 +137,7 @@ func TestGzip_WebHandlerStaticShellBypassesBearer(t *testing.T) {
 	resp, body := envDoRaw(t, env, http.MethodGet, "/kata", nil,
 		map[string]string{"Accept": "text/html", "Accept-Encoding": "identity"})
 	require.Equal(t, http.StatusOK, resp.StatusCode)
-	assert.Contains(t, string(body), "Kata UI assets are not built")
+	assert.Contains(t, string(body), "Tasks UI assets are not built")
 
 	resp, _ = envDoRaw(t, env, http.MethodGet, "/api/v1/projects", nil, nil)
 	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)

@@ -1,7 +1,7 @@
-class Kata < Formula
+class Ntsk < Formula
   desc "Git-native issue tracking for agentic development"
-  homepage "https://katatracker.com"
-  url "https://github.com/kenn-io/kata/releases/download/v{{ .Version }}/kata_{{ .Version }}_source.tar.gz"
+  homepage "https://github.com/nostreka/tasks"
+  url "https://github.com/nostreka/tasks/releases/download/v{{ .Version }}/ntsk_{{ .Version }}_source.tar.gz"
   sha256 "{{ .SHA256 }}"
   license "MIT"
 
@@ -16,18 +16,18 @@ class Kata < Formula
     ENV["CGO_ENABLED"] = "0"
     ldflags = %W[
       -s -w
-      -X go.kenn.io/kata/internal/version.Version=v#{version}
-      -X go.kenn.io/kata/internal/version.Distribution=homebrew
-      -X go.kenn.io/kata/internal/version.BuildDate={{ .BuildDate }}
+      -X github.com/nostreka/tasks/internal/version.Version=v#{version}
+      -X github.com/nostreka/tasks/internal/version.Distribution=homebrew
+      -X github.com/nostreka/tasks/internal/version.BuildDate={{ .BuildDate }}
     ]
-    system "go", "build", *std_go_args(ldflags: ldflags), "-mod=vendor", "-trimpath", "-buildvcs=false", "./cmd/kata"
+    system "go", "build", *std_go_args(ldflags: ldflags), "-mod=vendor", "-trimpath", "-buildvcs=false", "./cmd/ntsk"
   end
 
   test do
-    info = shell_output("#{bin}/kata version --json")
+    info = shell_output("#{bin}/ntsk version --json")
     assert_match %Q("version":"v#{version}"), info
     assert_match '"distribution":"homebrew"', info
-    system bin/"kata", "_web-assets-check"
-    assert_match "brew upgrade kata", shell_output("#{bin}/kata update --yes 2>&1", 2)
+    system bin/"ntsk", "license"
+    assert_match "brew upgrade ntsk", shell_output("#{bin}/ntsk update --yes 2>&1", 2)
   end
 end

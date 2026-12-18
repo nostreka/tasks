@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 // defaultActor is the actor string used by the un-parameterized helpers

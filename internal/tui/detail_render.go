@@ -306,7 +306,7 @@ func renderDocumentSectionHeader(label string) string {
 
 // renderActivityHeader is a section header with the three tab chips
 // trailing the label. Active tab is wrapped in `[ ]` brackets so the
-// active state survives `KATA_COLOR_MODE=none`. The full strip is
+// active state survives `NTSK_COLOR_MODE=none`. The full strip is
 // truncated to `width` cells so a narrow terminal never produces an
 // overflow row that wraps under the gutter.
 func (dm detailModel) renderActivityHeader(width int) string {

@@ -1,6 +1,6 @@
 package generated
 
-//go:generate sh -c "go run ../../../cmd/kata openapi --version 3.0 --format yaml > ../openapi.yaml"
+//go:generate sh -c "go run ../../../cmd/ntsk openapi --version 3.0 --format yaml > ../openapi.yaml"
 //go:generate go run github.com/doordash-oss/oapi-codegen-dd/v3/cmd/oapi-codegen@v3.76.3 -config config.yaml ../openapi.yaml
 
 // ReadyGlobalIssue is the pre-0.10 name of the cross-project ready row,

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/config"
 )
 
 func TestNewHubClientReportsSanitizedConstructionStage(t *testing.T) {

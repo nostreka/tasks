@@ -1,51 +1,22 @@
----
-last_edited: 2026-08-16
----
-
 # Quickstart
 
-Install kata on macOS from Homebrew Core:
-
-```sh
-brew install kata
-```
-
-On Linux, install the release binary with:
-
-```sh
-curl -fsSL https://katatracker.com/install.sh | bash
-```
-
-If you already use
-[Homebrew on Linux or WSL 2](https://docs.brew.sh/Homebrew-on-Linux), you can
-install Kata with `brew install kata` instead.
-
-On Windows PowerShell, install the release binary with:
-
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://katatracker.com/install.ps1 | iex"
-```
-
-See [Install](install.md) for package upgrades and alternative installation
-methods.
-
-Then enter a workspace, bind it to a kata project, and create your first issue:
+[Install Nostreka Tasks](install.md). Then enter a workspace, bind it to a Tasks project, and create your first issue:
 
 ```sh
 cd your-repo
-kata init
-kata create "fix login race"
-kata list
-kata show abc4
+ntsk init
+ntsk create "fix login race"
+ntsk list
+ntsk show abc4
 ```
 
-`kata create` prints the issue's short ID. Use that short ID in later commands.
-In examples, `abc4` means "replace this with the short ID that kata returned".
+`ntsk create` prints the issue's short ID. Use that short ID in later commands.
+In examples, `abc4` means "replace this with the short ID that ntsk returned".
 
 Close only after the work is complete and verified:
 
 ```sh
-kata close abc4 --done \
+ntsk close abc4 --done \
   --message "Fixed the login callback race and verified the browser test passes." \
   --commit <sha>
 ```
@@ -53,14 +24,14 @@ kata close abc4 --done \
 Open the TUI when a human wants to browse or triage:
 
 ```sh
-kata tui
+ntsk tui
 ```
 
 Pass an issue ref to open its detail view directly. The optional ref accepts
-the same bare short ID, qualified short ID, and full UID forms as `kata show`:
+the same bare short ID, qualified short ID, and full UID forms as `ntsk show`:
 
 ```sh
-kata tui abc4
+ntsk tui abc4
 ```
 
 In the issue list, press `v` to switch between nested and flat views. Nested
@@ -79,76 +50,72 @@ cursor's screen row when it lands on the first or final page, then jumps to the
 first or last issue only when no further page movement is possible. Press `?`
 inside the TUI for the full keybinding list.
 
-Open the same project in the browser with `kata ui`, or jump directly to an
-issue with `kata ui abc4`. The [Web UI guide](../guide/web-ui.md) covers
-collections, editing, relationship graphs, recurrences, and daemon switching.
-
 ## Initialize a workspace
 
 ```sh
-kata init
+ntsk init
 ```
 
-`kata init` writes `.kata.toml` with a project binding. In a git workspace,
-kata derives the default project name from the git remote and keeps config
-discovery within that repository. A `.kata.toml` above the git root does not
+`ntsk init` writes `.ntsk.toml` with a project binding. In a git workspace,
+ntsk derives the default project name from the git remote and keeps config
+discovery within that repository. A `.ntsk.toml` above the git root does not
 bind the repository. For a non-git workspace or an explicit shared project
 name:
 
 ```sh
-kata init --project product
+ntsk init --project product
 ```
 
-Commit `.kata.toml` when multiple agents, clones, or worktrees should resolve
-to the same kata project. The file is intentionally secret-free.
+Commit `.ntsk.toml` when multiple agents, clones, or worktrees should resolve
+to the same ntsk project. The file is intentionally secret-free.
 
-When a kata project is not tied to a repository workspace, create it directly
+When a Tasks project is not tied to a repository workspace, create it directly
 in the daemon instead:
 
 ```sh
-kata projects create example-project
+ntsk projects create example-project
 ```
 
-This creates or returns the named project without writing `.kata.toml`,
-`.gitignore`, or agent guidance files. Use `kata init` later only for
+This creates or returns the named project without writing `.ntsk.toml`,
+`.gitignore`, or agent guidance files. Use `ntsk init` later only for
 workspaces that should resolve to that project automatically.
 
-To also drop a short kata briefing where coding agents look for it, pass
+To also drop a short ntsk briefing where coding agents look for it, pass
 `--with-agents`:
 
 ```sh
-kata init --with-agents
+ntsk init --with-agents
 ```
 
 This writes a marker-delimited block where coding agents look for workspace
-guidance, pointing them at `kata quickstart` and the close discipline. If
-`AGENTS.md` and/or a real, non-symlinked `CLAUDE.md` already exist, kata
-refreshes each of those files. If neither exists, kata creates `AGENTS.md`. The
-block is idempotent: re-running refreshes kata's section in place and leaves the
-rest of each file untouched. The flag is off by default, so a plain `kata init`
-still writes only `.kata.toml`.
+guidance, pointing them at `ntsk quickstart` and the close discipline. If
+`AGENTS.md` and/or a real, non-symlinked `CLAUDE.md` already exist, ntsk
+refreshes each of those files. If neither exists, ntsk creates `AGENTS.md`. The
+block is idempotent: re-running refreshes ntsk's section in place and leaves the
+rest of each file untouched. The flag is off by default, so a plain `ntsk init`
+still writes only `.ntsk.toml`.
 
 If `AGENTS.md` (or a real, non-symlinked `CLAUDE.md`) still carries a Beads
-integration block — common when migrating off Beads — kata refuses to edit it in
-place. It leaves the original untouched and writes a `<file>.kata-proposed`
-sidecar with the Beads block removed and kata's block added. Review the sidecar,
-then move `<file>.kata-proposed` over the original to adopt it, or delete it to
-keep the original. kata prints where the sidecar landed. For safety, a symlinked
+integration block — common when migrating off Beads — ntsk refuses to edit it in
+place. It leaves the original untouched and writes a `<file>.ntsk-proposed`
+sidecar with the Beads block removed and ntsk's block added. Review the sidecar,
+then move `<file>.ntsk-proposed` over the original to adopt it, or delete it to
+keep the original. ntsk prints where the sidecar landed. For safety, a symlinked
 `AGENTS.md` is refused before it is read; replace it with a regular file before
 using `--with-agents`.
 
 ## Create and inspect issues
 
 ```sh
-kata create "fix login race" \
+ntsk create "fix login race" \
   --body "Safari can double-submit the callback." \
   --label auth \
   --owner alice \
   --priority 1
 
-kata list
-kata show abc4
-kata comment abc4 --body "Reproduced on macOS."
+ntsk list
+ntsk show abc4
+ntsk comment abc4 --body "Reproduced on macOS."
 ```
 
 Priorities run from `0` to `4`; `0` is highest. Omit priority when it is not
@@ -157,29 +124,29 @@ useful.
 Set a schedule, deadline, or undated parking marker with these commands:
 
 ```sh
-kata schedule abc4 2026-09-01T09:30
-kata deadline abc4 2026-09-01T17:00
-kata meta set abc4 someday true --json-value
+ntsk schedule abc4 2026-09-01T09:30
+ntsk deadline abc4 2026-09-01T17:00
+ntsk meta set abc4 someday true --json-value
 ```
 
 A future `scheduled_on` value and `someday=true` keep the issue out of `ready`
-and `next`. A deadline does not. Clear these values with `kata schedule abc4 -`,
-`kata deadline abc4 -`, and `kata meta unset abc4 someday`.
+and `next`. A deadline does not. Clear these values with `ntsk schedule abc4 -`,
+`ntsk deadline abc4 -`, and `ntsk meta unset abc4 someday`.
 
-Human `kata list` output groups fetched children beneath their fetched parents
+Human `ntsk list` output groups fetched children beneath their fetched parents
 with tree connectors. A child remains a top-level row when its parent is outside
 the active filters or `--limit` result, so filtering never hides a matching
 issue. JSON and agent output preserve the API's flat order for scripts.
 
 ## Use relationships
 
-Relationships are attached to `kata create` and `kata edit`. They are framed
+Relationships are attached to `ntsk create` and `ntsk edit`. They are framed
 from the issue being created or edited:
 
 ```sh
-kata create "ship callback fix" --blocked-by abc4
-kata edit abc4 --blocks d4ex
-kata edit d4ex --related j7m2
+ntsk create "ship callback fix" --blocked-by abc4
+ntsk edit abc4 --blocks d4ex
+ntsk edit d4ex --related j7m2
 ```
 
 Meanings:
@@ -196,28 +163,28 @@ relationship flags are repeatable.
 
 ## Find ready work
 
-`kata next` chooses the highest-priority open issue with no open predecessor
+`ntsk next` chooses the highest-priority open issue with no open predecessor
 blocking it:
 
 ```sh
-kata next
-kata next --unowned --label backend
+ntsk next
+ntsk next --unowned --label backend
 ```
 
 Lower numeric priorities win, explicitly prioritized issues beat unprioritized
-ones, and ties preserve ready-list order. Use `kata ready` when you want to
+ones, and ties preserve ready-list order. Use `ntsk ready` when you want to
 inspect the queue instead of choosing one issue:
 
 ```sh
-kata ready
-kata ready --unowned
-kata ready --label backend --no-label blocked
+ntsk ready
+ntsk ready --unowned
+ntsk ready --label backend --no-label blocked
 ```
 
-Use `kata claim` in multi-agent work:
+Use `ntsk claim` in multi-agent work:
 
 ```sh
-kata claim abc4
+ntsk claim abc4
 ```
 
 The claim fails if another actor already owns the issue unless `--force` is
@@ -228,14 +195,14 @@ used.
 Actor precedence is:
 
 ```text
---as > $KATA_AUTHOR > $USER > git config user.name > anonymous
+--as > $NTSK_AUTHOR > $USER > git config user.name > anonymous
 ```
 
 For an agent session:
 
 ```sh
-export KATA_AUTHOR=codex-wesm-laptop
-kata whoami
+export NTSK_AUTHOR=codex-wesm-laptop
+ntsk whoami
 ```
 
 ## Output modes
@@ -244,12 +211,12 @@ Use human output at a terminal. Use `--agent` for concise logs that are easy for
 coding agents to quote. Use `--json` only when a script needs the full response:
 
 ```sh
-kata list --agent
-kata list --json | jq .
+ntsk list --agent
+ntsk list --json | jq .
 ```
 
 `--format human|json|agent` is equivalent to the dedicated switches. For agent
-harness injection, `kata quickstart --format contract` prints the shorter
+harness injection, `ntsk quickstart --format contract` prints the shorter
 canonical managed briefing without mutating the workspace; see
 [Agent contract output](../reference/cli.md#agent-contract-output).
 
@@ -258,14 +225,14 @@ canonical managed briefing without mutating the workspace; see
 Closing asserts completion. If work is incomplete, add context instead:
 
 ```sh
-kata label add abc4 needs-review
-kata comment abc4 --body "Attempted the schema change; migration test still fails."
+ntsk label add abc4 needs-review
+ntsk comment abc4 --body "Attempted the schema change; migration test still fails."
 ```
 
 When work is done, close with a reason, a substantive message, and evidence:
 
 ```sh
-kata close abc4 --done \
+ntsk close abc4 --done \
   --message "Fixed Safari callback double-submit; verified the browser regression test passes." \
   --commit <sha> \
   --test "go test ./e2e -run TestCallback"

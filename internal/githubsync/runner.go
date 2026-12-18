@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/activity"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 const (

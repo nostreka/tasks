@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/recurrence"
-	"go.kenn.io/kata/internal/shortid"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/recurrence"
+	"github.com/nostreka/tasks/internal/shortid"
+	katauid "github.com/nostreka/tasks/internal/uid"
 	sqlite3 "modernc.org/sqlite/lib"
 )
 

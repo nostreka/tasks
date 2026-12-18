@@ -1,14 +1,14 @@
 # Daemon discovery
 
-External clients can use `kata daemon locate` to select the same daemon as the
-Kata CLI without reimplementing configuration precedence or local runtime
+External clients can use `ntsk daemon locate` to select the same daemon as the
+Tasks CLI without reimplementing configuration precedence or local runtime
 discovery.
 
 Use JSON output for integrations:
 
 ```sh
-kata daemon locate --json
-kata --daemon example-remote daemon locate --json
+ntsk daemon locate --json
+ntsk --daemon example-remote daemon locate --json
 ```
 
 The command probes the selected endpoint and starts it when the selection is a
@@ -18,20 +18,20 @@ the local daemon.
 
 ## Selection order
 
-Kata checks these sources in order:
+Tasks checks these sources in order:
 
 1. `--daemon <name>`, which selects that `[[daemon]]` catalog entry for this
    invocation and ignores the remaining sources.
-2. `KATA_SERVER`.
-3. `[server].url` in the nearest `.kata.local.toml`, walking upward from
+2. `NTSK_SERVER`.
+3. `[server].url` in the nearest `.ntsk.local.toml`, walking upward from
    `--workspace` when provided or from the current directory otherwise.
-4. The `active_daemon` catalog entry in `<KATA_HOME>/config.toml` when it names
+4. The `active_daemon` catalog entry in `<NTSK_HOME>/config.toml` when it names
    a remote daemon.
 5. The default local daemon.
 
-A named local catalog entry and the default local selection both use Kata's
+A named local catalog entry and the default local selection both use Tasks'
 normal local runtime discovery and auto-start behavior. A named remote,
-`KATA_SERVER`, workspace override, or active remote is normalized and probed
+`NTSK_SERVER`, workspace override, or active remote is normalized and probed
 but never replaced with another target.
 
 The JSON `source` field groups the selected source as follows:
@@ -39,7 +39,7 @@ The JSON `source` field groups the selected source as follows:
 | `source` | Selection |
 | --- | --- |
 | `daemon_flag` | An explicit `--daemon <name>` entry. |
-| `configured` | `KATA_SERVER`, `.kata.local.toml`, or a remote `active_daemon`. |
+| `configured` | `NTSK_SERVER`, `.ntsk.local.toml`, or a remote `active_daemon`. |
 | `local_default` | The default local daemon. |
 
 ## Output contract
@@ -48,7 +48,7 @@ Without an output flag, the command prints only the selected transport
 address:
 
 ```text
-unix:///path/to/kata.sock
+unix:///path/to/ntsk.sock
 ```
 
 `--json` emits the complete machine-readable contract. A configured remote
@@ -80,7 +80,7 @@ The address forms are:
 
 | Target | `network` | `address` | `request_base_url` |
 | --- | --- | --- | --- |
-| Local Unix socket | `unix` | `unix:///path/to/kata.sock` | Omitted |
+| Local Unix socket | `unix` | `unix:///path/to/ntsk.sock` | Omitted |
 | Local TCP daemon | `tcp` | `127.0.0.1:7777` | `http://127.0.0.1:7777` |
 | Configured remote | `tcp` | `https://daemon.example` | `https://daemon.example` |
 

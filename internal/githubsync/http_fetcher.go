@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 const (

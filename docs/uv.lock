@@ -45,7 +45,7 @@ wheels = [
 ]
 
 [[package]]
-name = "kata-docs"
+name = "ntsk-docs"
 version = "0.0.0"
 source = { virtual = "." }
 dependencies = [

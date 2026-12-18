@@ -1,6 +1,6 @@
 package tui
 
-import "go.kenn.io/kata/internal/textsafe"
+import "github.com/nostreka/tasks/internal/textsafe"
 
 // sanitizeForDisplay is the TUI-side alias for textsafe.Block — strips
 // ANSI escape sequences, Unicode control characters, and Cf bidi

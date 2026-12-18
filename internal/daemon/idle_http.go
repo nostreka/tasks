@@ -3,7 +3,7 @@ package daemon
 import (
 	"net/http"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 // IdleKeepaliveHeader marks a liveness request as foreground activity. It is

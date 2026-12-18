@@ -1,4 +1,4 @@
-package kata
+package tasks
 
 import (
 	"context"
@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // ErrFederationEnrollmentNotFound reports that an enrollment does not belong
@@ -16,7 +16,7 @@ import (
 var ErrFederationEnrollmentNotFound = errors.New("kata: federation enrollment not found")
 
 // FederationEnrollmentSpec describes a project-scoped transport credential.
-// Kata generates the plaintext token and returns it only from creation.
+// Tasks generates the plaintext token and returns it only from creation.
 type FederationEnrollmentSpec struct {
 	ProjectUID                   string
 	SpokeInstanceUID             string

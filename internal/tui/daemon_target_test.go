@@ -13,16 +13,16 @@ import (
 	"testing"
 	"time"
 
+	clientpkg "github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	clientpkg "go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/config"
 )
 
 func TestDaemonTargetsFromConfigIncludesConfiguredEntries(t *testing.T) {
 	daemons := []config.CatalogDaemonConfig{
 		{Name: "local", Local: true},
-		{Name: "shared", URL: "http://100.64.0.5:7777", TokenEnv: "KATA_SHARED_TOKEN", AllowInsecure: true}, //nolint:gosec // env var name, not a credential
+		{Name: "shared", URL: "http://100.64.0.5:7777", TokenEnv: "NTSK_SHARED_TOKEN", AllowInsecure: true}, //nolint:gosec // env var name, not a credential
 	}
 
 	targets := daemonTargetsFromConfig(daemons)
@@ -32,7 +32,7 @@ func TestDaemonTargetsFromConfigIncludesConfiguredEntries(t *testing.T) {
 	assert.Equal(t, daemonTarget{ //nolint:gosec // env var name, not a credential
 		Name:     "shared",
 		URL:      "http://100.64.0.5:7777",
-		TokenEnv: "KATA_SHARED_TOKEN",
+		TokenEnv: "NTSK_SHARED_TOKEN",
 		resolved: clientpkg.ResolvedDaemon{AllowInsecure: true},
 	}, targets[1])
 }
@@ -183,8 +183,8 @@ func TestConnectResolvedImplicitLoopbackUsesLocalBoot(t *testing.T) {
 func TestConnectImplicitConfiguredLoopbackUsesPathFreeBoot(t *testing.T) {
 	for _, source := range []string{"environment", "workspace config"} {
 		t.Run(source, func(t *testing.T) {
-			t.Setenv("KATA_HOME", t.TempDir())
-			t.Setenv("KATA_SERVER", "")
+			t.Setenv("NTSK_HOME", t.TempDir())
+			t.Setenv("NTSK_SERVER", "")
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path != "/api/v1/ping" {
 					http.NotFound(w, r)
@@ -192,21 +192,21 @@ func TestConnectImplicitConfiguredLoopbackUsesPathFreeBoot(t *testing.T) {
 				}
 				require.NoError(t, json.NewEncoder(w).Encode(map[string]any{
 					"ok":      true,
-					"service": "kata",
+					"service": "ntsk",
 					"version": "test",
 				}))
 			}))
 			t.Cleanup(srv.Close)
 
 			if source == "environment" {
-				t.Setenv("KATA_SERVER", srv.URL)
+				t.Setenv("NTSK_SERVER", srv.URL)
 			} else {
 				workspace := t.TempDir()
 				t.Chdir(workspace)
-				require.NoError(t, os.WriteFile(filepath.Join(workspace, ".kata.toml"),
+				require.NoError(t, os.WriteFile(filepath.Join(workspace, ".ntsk.toml"),
 					[]byte("version = 1\n\n[project]\nidentity = \"example.test/spoke-project\"\nname = \"spoke-project\"\n"),
 					0o600))
-				require.NoError(t, os.WriteFile(filepath.Join(workspace, ".kata.local.toml"),
+				require.NoError(t, os.WriteFile(filepath.Join(workspace, ".ntsk.local.toml"),
 					[]byte("version = 1\n\n[server]\nurl = \""+srv.URL+"\"\n"),
 					0o600))
 			}
@@ -252,14 +252,14 @@ func TestConnectImplicitConfiguredLoopbackUsesPathFreeBoot(t *testing.T) {
 }
 
 func TestConnectImplicitWorkspaceRemoteThreadsPlaintextAuthOptions(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_SERVER", "")
-	t.Setenv("KATA_AUTH_TOKEN", "workspace-token")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_SERVER", "")
+	t.Setenv("NTSK_AUTH_TOKEN", "workspace-token")
 	cwd := t.TempDir()
 	t.Chdir(cwd)
 	workspace := t.TempDir()
 	require.NoError(t, config.WriteProjectConfig(workspace, "spoke-project"))
-	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".kata.local.toml"),
+	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".ntsk.local.toml"),
 		[]byte(`version = 1
 
 [server]
@@ -466,9 +466,9 @@ func TestBootDaemonConnectionWithoutActiveLabelsImplicitRemoteEndpoint(t *testin
 
 func TestResolvedImplicitRemoteTargetCarriesEnvAllowInsecure(t *testing.T) {
 	srv := startTUIPingServer(t)
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_SERVER", srv.URL)
-	t.Setenv("KATA_ALLOW_INSECURE", "1")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_SERVER", srv.URL)
+	t.Setenv("NTSK_ALLOW_INSECURE", "1")
 
 	resolved, ok, err := clientpkg.ResolveRemoteDaemon(t.Context(), "")
 
@@ -479,10 +479,10 @@ func TestResolvedImplicitRemoteTargetCarriesEnvAllowInsecure(t *testing.T) {
 
 func TestResolvedImplicitRemoteTargetCarriesGlobalAuthToken(t *testing.T) {
 	srv := startTUIPingServer(t)
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_SERVER", srv.URL)
-	t.Setenv("KATA_ALLOW_INSECURE", "1")
-	t.Setenv("KATA_AUTH_TOKEN", "global-token")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_SERVER", srv.URL)
+	t.Setenv("NTSK_ALLOW_INSECURE", "1")
+	t.Setenv("NTSK_AUTH_TOKEN", "global-token")
 
 	resolved, ok, err := clientpkg.ResolveRemoteDaemon(t.Context(), "")
 
@@ -493,14 +493,14 @@ func TestResolvedImplicitRemoteTargetCarriesGlobalAuthToken(t *testing.T) {
 
 func TestResolvedImplicitRemoteTargetEnvTokenOverridesAuthConfig(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_AUTH_TOKEN", "client-db-token")
-	t.Setenv("KATA_AUTOSTART", "1")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_AUTH_TOKEN", "client-db-token")
+	t.Setenv("NTSK_AUTOSTART", "1")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[auth]\ntoken = \"bootstrap-token\"\nrequire_token_identity = true\n"), 0o600))
 
 	srv := startTUIPingServer(t)
-	t.Setenv("KATA_SERVER", srv.URL)
+	t.Setenv("NTSK_SERVER", srv.URL)
 	resolved, ok, err := clientpkg.ResolveRemoteDaemon(t.Context(), "")
 
 	require.NoError(t, err)
@@ -510,9 +510,9 @@ func TestResolvedImplicitRemoteTargetEnvTokenOverridesAuthConfig(t *testing.T) {
 
 func TestConnectResolvedImplicitRemoteUsesEnvTokenForHTTPClient(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_AUTH_TOKEN", "client-db-token")
-	t.Setenv("KATA_AUTOSTART", "1")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_AUTH_TOKEN", "client-db-token")
+	t.Setenv("NTSK_AUTOSTART", "1")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[auth]\ntoken = \"bootstrap-token\"\nrequire_token_identity = true\n"), 0o600))
 
@@ -549,9 +549,9 @@ func TestConnectResolvedImplicitRemoteUsesEnvTokenForHTTPClient(t *testing.T) {
 }
 
 func TestNewHTTPClientForTUIResolvedImplicitRemoteHonorsTrustPrivateNetwork(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_AUTH_TOKEN", "global-token")
-	t.Setenv("KATA_TRUST_PRIVATE_NETWORK", "1")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_AUTH_TOKEN", "global-token")
+	t.Setenv("NTSK_TRUST_PRIVATE_NETWORK", "1")
 	endpoint := "http://100.64.0.5:7777"
 	target := implicitDaemonTarget(endpoint)
 	target.resolved = clientpkg.ResolvedDaemon{
@@ -567,7 +567,7 @@ func TestNewHTTPClientForTUIResolvedImplicitRemoteHonorsTrustPrivateNetwork(t *t
 }
 
 func TestNewHTTPClientForTUILocalFallsBackToGlobalAuth(t *testing.T) {
-	t.Setenv("KATA_AUTH_TOKEN", "global-token")
+	t.Setenv("NTSK_AUTH_TOKEN", "global-token")
 	var gotAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")
@@ -595,8 +595,8 @@ func TestNewHTTPClientForTUIExplicitLocalBypassesActiveDaemonAuth(t *testing.T) 
 	originalEnsureResolvedNamed := ensureResolvedNamedForTUI
 	t.Cleanup(func() { ensureResolvedNamedForTUI = originalEnsureResolvedNamed })
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_REMOTE_TOKEN", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_REMOTE_TOKEN", "")
 	var gotAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")
@@ -622,7 +622,7 @@ local = true
 [[daemon]]
 name = "remote"
 url = "`+srv.URL+`"
-token_env = "KATA_REMOTE_TOKEN"
+token_env = "NTSK_REMOTE_TOKEN"
 `), 0o600))
 
 	hc, err := newHTTPClientForTUI(t.Context(), srv.URL,
@@ -641,8 +641,8 @@ token_env = "KATA_REMOTE_TOKEN"
 }
 
 func TestNewHTTPClientForTUIExplicitRemoteAuthTokenEnvOverridesCatalogToken(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_AUTH_TOKEN", "env-token")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_AUTH_TOKEN", "env-token")
 	var gotAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")
@@ -666,7 +666,7 @@ func TestNewHTTPClientForTUIExplicitRemoteAuthTokenEnvOverridesCatalogToken(t *t
 }
 
 func TestNewHTTPClientForTUIImplicitRemoteFallsBackToGlobalAuth(t *testing.T) {
-	t.Setenv("KATA_AUTH_TOKEN", "global-token")
+	t.Setenv("NTSK_AUTH_TOKEN", "global-token")
 	var gotAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")
@@ -691,10 +691,10 @@ func TestNewHTTPClientForTUIImplicitRemoteFallsBackToGlobalAuth(t *testing.T) {
 
 func TestNewHTTPClientForTUIImplicitRemoteAnchorsCompatibilityToWorkspace(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_AUTH_TOKEN", "")
-	t.Setenv("KATA_SERVER", "")
-	t.Setenv("KATA_MISSING_TOKEN", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_AUTH_TOKEN", "")
+	t.Setenv("NTSK_SERVER", "")
+	t.Setenv("NTSK_MISSING_TOKEN", "")
 
 	var gotAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -711,14 +711,14 @@ token = "global-token"
 [[daemon]]
 name = "shared"
 url = "`+srv.URL+`"
-token_env = "KATA_MISSING_TOKEN"
+token_env = "NTSK_MISSING_TOKEN"
 `), 0o600))
 
 	workspace := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".kata.toml"), []byte(
+	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".ntsk.toml"), []byte(
 		"version = 1\n\n[project]\nidentity = \"example.test/spoke-project\"\nname = \"spoke-project\"\n",
 	), 0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".kata.local.toml"), []byte(
+	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".ntsk.local.toml"), []byte(
 		"version = 1\n\n[server]\nurl = \""+srv.URL+"\"\n",
 	), 0o600))
 	unrelatedCWD := t.TempDir()
@@ -790,8 +790,8 @@ func TestConnectDaemonTargetRemoteUsesPerDaemonAuth(t *testing.T) {
 
 func TestConnectDaemonTargetCarriesResolvedProvenance(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_AUTH_TOKEN", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_AUTH_TOKEN", "")
 	t.Setenv("HUB_TOKEN_ENV", "catalog-token")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/v1/ping" {
@@ -799,7 +799,7 @@ func TestConnectDaemonTargetCarriesResolvedProvenance(t *testing.T) {
 			return
 		}
 		require.NoError(t, json.NewEncoder(w).Encode(map[string]any{
-			"ok": true, "service": "kata", "version": "test",
+			"ok": true, "service": "ntsk", "version": "test",
 		}))
 	}))
 	t.Cleanup(srv.Close)
@@ -847,9 +847,9 @@ func TestConnectDaemonTargetRemoteResolvesTokenEnvOnUse(t *testing.T) {
 		bootResolveScopeForTUI = oldBootScope
 		bootResolveScopePathFreeForTUI = oldPathFreeBootScope
 	})
-	t.Setenv("KATA_WORK_TOKEN", "secret-from-env")
+	t.Setenv("NTSK_WORK_TOKEN", "secret-from-env")
 
-	target := daemonTarget{Name: "shared", URL: "https://daemon.example", TokenEnv: "KATA_WORK_TOKEN"} //nolint:gosec // env var name, not a credential
+	target := daemonTarget{Name: "shared", URL: "https://daemon.example", TokenEnv: "NTSK_WORK_TOKEN"} //nolint:gosec // env var name, not a credential
 	var gotNormal, gotSSE daemonTarget
 	ensureResolvedNamedForTUI = func(context.Context, string) (clientpkg.ResolvedDaemon, error) {
 		return clientpkg.ResolvedDaemon{
@@ -889,11 +889,11 @@ func TestConnectDaemonTargetRemoteAuthTokenEnvOverridesUnsetTokenEnv(t *testing.
 		bootResolveScopeForTUI = oldBootScope
 		bootResolveScopePathFreeForTUI = oldPathFreeBootScope
 	})
-	t.Setenv("KATA_AUTH_TOKEN", "env-token")
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_WORK_TOKEN", "")
+	t.Setenv("NTSK_AUTH_TOKEN", "env-token")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_WORK_TOKEN", "")
 
-	target := daemonTarget{Name: "shared", URL: "https://daemon.example", TokenEnv: "KATA_WORK_TOKEN"} //nolint:gosec // env var name, not a credential
+	target := daemonTarget{Name: "shared", URL: "https://daemon.example", TokenEnv: "NTSK_WORK_TOKEN"} //nolint:gosec // env var name, not a credential
 	var gotNormal, gotSSE daemonTarget
 	ensureResolvedNamedForTUI = func(context.Context, string) (clientpkg.ResolvedDaemon, error) {
 		return clientpkg.ResolvedDaemon{
@@ -937,8 +937,8 @@ func TestConnectResolvedLocalTargetRetryRefreshPreservesTargetToken(t *testing.T
 		refreshLocalHTTPClientForTUI = oldRefresh
 	})
 
-	t.Setenv("KATA_HOME", t.TempDir())
-	socket := filepath.Join(t.TempDir(), "fresh-kata.sock")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	socket := filepath.Join(t.TempDir(), "fresh-ntsk.sock")
 	ln, err := net.Listen("unix", socket)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
@@ -1012,21 +1012,21 @@ func TestConnectResolvedLocalTargetRetryRefreshPreservesTargetToken(t *testing.T
 
 func TestConnectDaemonTargetRemoteRejectsUnsetTokenEnvOnUse(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_WORK_TOKEN", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_WORK_TOKEN", "")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(`
 [[daemon]]
 name = "shared"
 url = "https://daemon.example"
-token_env = "KATA_WORK_TOKEN"
+token_env = "NTSK_WORK_TOKEN"
 `), 0o600))
 
 	_, err := connectDaemonTarget(context.Background(),
-		daemonTarget{Name: "shared", URL: "https://daemon.example", TokenEnv: "KATA_WORK_TOKEN"}) //nolint:gosec // env var name, not a credential
+		daemonTarget{Name: "shared", URL: "https://daemon.example", TokenEnv: "NTSK_WORK_TOKEN"}) //nolint:gosec // env var name, not a credential
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "token_env")
-	assert.Contains(t, err.Error(), "KATA_WORK_TOKEN")
+	assert.Contains(t, err.Error(), "NTSK_WORK_TOKEN")
 }
 
 func TestBuildRunModelCarriesDaemonMetadata(t *testing.T) {
@@ -1061,7 +1061,7 @@ func startTUIPingServer(t *testing.T) *httptest.Server {
 			return
 		}
 		require.NoError(t, json.NewEncoder(w).Encode(map[string]any{
-			"ok": true, "service": "kata", "version": "test",
+			"ok": true, "service": "ntsk", "version": "test",
 		}))
 	}))
 	t.Cleanup(srv.Close)

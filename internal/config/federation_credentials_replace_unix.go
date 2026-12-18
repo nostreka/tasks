@@ -13,7 +13,7 @@ func replaceFederationCredentialsFileOnDisk(source, target string) error {
 }
 
 func syncFederationCredentialsDirectory(dir string) (retErr error) {
-	directory, err := os.Open(dir) //nolint:gosec // dir is derived from KATA_HOME.
+	directory, err := os.Open(dir) //nolint:gosec // dir is derived from NTSK_HOME.
 	if err != nil {
 		return err
 	}

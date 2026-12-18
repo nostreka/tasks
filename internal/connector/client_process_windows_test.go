@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 	"golang.org/x/sys/windows"
 )
 

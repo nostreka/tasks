@@ -13,16 +13,16 @@ production posture.
 
 - PostgreSQL 17 or later;
 - one database reserved for the service, or a database in which the dedicated
-  kata schema can be isolated;
+  ntsk schema can be isolated;
 - the `unaccent` extension installed in the `public` schema;
 - optionally, pgvector 0.7 or later in `public` when PostgreSQL semantic
   search is wanted;
 - server-identity-verified TLS for every remote database endpoint;
-- one schema-owner credential for `kata storage postgres migrate` and offline
-  `kata import` restore;
+- one schema-owner credential for `ntsk storage postgres migrate` and offline
+  `ntsk import` restore;
 - one runtime credential for the daemon.
 
-Kata tables never use the ambient `public` schema. The default schema name is
+Tasks tables never use the ambient `public` schema. The default schema name is
 `kata`; a deployment may choose another restricted lowercase identifier.
 
 ## Create the roles
@@ -34,14 +34,14 @@ names as needed:
 CREATE ROLE kata_schema_owner LOGIN PASSWORD 'replace-me';
 CREATE ROLE kata_runtime LOGIN PASSWORD 'replace-me';
 
-GRANT CONNECT ON DATABASE kata TO kata_schema_owner, kata_runtime;
-GRANT CREATE ON DATABASE kata TO kata_schema_owner;
+GRANT CONNECT ON DATABASE ntsk TO kata_schema_owner, kata_runtime;
+GRANT CREATE ON DATABASE ntsk TO kata_schema_owner;
 ```
 
 The schema owner needs `CREATE` on the database because the first preparation
-creates the dedicated schema and installs `unaccent`. Kata never installs
+creates the dedicated schema and installs `unaccent`. Tasks never installs
 pgvector automatically. When semantic search is wanted, a database
-administrator must install pgvector before preparing Kata:
+administrator must install pgvector before preparing Tasks:
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
@@ -50,7 +50,7 @@ CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;
 ```
 
 If either installed extension lives in another schema, move it to `public` as
-its owner before preparing Kata. A server that offers pgvector but has not
+its owner before preparing Tasks. A server that offers pgvector but has not
 installed it behaves exactly like a server without pgvector: all core task,
 federation, and lexical-search behavior remains available. The serving role
 does not need database-level `CREATE`.
@@ -65,9 +65,9 @@ Keep credentials out of shell history and process listings by supplying the DSN
 through the environment or a PostgreSQL password file:
 
 ```sh
-export KATA_DSN='postgres://kata_schema_owner@db.example/kata?sslmode=verify-full&sslrootcert=system'
-export KATA_POSTGRES_SCHEMA='kata'
-kata storage postgres migrate
+export NTSK_DSN='postgres://kata_schema_owner@db.example/ntsk?sslmode=verify-full&sslrootcert=system'
+export NTSK_POSTGRES_SCHEMA='kata'
+ntsk storage postgres migrate
 ```
 
 The command takes a transaction-scoped advisory lock, installs a fresh schema
@@ -106,7 +106,7 @@ Re-run the two `GRANT ... ON ALL ...` statements and the exact function grant
 after an upgrade when auditing an existing deployment. The function grant is
 deliberately narrow: existing-project federation adoption needs to replace one
 otherwise immutable project UID, but the runtime role never receives table DDL
-authority. Do not grant `CREATE` on the Kata schema to the runtime role or any
+authority. Do not grant `CREATE` on the Tasks schema to the runtime role or any
 other non-owner role; validation-only startup rejects such grants because
 schema objects participate in PostgreSQL name resolution. The default
 privileges cover newly created tables and sequences only when migrations run as
@@ -119,7 +119,7 @@ explicit:
 
 ```toml
 [storage]
-dsn = "postgres://kata_runtime@db.example/kata?sslmode=verify-full&sslrootcert=system"
+dsn = "postgres://kata_runtime@db.example/ntsk?sslmode=verify-full&sslrootcert=system"
 
 [storage.postgres]
 schema = "kata"
@@ -130,10 +130,10 @@ schema_owner = "kata_schema_owner"
 The equivalent environment settings are:
 
 ```sh
-export KATA_DSN='postgres://kata_runtime@db.example/kata?sslmode=verify-full&sslrootcert=system'
-export KATA_POSTGRES_SCHEMA='kata'
-export KATA_POSTGRES_SCHEMA_MODE='validate'
-export KATA_POSTGRES_SCHEMA_OWNER='kata_schema_owner'
+export NTSK_DSN='postgres://kata_runtime@db.example/ntsk?sslmode=verify-full&sslrootcert=system'
+export NTSK_POSTGRES_SCHEMA='kata'
+export NTSK_POSTGRES_SCHEMA_MODE='validate'
+export NTSK_POSTGRES_SCHEMA_OWNER='kata_schema_owner'
 ```
 
 In `validate` mode, `schema_owner` is required. Every direct storage
@@ -152,9 +152,9 @@ unversioned, differently owned, incomplete, or row-security-enabled schemas
 fail closed.
 
 Offline JSONL restore is also a schema-owner ceremony. Pass the schema-owner
-DSN directly to `kata import --target`; import deliberately uses bootstrap
+DSN directly to `ntsk import --target`; import deliberately uses bootstrap
 policy for that target even when the ambient daemon configuration is
-`mode = "validate"`. A forced restore truncates and replaces Kata-owned tables,
+`mode = "validate"`. A forced restore truncates and replaces Tasks-owned tables,
 so the runtime role's DML grants are intentionally insufficient. Restore the
 runtime DSN and validation mode before restarting the daemon. See [Backup and
 restore](backup-restore.md) for the complete ordering.
@@ -167,7 +167,7 @@ their mutations wait for the same pool. Multiply this budget by the maximum
 number of daemon replicas that can reach one database.
 
 When pgvector is installed and `[search.embeddings]` is configured, vectors
-are stored in `halfvec` tables in the selected Kata schema. Configuring
+are stored in `halfvec` tables in the selected Tasks schema. Configuring
 embeddings without pgvector fails with a feature-unavailable error; it does not
 make core storage or lexical search unavailable. The runtime still needs
 only the table and sequence grants above. The first implementation performs a
@@ -178,8 +178,8 @@ up to 4,000 dimensions.
 Check the runtime credential before starting the service:
 
 ```sh
-kata storage postgres status
-kata daemon start --foreground
+ntsk storage postgres status
+ntsk daemon start --foreground
 ```
 
 `status` opens the database read-only, checks the exact schema version,
@@ -205,7 +205,7 @@ An isolated lab can opt out explicitly:
 allow_insecure = true
 ```
 
-The environment equivalent is `KATA_POSTGRES_ALLOW_INSECURE=1`. This disables
+The environment equivalent is `NTSK_POSTGRES_ALLOW_INSECURE=1`. This disables
 the protection for every connection candidate and can expose credentials,
 issue content, token hashes, and federation state to a network-positioned
 attacker. It is not the production private-network posture.
@@ -228,28 +228,28 @@ upgrade as an offline operation:
    serializes migrators; it does not quiesce ordinary writes from an old binary.
 2. Take a database-native snapshot and a JSONL export. Keep the native snapshot
    for exact rollback and JSONL for portable recovery.
-3. Run the new binary's `kata storage postgres migrate` with the schema-owner
+3. Run the new binary's `ntsk storage postgres migrate` with the schema-owner
    credential.
 4. Reapply or audit runtime grants.
-5. Run the new binary's `kata storage postgres status` with the runtime
-   credential and `KATA_POSTGRES_SCHEMA_MODE=validate`.
+5. Run the new binary's `ntsk storage postgres status` with the runtime
+   credential and `NTSK_POSTGRES_SCHEMA_MODE=validate`.
 6. Start the new daemon version.
 
 For example:
 
 ```sh
-kata daemon stop
-kata export --output "backup-$(date -u +%Y%m%dT%H%M%SZ).jsonl"
-pg_dump --format=custom --schema=kata --file=kata-before-upgrade.dump "$KATA_DSN"
+ntsk daemon stop
+ntsk export --output "backup-$(date -u +%Y%m%dT%H%M%SZ).jsonl"
+pg_dump --format=custom --schema=kata --file=ntsk-before-upgrade.dump "$NTSK_DSN"
 
-export KATA_DSN='postgres://kata_schema_owner@db.example/kata?sslmode=verify-full&sslrootcert=system'
-kata storage postgres migrate
+export NTSK_DSN='postgres://kata_schema_owner@db.example/ntsk?sslmode=verify-full&sslrootcert=system'
+ntsk storage postgres migrate
 
-export KATA_DSN='postgres://kata_runtime@db.example/kata?sslmode=verify-full&sslrootcert=system'
-export KATA_POSTGRES_SCHEMA_MODE=validate
-export KATA_POSTGRES_SCHEMA_OWNER=kata_schema_owner
-kata storage postgres status
-kata daemon start --foreground
+export NTSK_DSN='postgres://kata_runtime@db.example/ntsk?sslmode=verify-full&sslrootcert=system'
+export NTSK_POSTGRES_SCHEMA_MODE=validate
+export NTSK_POSTGRES_SCHEMA_OWNER=kata_schema_owner
+ntsk storage postgres status
+ntsk daemon start --foreground
 ```
 
 Use a schema-owner DSN for `pg_dump` if the runtime role lacks access to an
@@ -262,7 +262,7 @@ transactional. If `migrate` fails, fix the reported database condition and
 retry; do not edit `meta.schema_version` by hand. A schema that is newer than
 the binary requires a newer binary, not a lowered version stamp.
 
-Kata does not run down-migrations. If an application problem appears after a
+Tasks does not run down-migrations. If an application problem appears after a
 successful schema upgrade:
 
 1. stop all writers;
@@ -288,6 +288,6 @@ restore](backup-restore.md) for the portable JSONL workflow.
 | `permission denied` during `migrate` | The schema-owner role lacks database, schema, extension, or object ownership. | Repair ownership/privileges as an administrator, then retry. |
 | `permission denied` during daemon startup or use | Runtime grants are incomplete. | Reapply the schema, table, sequence, and default grants. |
 
-Do not put a credential-bearing DSN in tickets, logs, or command output. Kata
+Do not put a credential-bearing DSN in tickets, logs, or command output. Tasks
 redacts PostgreSQL passwords from its own connection errors, but database and
 service-manager logs must be configured independently.

@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // ExportOptions controls which rows are exported.

@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// FederationConfig is the [federation] block of <KATA_HOME>/config.toml.
+// FederationConfig is the [federation] block of <NTSK_HOME>/config.toml.
 type FederationConfig struct {
 	Projects []FederationProjectConfig `toml:"project"`
 }

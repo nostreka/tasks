@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 
-	"go.kenn.io/kata/internal/api"
-	clientpkg "go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/api"
+	clientpkg "github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // HubStatusError reports a non-2xx response from the configured hub.

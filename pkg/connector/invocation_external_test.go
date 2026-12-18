@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
+	connector "github.com/nostreka/tasks/pkg/connector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	connector "go.kenn.io/kata/pkg/connector"
 )
 
 func TestInvocationContextSettingsCannotBeMutatedThroughSafeReflection(t *testing.T) {

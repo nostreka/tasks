@@ -14,12 +14,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/storageadmin"
-	kataclient "go.kenn.io/kata/pkg/client"
-	"go.kenn.io/kata/pkg/client/generated"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/storageadmin"
+	kataclient "github.com/nostreka/tasks/pkg/client"
+	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
 func TestReadEventStreamAcceptsLargeEvents(t *testing.T) {
@@ -1047,7 +1047,7 @@ func TestEditReportsCommittedMutationWhenLinkChangeScopingFails(t *testing.T) {
 }
 
 func TestEditRelationshipTargetSurvivesScopedProjectNameReuse(t *testing.T) {
-	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "kata.db"))
+	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 	sourceProject, err := store.CreateProject(t.Context(), "source-project")
@@ -1100,7 +1100,7 @@ func TestEditRelationshipTargetSurvivesScopedProjectNameReuse(t *testing.T) {
 		Client: client, Scope: scope, Actor: "example-agent", Version: "test-version",
 	})
 
-	callWorkflowTool(t, session, "kata.edit", map[string]any{
+	callWorkflowTool(t, session, "tasks.edit", map[string]any{
 		"ref": sourceProject.Name + "#" + source.ShortID,
 		"add_blocks": []any{
 			targetProject.Name + "#" + target.ShortID,

@@ -18,11 +18,11 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/pgstore"
-	"go.kenn.io/kata/internal/db/storeopen"
-	"go.kenn.io/kata/internal/jsonl"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/pgstore"
+	"github.com/nostreka/tasks/internal/db/storeopen"
+	"github.com/nostreka/tasks/internal/jsonl"
 )
 
 // Config defines the storage root, active source, and approved targets.
@@ -536,7 +536,7 @@ func (a *Admin) Import(ctx context.Context, options ImportOptions) (ImportResult
 			if same {
 				return ImportResult{}, errors.New("storage import target must differ from the active daemon storage")
 			}
-			return ImportResult{}, errors.New("storage target already contains a Kata schema; PostgreSQL restore requires a fresh target")
+			return ImportResult{}, errors.New("storage target already contains a Tasks schema; PostgreSQL restore requires a fresh target")
 		}
 		return a.importFresh(ctx, input, targetValue, options, "postgres", &pgConfig)
 	}

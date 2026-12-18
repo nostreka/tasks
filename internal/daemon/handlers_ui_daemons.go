@@ -19,9 +19,9 @@ import (
 	"sync"
 	"time"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/textsafe"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/textsafe"
 )
 
 const (
@@ -132,7 +132,7 @@ func (g *webDaemonGateway) list(w http.ResponseWriter, r *http.Request) {
 		case "down":
 			hint = "daemon is not reachable"
 		case "upgrade_required":
-			hint = "daemon does not support the Kata web UI"
+			hint = "daemon does not support the Tasks web UI"
 		}
 		out.Daemons = append(out.Daemons, webDaemonResponse{
 			ID: configured.Name, URL: redactWebDaemonURL(d.baseURL),

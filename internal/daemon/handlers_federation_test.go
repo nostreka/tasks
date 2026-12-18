@@ -14,14 +14,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 const federationTestSpokeUID = "01HZNQ7VFPK1XGD8R5MABCD4EA"
@@ -1854,14 +1854,14 @@ func TestFederationEnrollmentExplicitTokenCreatesRowAndHidesHash(t *testing.T) {
 }
 
 func TestRotateFederationEnrollment(t *testing.T) {
-	previousAuthToken, hadAuthToken := os.LookupEnv("KATA_AUTH_TOKEN")
-	require.NoError(t, os.Unsetenv("KATA_AUTH_TOKEN"))
+	previousAuthToken, hadAuthToken := os.LookupEnv("NTSK_AUTH_TOKEN")
+	require.NoError(t, os.Unsetenv("NTSK_AUTH_TOKEN"))
 	t.Cleanup(func() {
 		if hadAuthToken {
-			require.NoError(t, os.Setenv("KATA_AUTH_TOKEN", previousAuthToken))
+			require.NoError(t, os.Setenv("NTSK_AUTH_TOKEN", previousAuthToken))
 			return
 		}
-		require.NoError(t, os.Unsetenv("KATA_AUTH_TOKEN"))
+		require.NoError(t, os.Unsetenv("NTSK_AUTH_TOKEN"))
 	})
 	assertRotationRejectedWithoutMutation := func(
 		t *testing.T,
@@ -2109,7 +2109,7 @@ func TestRotateFederationEnrollment(t *testing.T) {
 
 	t.Run("mounted host authorization matches create project scope", func(t *testing.T) {
 		ctx := context.Background()
-		store, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+		store, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 		require.NoError(t, err)
 		t.Cleanup(func() { require.NoError(t, store.Close()) })
 		project, err := store.CreateProject(ctx, "rotation-mounted-project")

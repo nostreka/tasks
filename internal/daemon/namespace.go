@@ -1,4 +1,4 @@
-// Package daemon contains the in-process kata daemon: namespace resolution,
+// Package daemon contains the in-process ntsk daemon: namespace resolution,
 // runtime file lifecycle, listening endpoint, and HTTP server wiring.
 package daemon
 
@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 // Namespace bundles per-dbhash directories used by daemon runtime files and
@@ -18,17 +18,17 @@ type Namespace struct {
 	DBHash string
 	// DataDir is <KataHome>/runtime/<dbhash>.
 	DataDir string
-	// SocketDir is <XDG_RUNTIME_DIR>/kata/<dbhash> or a TMPDIR fallback.
+	// SocketDir is <XDG_RUNTIME_DIR>/ntsk/<dbhash> or a TMPDIR fallback.
 	SocketDir string
 }
 
-// NewNamespace resolves directories from $KATA_HOME, the effective DB DSN
+// NewNamespace resolves directories from $NTSK_HOME, the effective DB DSN
 // (via config.KataDSN), $XDG_RUNTIME_DIR, and $TMPDIR. Directories are not
 // created — call EnsureDirs at startup.
 func NewNamespace() (*Namespace, error) {
 	dbPath, err := config.KataDSN(context.Background())
 	if err != nil {
-		return nil, fmt.Errorf("resolve kata DSN: %w", err)
+		return nil, fmt.Errorf("resolve ntsk DSN: %w", err)
 	}
 	dataRoot, err := config.RuntimeDir()
 	if err != nil {
@@ -51,17 +51,17 @@ func NewNamespace() (*Namespace, error) {
 
 // socketParent returns the per-dbhash socket directory, preferring
 // $XDG_RUNTIME_DIR and falling back to $TMPDIR (or os.TempDir) under
-// kata-<userTag>/<dbhash>. userTag is the numeric uid on Unix and a
+// ntsk-<userTag>/<dbhash>. userTag is the numeric uid on Unix and a
 // sanitized username on Windows (where Getuid is meaningless).
 func socketParent(dbhash string) string {
 	if v := os.Getenv("XDG_RUNTIME_DIR"); v != "" {
-		return filepath.Join(v, "kata", dbhash)
+		return filepath.Join(v, "ntsk", dbhash)
 	}
 	tmp := os.Getenv("TMPDIR")
 	if tmp == "" {
 		tmp = os.TempDir()
 	}
-	return filepath.Join(tmp, "kata-"+userTag(), dbhash)
+	return filepath.Join(tmp, "ntsk-"+userTag(), dbhash)
 }
 
 // EnsureDirs materializes DataDir (0700) and SocketDir (0700).

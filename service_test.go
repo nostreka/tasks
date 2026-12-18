@@ -1,4 +1,4 @@
-package kata_test
+package tasks_test
 
 import (
 	"bytes"
@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata"
 )
 
 func TestServiceMountRunAndClose(t *testing.T) {
 	dsn := filepath.Join(t.TempDir(), "service.db")
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:  dsn,
-		Auth: kata.AuthConfig{TrustCallerAuthentication: true},
+		Auth: tasks.AuthConfig{TrustCallerAuthentication: true},
 	})
 	require.NoError(t, err)
 
@@ -48,9 +48,9 @@ func TestServiceMountRunAndClose(t *testing.T) {
 	require.NoError(t, service.Close())
 	require.NoError(t, service.Close())
 
-	reopened, err := kata.New(context.Background(), kata.Config{
+	reopened, err := tasks.New(context.Background(), tasks.Config{
 		DSN:  dsn,
-		Auth: kata.AuthConfig{TrustCallerAuthentication: true},
+		Auth: tasks.AuthConfig{TrustCallerAuthentication: true},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, reopened.Close()) })
@@ -63,14 +63,14 @@ func TestServiceMountRunAndClose(t *testing.T) {
 }
 
 func TestNewRejectsMissingDSN(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{})
+	service, err := tasks.New(context.Background(), tasks.Config{})
 
 	assert.Nil(t, service)
 	assert.EqualError(t, err, "kata: storage DSN is required")
 }
 
 func TestNewRejectsMissingAuthenticationPolicy(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"),
 	})
 
@@ -79,10 +79,10 @@ func TestNewRejectsMissingAuthenticationPolicy(t *testing.T) {
 }
 
 func TestNewRejectsInvalidDefaultTimezone(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:             filepath.Join(t.TempDir(), "service.db"),
 		DefaultTimezone: "Not/AZone",
-		Auth:            kata.AuthConfig{TrustCallerAuthentication: true},
+		Auth:            tasks.AuthConfig{TrustCallerAuthentication: true},
 	})
 
 	assert.Nil(t, service)
@@ -91,9 +91,9 @@ func TestNewRejectsInvalidDefaultTimezone(t *testing.T) {
 }
 
 func TestNewRejectsAmbiguousAuthenticationPolicy(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"),
-		Auth: kata.AuthConfig{
+		Auth: tasks.AuthConfig{
 			Token:                     "service-token",
 			TrustCallerAuthentication: true,
 		},
@@ -105,9 +105,9 @@ func TestNewRejectsAmbiguousAuthenticationPolicy(t *testing.T) {
 }
 
 func TestServiceBearerAuthentication(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:  filepath.Join(t.TempDir(), "service.db"),
-		Auth: kata.AuthConfig{Token: "service-token"},
+		Auth: tasks.AuthConfig{Token: "service-token"},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })

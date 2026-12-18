@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	katauid "go.kenn.io/kata/internal/uid"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // Metaproject event types. All five are written in the hidden system project

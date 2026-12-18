@@ -1,6 +1,6 @@
 # Build artifacts
-/kata
-/kata.exe
+/ntsk
+/ntsk.exe
 /dist/
 /release-artifacts/
 /site/
@@ -12,7 +12,7 @@
 coverage.out
 
 # Local data dir for manual testing
-/.kata/
+/.ntsk/
 /.cache/golangci-lint/
 /.venv/
 /docs/.venv/
@@ -48,7 +48,7 @@ __pycache__/
 *.swp
 *~
 .DS_Store
-.kata.local.toml
+.ntsk.local.toml
 # roborev snapshots
 /.roborev/
 

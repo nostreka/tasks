@@ -1,6 +1,6 @@
 # Federation
 
-Federation lets multiple kata daemons share selected projects while each user
+Federation lets multiple ntsk daemons share selected projects while each user
 keeps a local daemon and local database. It is opt-in per project.
 
 The hub and each spoke may independently use SQLite or PostgreSQL. Federation
@@ -33,11 +33,11 @@ fresh reads before acting.
 Federation has two bearer-token systems.
 
 Daemon API tokens identify clients talking to normal daemon routes. They come
-from `KATA_AUTH_TOKEN` or `[auth].token`, and DB-backed identity tokens are
-managed with `kata tokens ...`.
+from `NTSK_AUTH_TOKEN` or `[auth].token`, and DB-backed identity tokens are
+managed with `ntsk tokens ...`.
 
 Federation enrollment tokens authorize spoke-to-hub transport routes. They are
-created with `kata federation enroll`, stored hashed on the hub, stored
+created with `ntsk federation enroll`, stored hashed on the hub, stored
 plaintext only in spoke federation credentials, and used for pull, push, join
 metadata fetches, and forwarded lease actions. Each enrollment is bound to one
 actor. A push-enabled spoke silently authors local-origin events and lease
@@ -46,22 +46,22 @@ not match the enrollment actor.
 
 Enrollment tokens are not general daemon API tokens.
 
-`kata federation enroll` is a normal daemon API call to the hub, not a
+`ntsk federation enroll` is a normal daemon API call to the hub, not a
 spoke-to-hub transport call. The command sends that hub API call to
-`--hub-url` and authenticates it with `KATA_AUTH_TOKEN` or `[auth].token`. The
+`--hub-url` and authenticates it with `NTSK_AUTH_TOKEN` or `[auth].token`. The
 CLI's default daemon should be the spoke being enrolled; that spoke can be the
-implicit local daemon or a remote daemon selected by `KATA_SERVER` or
-`.kata.local.toml`. `enroll` uses the default/spoke daemon only to detect
+implicit local daemon or a remote daemon selected by `NTSK_SERVER` or
+`.ntsk.local.toml`. `enroll` uses the default/spoke daemon only to detect
 whether the named project already exists on the spoke and should print
-`--adopt-existing`. The generated token printed in the `kata federation join
+`--adopt-existing`. The generated token printed in the `ntsk federation join
 ...` command is a separate spoke transport credential.
 
 On hubs configured with `[auth].require_token_identity = true`, authenticate
-`kata federation enroll` with a DB-backed personal token for the actor doing
+`ntsk federation enroll` with a DB-backed personal token for the actor doing
 the setup. The bootstrap token can mint personal tokens, but it cannot perform
 the attributed federation-enable step that `enroll` runs. In identity mode the
 daemon derives the enrollment actor from the token actor and ignores
-client-supplied actor strings such as `--actor`, `--as`, or `KATA_AUTHOR`.
+client-supplied actor strings such as `--actor`, `--as`, or `NTSK_AUTHOR`.
 If you only have the bootstrap token, first mint a personal token as described
 in [Identity tokens](remote-daemon.md#identity-tokens).
 
@@ -69,13 +69,13 @@ in [Identity tokens](remote-daemon.md#identity-tokens).
 
 Operators who do not want to repeat the TUI or manual enroll/join ceremony can
 declare spoke-to-hub project mappings in the spoke's
-`<KATA_HOME>/config.toml`:
+`<NTSK_HOME>/config.toml`:
 
 ```toml
 [[daemon]]
 name = "team-hub"
 url = "https://hub.example"
-token_env = "KATA_TEAM_HUB_TOKEN"
+token_env = "NTSK_TEAM_HUB_TOKEN"
 
 [[federation.project]]
 hub = "team-hub"
@@ -84,7 +84,7 @@ hub_project = "hub-project"
 actor = "user-a"
 ```
 
-Set `KATA_TEAM_HUB_TOKEN` in the spoke daemon's environment to a normal hub
+Set `NTSK_TEAM_HUB_TOKEN` in the spoke daemon's environment to a normal hub
 administration credential. The reconciler uses only the selected catalog
 entry's credential for that hub origin; it never substitutes the spoke
 daemon's global bearer token. If the selected token is a DB-backed identity
@@ -105,7 +105,7 @@ The reservation is tied to the resolved hub UID. If a named hub project is
 deleted and recreated, the replacement has a different UID and reconciliation
 reports a conflict instead of silently enrolling it. Before local adoption the
 category is `configuration_conflict`; after binding it is `binding_conflict`. Run
-`kata federation leave <spoke-project>` to clear the old managed reservation,
+`ntsk federation leave <spoke-project>` to clear the old managed reservation,
 verify the mapping, and restart the daemon to enroll the intended project.
 
 Reconciliation starts in the background after storage and the federation
@@ -124,7 +124,7 @@ the replica back to standalone; configuration removal is not teardown. Leave
 explicitly when that is the intended operation:
 
 ```sh
-kata federation leave spoke-project
+ntsk federation leave spoke-project
 ```
 
 Leave also cleans up exact config-managed credential reservations from an
@@ -150,13 +150,13 @@ changing the named `[[daemon]]` entry and restarting the spoke daemon so it has
 loaded the new catalog, migrate one spoke explicitly:
 
 ```sh
-kata federation rebind spoke-project --hub primary-hub
+ntsk federation rebind spoke-project --hub primary-hub
 ```
 
 Or attempt every local spoke independently:
 
 ```sh
-kata federation rebind --all --hub primary-hub
+ntsk federation rebind --all --hub primary-hub
 ```
 
 `--daemon` selects the spoke daemon that owns the binding and credential;
@@ -248,16 +248,16 @@ Fill in these values once:
 | `<spoke-worktree>` | `~/src/local-tool` | Worktree for the spoke project when the spoke is a local workstation. |
 | `<actor>` | `wesm` | Actor bound to this spoke enrollment. In identity mode this comes from `<personal-identity-token>`. |
 | `<personal-identity-token>` | secret | DB-backed hub token for your actor. |
-| `<spoke-instance-uid>` | `01H...` | Printed by `kata federation identity` on the spoke daemon. |
-| `<enrollment-token>` | secret | Printed by `kata federation enroll` on the hub. |
+| `<spoke-instance-uid>` | `01H...` | Printed by `ntsk federation identity` on the spoke daemon. |
+| `<enrollment-token>` | secret | Printed by `ntsk federation enroll` on the hub. |
 
 Do not infer these values from one another. In particular, the direct hub token
 and the enrollment token are different secrets, and the spoke instance UID must
 come from the spoke daemon, not the hub.
 
-Before starting, make sure normal `kata ...` commands target the spoke being
-enrolled, not the hub. For a remote spoke, set `KATA_SERVER` to the spoke URL.
-For an implicit local spoke, leave `KATA_SERVER` unset. `federation enroll`
+Before starting, make sure normal `ntsk ...` commands target the spoke being
+enrolled, not the hub. For a remote spoke, set `NTSK_SERVER` to the spoke URL.
+For an implicit local spoke, leave `NTSK_SERVER` unset. `federation enroll`
 reaches the hub through `--hub-url`; `identity`, spoke project detection, and
 `join` use the default/spoke daemon.
 
@@ -265,7 +265,7 @@ Step 1: get the spoke instance UID from the spoke daemon:
 
 ```sh
 cd <spoke-worktree>
-kata federation identity
+ntsk federation identity
 ```
 
 Expected shape:
@@ -274,16 +274,16 @@ Expected shape:
 instance: <spoke-instance-uid>
 ```
 
-Step 2: create the hub enrollment from the same machine. Leave normal kata
+Step 2: create the hub enrollment from the same machine. Leave normal ntsk
 commands pointed at the spoke daemon; `--hub-url` is the explicit hub API
-target for this command, and `KATA_AUTH_TOKEN` is the hub daemon API token. If
+target for this command, and `NTSK_AUTH_TOKEN` is the hub daemon API token. If
 `<hub-project>` does not already exist on the hub, this command creates it
 before enabling federation and creating the enrollment:
 
 ```sh
-export KATA_AUTH_TOKEN=<personal-identity-token>
+export NTSK_AUTH_TOKEN=<personal-identity-token>
 
-kata federation enroll --project <hub-project> \
+ntsk federation enroll --project <hub-project> \
   --spoke-instance <spoke-instance-uid> \
   --hub-url <hub-api-url> \
   --actor <actor>
@@ -293,7 +293,7 @@ Expected shape:
 
 ```text
 enrolled <spoke-instance-uid> for <hub-project>
-join: kata federation join --project <hub-project> --hub-url <hub-api-url> --hub-project-id <hub-project-id> --token <enrollment-token> --capabilities pull,push,lease --actor <actor> --push --adopt-existing
+join: ntsk federation join --project <hub-project> --hub-url <hub-api-url> --hub-project-id <hub-project-id> --token <enrollment-token> --capabilities pull,push,lease --actor <actor> --push --adopt-existing
 ```
 
 When a spoke project named `<hub-project>` already exists, the printed command
@@ -301,13 +301,13 @@ includes `--adopt-existing`. If no spoke project with that name exists, the
 printed command omits `--adopt-existing` and `join` creates a new spoke
 replica. If the spoke project name differs from the hub project name, replace
 the printed `--project <hub-project>` with `--project <spoke-project>`, and
-create the enrollment with `kata federation enroll --adopt-existing` so the
+create the enrollment with `ntsk federation enroll --adopt-existing` so the
 token is marked for adoption snapshots.
 
 Before enrollment, clean current-state data that should not appear in baseline
-snapshots. Use `kata comment edit <ref> <comment-uid> --body ...` to replace
+snapshots. Use `ntsk comment edit <ref> <comment-uid> --body ...` to replace
 comment text while preserving the comment's UID, author, and timestamp. Use
-`kata projects rewrite-author <project> --from <old-author> --to
+`ntsk projects rewrite-author <project> --from <old-author> --to
 <new-author>` to rewrite exact current-row author identities across issue
 authors, issue owners, comment authors, and link authors. These are
 pre-federation hygiene tools; they do not redact historical event logs that
@@ -318,7 +318,7 @@ Step 3: run the printed join command against the spoke daemon:
 ```sh
 cd <spoke-worktree>
 
-kata federation join --project <spoke-project> \
+ntsk federation join --project <spoke-project> \
   --hub-url <hub-api-url> \
   --hub-project-id <hub-project-id> \
   --token <enrollment-token> \
@@ -332,8 +332,8 @@ Step 4: verify from both sides. First create or inspect work locally:
 
 ```sh
 cd <spoke-worktree>
-kata create "verify federation sync"
-kata federation status
+ntsk create "verify federation sync"
+ntsk federation status
 ```
 
 Then inspect the central hub using your normal direct hub administration
@@ -349,9 +349,9 @@ lease requests. Use this only on trusted private networks; use HTTPS for public
 networks.
 
 ```sh
-export KATA_AUTH_TOKEN=<personal-identity-token>
+export NTSK_AUTH_TOKEN=<personal-identity-token>
 
-kata federation enroll --project <hub-project> \
+ntsk federation enroll --project <hub-project> \
   --spoke-instance <spoke-instance-uid> \
   --hub-url http://hub.internal:7787 \
   --actor <actor> \
@@ -364,7 +364,7 @@ joining locally:
 ```sh
 cd <spoke-worktree>
 
-kata federation join --project <spoke-project> \
+ntsk federation join --project <spoke-project> \
   --hub-url http://hub.internal:7787 \
   --hub-project-id <hub-project-id> \
   --token <enrollment-token> \
@@ -380,13 +380,13 @@ kata federation join --project <spoke-project> \
 Create or register the project explicitly when you want a separate setup step:
 
 ```sh
-kata init --project fedlab
+ntsk init --project fedlab
 ```
 
 Enable federation explicitly when you want a visible enable step:
 
 ```sh
-kata federation enable --project fedlab
+ntsk federation enable --project fedlab
 ```
 
 Enrollment creates the hub project if it does not already exist, and
@@ -395,16 +395,16 @@ auto-enables the project if it is not already federated.
 Get each spoke's instance UID from that spoke daemon:
 
 ```sh
-kata federation identity
+ntsk federation identity
 ```
 
 Create one enrollment per trusted spoke. `--hub-url` selects the hub daemon for
-this command, and `KATA_AUTH_TOKEN` or `[auth].token` authenticates the hub API
+this command, and `NTSK_AUTH_TOKEN` or `[auth].token` authenticates the hub API
 request:
 
 ```sh
-export KATA_AUTH_TOKEN=<personal-identity-token>
-kata federation enroll --project fedlab \
+export NTSK_AUTH_TOKEN=<personal-identity-token>
+ntsk federation enroll --project fedlab \
   --spoke-instance 01H... \
   --hub-url http://100.64.0.5:7787 \
   --actor wesm
@@ -418,11 +418,11 @@ The `--hub-url` value is the URL the spoke will store and use later for pull,
 push, and lease transport.
 
 Manual `--hub-url` values may include a reverse-proxy path prefix, such as
-`https://hub.example/kata`; the prefix is retained for later federation
+`https://hub.example/ntsk`; the prefix is retained for later federation
 requests. They must be HTTP(S) base URLs without user info, a query, or a
 fragment.
 
-The CLI prints a pasteable `kata federation join ...` command containing the
+The CLI prints a pasteable `ntsk federation join ...` command containing the
 generated token. Treat that command as secret-bearing material.
 
 The CLI exposes capabilities as `pull,push,lease`. The daemon stores the lease
@@ -433,7 +433,7 @@ capability internally as `claim`.
 Run the join command printed by `enroll` against the spoke daemon:
 
 ```sh
-kata federation join --project fedlab \
+ntsk federation join --project fedlab \
   --hub-url http://100.64.0.5:7787 \
   --hub-project-id 1 \
   --token ... \
@@ -451,7 +451,7 @@ When the hub is reached over plain HTTP through a private overlay hostname
 rather than a literal non-public IP address, opt in explicitly:
 
 ```sh
-kata federation join --project fedlab \
+ntsk federation join --project fedlab \
   --hub-url http://hub.internal:7787 \
   --hub-project-id 1 \
   --token ... \
@@ -482,7 +482,7 @@ enrollment token created with adoption enabled and add `--adopt-existing` to the
 join command. Adoption requires `--push`:
 
 ```sh
-kata federation join --project fedlab \
+ntsk federation join --project fedlab \
   --hub-url http://100.64.0.5:7787 \
   --hub-project-id 1 \
   --token ... \
@@ -492,7 +492,7 @@ kata federation join --project fedlab \
 ```
 
 The spoke and hub project names do not have to match. For that flow, run
-`kata federation enroll --adopt-existing`, then select the spoke project with
+`ntsk federation enroll --adopt-existing`, then select the spoke project with
 `--project` in the printed join command and the hub project with the hub
 selector.
 
@@ -512,8 +512,8 @@ content authors.
 
 > **Preserving the pre-adoption timeline:** Adoption is a cutover, not an
 > in-place history merge. If you need the old local event timeline for audit or
-> rollback context, run `kata --project <project> export --output <path>.jsonl`
-> before `kata federation join --adopt-existing`. kata does not currently keep a
+> rollback context, run `ntsk --project <project> export --output <path>.jsonl`
+> before `ntsk federation join --adopt-existing`. ntsk does not currently keep a
 > separate in-product archive of pre-adoption events.
 
 Adopted issues become ordinary federated spoke issues. You can keep editing
@@ -521,12 +521,12 @@ them locally; acquire a hub lease only when you want exclusive coordination.
 
 ## Leaving a federation
 
-`kata federation leave` is the inverse of `join`: it revokes the spoke's hub
+`ntsk federation leave` is the inverse of `join`: it revokes the spoke's hub
 enrollment, then tears down the local spoke state so the project becomes an
 ordinary standalone local project again.
 
 ```sh
-kata federation leave <project>
+ntsk federation leave <project>
 ```
 
 By default this **detaches**: the local `federation_bindings`,
@@ -539,7 +539,7 @@ For config-driven federation, leave also removes the exact managed credential
 reservation whether reconciliation stopped before or after adoption. If the
 credential changes while leave is cleaning it up, the API returns
 `federation_credential_conflict`; resolve the conflict in `credentials.toml`
-and retry `kata federation leave <project>`.
+and retry `ntsk federation leave <project>`.
 
 After confirmation, the CLI asks the spoke daemon to prepare the leave before
 it contacts the hub. Preparation durably marks a config-managed reservation,
@@ -551,11 +551,11 @@ re-enrollment and carries the cleanup forward. A successful leave suppresses
 the still-configured mapping until the daemon restarts.
 
 Add `--delete` to also archive the now-standalone project (reversible with
-`kata projects restore`); `--delete --force` archives even when the project has
+`ntsk projects restore`); `--delete --force` archives even when the project has
 open issues:
 
 ```sh
-kata federation leave <project> --delete
+ntsk federation leave <project> --delete
 ```
 
 If the project still has open issues and you do not pass `--force`, the leave
@@ -572,7 +572,7 @@ spoke "hub-revoked, locally intact"; re-running `leave --delete --local-only`
 Hub admin auth for the revoke is resolved, in order: `--hub-token`, the
 `--hub <name>` daemon-catalog entry, then the catalog entry whose URL matches
 the binding's hub URL. With no hub credential the revoke request is sent
-**unauthenticated** — the local daemon's global `KATA_AUTH_TOKEN` /
+**unauthenticated** — the local daemon's global `NTSK_AUTH_TOKEN` /
 `[auth].token` is never sent to the hub origin implicitly, so a token-protected
 hub requires `--hub-token`, a catalog entry, or `--local-only`. The hub URL
 itself always comes from the binding, and a catalog token is only ever sent to
@@ -587,7 +587,7 @@ opt-in is recorded on the binding itself (as well as in the credential), so
 the leave-time hub client can carry a bearer token to the plaintext hostname
 even after a partial leave lost `credentials.toml`. A same-origin catalog
 entry with `allow_insecure = true` also restores the opt-in, and
-`kata federation leave --allow-insecure` asserts it explicitly when no local
+`ntsk federation leave --allow-insecure` asserts it explicitly when no local
 record of it survives. Without one of those, a token-bearing request to a
 plaintext hostname is refused before any network I/O. Leave also warns when the hub holds a
 matching **global** enrollment (no project scope) for this spoke: it still
@@ -599,15 +599,15 @@ enrollment(s) still authorize the hub project, the leave **aborts** and names
 them instead of treating zero matches as success — the instance UID can change
 after a clone/import, or the enrollment may have been created for another
 instance (including another spoke of a shared hub project). Revoke the right
-one with `kata federation revoke <id>` on the hub, or rerun with
+one with `ntsk federation revoke <id>` on the hub, or rerun with
 `--local-only`.
 
 If the hub is unreachable, `--local-only` tears down the local spoke without
 contacting the hub. The enrollment token then **remains valid** until you run
-`kata federation revoke <enrollment-id>` on the hub yourself:
+`ntsk federation revoke <enrollment-id>` on the hub yourself:
 
 ```sh
-kata federation leave <project> --local-only
+ntsk federation leave <project> --local-only
 ```
 
 Leaving is idempotent: running it on a project that is already standalone
@@ -617,11 +617,11 @@ on a standalone project still archives it. An archive-leave retry on an
 already-archived project also resumes instead of erroring: it detaches a
 surviving binding, deletes a stale credential, and reports `archived=false`
 for that call. The leave command resolves archived projects for its argument
-and `--project` forms, so rerunning the same `kata federation leave
+and `--project` forms, so rerunning the same `ntsk federation leave
 <project>` completes the pending cleanup directly. A binding surviving on an
 archived project takes the normal bound path: the hub revoke runs (it is
 idempotent, so a retry whose enrollment was already revoked is a no-op, while
-a spoke archived via `kata projects remove` — which does not revoke — gets
+a spoke archived via `ntsk projects remove` — which does not revoke — gets
 its enrollment revoked instead of silently stranded), then the local teardown
 finishes. `--local-only` remains the unreachable-hub escape.
 
@@ -639,7 +639,7 @@ UID. A later `join` for that hub project recognizes this and **rejoins** —
 rebinding the existing local project instead of creating a second replica:
 
 ```sh
-kata federation join --project <spoke-project> --hub-url <url> \
+ntsk federation join --project <spoke-project> --hub-url <url> \
   --hub-project-id <id> --token <fresh-enrollment-token> --actor <actor> --push
 ```
 
@@ -653,7 +653,7 @@ rejected by the hub and quarantined.
 A join that names a *different* project while a local project still holds the
 hub project's UID is refused with `federation_rejoin_name_mismatch`, which
 names the holder — rerun the join with `--project <holder>` to rejoin it. An
-archived holder must be restored (`kata projects restore`) first.
+archived holder must be restored (`ntsk projects restore`) first.
 
 In the TUI, selecting a hub project whose identity is already held by a local
 unbound project presents the operation as **rejoin** of that project rather
@@ -687,7 +687,7 @@ they cannot change link state. Link mutations, snapshots, and issue lifecycle
 events that can change endpoint resolution still run the full reconciliation.
 
 Federation push and poll requests have a 60-second default budget, separate
-from the shorter interactive CLI default. `KATA_HTTP_TIMEOUT` overrides that
+from the shorter interactive CLI default. `NTSK_HTTP_TIMEOUT` overrides that
 budget when a large, healthy hub needs more time. A timed-out request leaves
 the cursor unchanged and retries through the normal sync loop.
 
@@ -737,38 +737,38 @@ violation in that owning project.
 ## Operator commands
 
 ```sh
-kata federation identity
-kata federation enable --project <project>
-kata federation enroll --project <project> --spoke-instance <uid> --hub-url <url> \
+ntsk federation identity
+ntsk federation enable --project <project>
+ntsk federation enroll --project <project> --spoke-instance <uid> --hub-url <url> \
   --actor <actor> [--allow-insecure]
-kata federation join --project <project> --hub-url <url> --hub-project-id <id> \
+ntsk federation join --project <project> --hub-url <url> --hub-project-id <id> \
   --token <token> --actor <actor> [--push]
-kata federation enroll --project <project> --spoke-instance <uid> \
+ntsk federation enroll --project <project> --spoke-instance <uid> \
   --hub-url <http-hostname-url> --actor <actor> --allow-insecure
-kata federation join --project <project> --hub-url <http-hostname-url> \
+ntsk federation join --project <project> --hub-url <http-hostname-url> \
   --hub-project-id <id> --token <token> --actor <actor> --allow-insecure [--push]
-kata federation join --project <existing-project> --hub-url <url> \
+ntsk federation join --project <existing-project> --hub-url <url> \
   --hub-project-id <id> --token <token> --actor <actor> --push --adopt-existing
-kata federation enrollments list
-kata federation revoke <enrollment-id>
-kata federation leave <project> [--delete [--force]] [--local-only] [--hub <name>]
-kata federation rebind <project> --hub <name>
-kata federation rebind --all --hub <name>
-kata federation status
-kata federation status --json
-kata federation lease acquire <issue-ref> [--ttl 30m]
-kata federation lease release <issue-ref>
+ntsk federation enrollments list
+ntsk federation revoke <enrollment-id>
+ntsk federation leave <project> [--delete [--force]] [--local-only] [--hub <name>]
+ntsk federation rebind <project> --hub <name>
+ntsk federation rebind --all --hub <name>
+ntsk federation status
+ntsk federation status --json
+ntsk federation lease acquire <issue-ref> [--ttl 30m]
+ntsk federation lease release <issue-ref>
 ```
 
-`kata federation enroll --project <project>` creates `<project>` on the hub
+`ntsk federation enroll --project <project>` creates `<project>` on the hub
 when it does not already exist, then enables federation and creates the
 enrollment.
 
-`kata federation status` reports local bindings, enabled/push state, cursors,
+`ntsk federation status` reports local bindings, enabled/push state, cursors,
 pending push depth, sync timestamps, enrollment counts, lease counts,
 quarantine counts, reset blockers, and recent lease violations. Use
-`kata federation quarantine list` to inspect every active quarantine and
-`kata federation quarantine show <id>` to see its complete retained event UID
+`ntsk federation quarantine list` to inspect every active quarantine and
+`ntsk federation quarantine show <id>` to see its complete retained event UID
 list and error. The TUI shows the same retained errors in a spoke row's detail
 view.
 
@@ -781,7 +781,7 @@ version skew: it records the sync error, leaves the push cursor unchanged, does
 not create quarantine, and retries on later sync passes.
 
 Operationally, upgrade hubs before push-enabled spokes. If a spoke runs ahead
-of its hub, `kata federation status` will show pending push and the last
+of its hub, `ntsk federation status` will show pending push and the last
 schema-skew error until the hub catches up. After the hub is upgraded, the next
 sync retries the same pending events automatically.
 
@@ -793,11 +793,11 @@ Legacy v0.9 directional unlink payloads are also outside the supported ingest
 contract. `blocks` and `parent` unlinks must include storage-oriented
 `link_from_uid` and `link_to_uid`; the hub rejects events that omit them and
 never guesses orientation from the current graph. Such a validation quarantine
-is not released by upgrading or retrying because kata does not rewrite the
+is not released by upgrading or retrying because ntsk does not rewrite the
 stored event. Handle it through the normal explicit quarantine disposition
 workflow.
 
-Older kata builds may already have quarantined a batch after a transient
+Older ntsk builds may already have quarantined a batch after a transient
 schema-skew rejection. After upgrading the hub, upgrade and restart each spoke
 on a build with this compatibility behavior. The next sync auto-releases that
 legacy schema-skew quarantine and re-sends the same events without advancing
@@ -811,11 +811,11 @@ batch. Quarantine blocks further push and can block reset.
 Inspect the retained event range and error before choosing any disposition:
 
 ```sh
-kata federation quarantine list
-kata federation quarantine show <id>
+ntsk federation quarantine list
+ntsk federation quarantine show <id>
 ```
 
-Do not edit kata's SQLite database to clear a quarantine or advance a cursor.
+Do not edit ntsk's SQLite database to clear a quarantine or advance a cursor.
 Those changes bypass the retry and audit transitions and can silently strand
 events. A compatible spoke automatically releases and resends a push
 quarantine whose retained error has the exact former cross-project peer
@@ -829,7 +829,7 @@ before another network request. Fix the root cause and explicitly retry other
 recoverable push quarantines:
 
 ```sh
-kata federation quarantine retry <id> \
+ntsk federation quarantine retry <id> \
   --confirm "RETRY FEDERATION BATCH <id>" \
   --reason "hub upgraded"
 ```
@@ -847,7 +847,7 @@ Intentionally skip only when the operator accepts that local events will not be
 federated:
 
 ```sh
-kata federation quarantine skip <id> \
+ntsk federation quarantine skip <id> \
   --confirm "SKIP FEDERATION BATCH <id>" \
   --reason "operator accepted the skipped outbound batch"
 ```
@@ -908,9 +908,9 @@ Federation has expected stale or deferred states:
 
 The actor-bound federation schema is a v13 JSONL cutover. Existing unbound hub
 enrollments are not imported because they cannot be made actor-safe; create new
-enrollments with `kata federation enroll --actor <actor>`. Existing
+enrollments with `ntsk federation enroll --actor <actor>`. Existing
 push-enabled spoke bindings without a stored actor are imported with push
-disabled, so those spokes must re-run `kata federation join --actor <actor> --push`
+disabled, so those spokes must re-run `ntsk federation join --actor <actor> --push`
 before local-origin work can sync to the hub again.
 
 Use a shared daemon when those trade-offs are unacceptable.

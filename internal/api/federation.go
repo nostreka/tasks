@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // EnableProjectFederationRequest enables pull federation on one hub project.

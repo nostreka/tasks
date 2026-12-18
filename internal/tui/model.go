@@ -213,10 +213,10 @@ func initialModel(opts Options) Model {
 	}
 }
 
-// resolveTUIActor mirrors cmd/kata's actor precedence without --as or the
-// final git lookup: KATA_AUTHOR > USER > anonymous.
+// resolveTUIActor mirrors cmd/ntsk's actor precedence without --as or the
+// final git lookup: NTSK_AUTHOR > USER > anonymous.
 func resolveTUIActor() string {
-	if v := os.Getenv("KATA_AUTHOR"); v != "" {
+	if v := os.Getenv("NTSK_AUTHOR"); v != "" {
 		return v
 	}
 	if v := os.Getenv("USER"); v != "" {
@@ -703,7 +703,7 @@ func (m Model) routeTopLevel(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case tea.BackgroundColorMsg:
 		// The terminal answered Init's in-loop background query. Only
-		// colorAuto consults the answer — explicit KATA_COLOR_MODE
+		// colorAuto consults the answer — explicit NTSK_COLOR_MODE
 		// values already pinned the palette at boot.
 		if activeColorMode == colorAuto {
 			applyColorMode(colorAuto, msg.IsDark())
@@ -2284,7 +2284,7 @@ func (m Model) maybeRefetchOpenDetail(msg eventReceivedMsg) tea.Cmd {
 // and wins whenever the event carries any peer UID. ref is the
 // short_id snapshot used as a fallback only when no UIDs are present
 // (currently unused in steady state — all daemon-emitted events post-
-// kata#1 carry UIDs).
+// ntsk#1 carry UIDs).
 //
 // UID-priority rule: if the event carries any UIDs for a particular
 // match channel, the short_id fallback for THAT channel is suppressed.

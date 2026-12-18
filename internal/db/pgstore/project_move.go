@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // MoveIssueProject rehomes one active, non-recurring issue while preserving

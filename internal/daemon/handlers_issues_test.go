@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testenv"
+	"github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/testenv"
-	"go.kenn.io/kata/internal/uid"
 )
 
 func TestCreateIssue_IdentityModeOverridesBodyActor(t *testing.T) {
@@ -467,7 +467,7 @@ func TestEditIssueExternalRootContentOwnedReturnsNeutralConflict(t *testing.T) {
 		} `json:"error"`
 	}
 	require.NoError(t, json.Unmarshal(raw, &envelope))
-	assert.Contains(t, envelope.Error.Hint, "kata bridge unbind <issue-ref>")
+	assert.Contains(t, envelope.Error.Hint, "ntsk bridge unbind <issue-ref>")
 	assert.NotContains(t, string(raw), "example-connector")
 	assert.NotContains(t, string(raw), "opaque-root-key")
 	stored, readErr := env.DB.IssueByID(context.Background(), issue.ID)
@@ -784,7 +784,7 @@ func TestEditIssue_LinksDelta_SetParent(t *testing.T) {
 
 // TestEditIssue_LinksDelta_RemoveBlocksAfterPeerSoftDeleted pins that
 // soft-deleting one end of a link does NOT prevent the other end from
-// removing the link via `kata edit --remove-blocks N`. The link row is
+// removing the link via `ntsk edit --remove-blocks N`. The link row is
 // real and the user can still ask to clean it up; the peer's open/
 // closed/deleted state is irrelevant for addressing the link.
 func TestEditIssue_LinksDelta_RemoveBlocksAfterPeerSoftDeleted(t *testing.T) {
@@ -1332,7 +1332,7 @@ func TestEditIssue_Priority_BothFlagsRejected(t *testing.T) {
 // a PATCH that includes a field flag whose value already matches the
 // row must NOT emit issue.updated, must NOT bump updated_at, and must
 // NOT report changed=true. Without this, a request like
-// `kata edit X --title "(current title)" --remove-blocks Y` fires
+// `ntsk edit X --title "(current title)" --remove-blocks Y` fires
 // hooks/digest activity for a non-mutation, breaking the
 // idempotency contract the patch establishes.
 func TestEditIssue_FieldsUnchanged_NoOp(t *testing.T) {
@@ -2049,7 +2049,7 @@ func TestCreate_IdempotencyDeletedIs409(t *testing.T) {
 	// Look up the original issue's short_id to pin the hint format.
 	deletedIssue, err := h.DB().IssueByID(context.Background(), firstResp.Issue.ID)
 	require.NoError(t, err)
-	assert.Contains(t, string(second.body), "kata restore "+deletedIssue.ShortID,
+	assert.Contains(t, string(second.body), "ntsk restore "+deletedIssue.ShortID,
 		"hint must point at the restore command")
 }
 
@@ -2228,7 +2228,7 @@ func TestListIssues_IncludesBlockerMetadata(t *testing.T) {
 
 // TestListIssues_BlockedByPeerCarriesStatus pins that a list response's
 // blocked_by LinkPeer entries carry the blocker issue's own status (0.9.0),
-// so `kata list` human output can render a blocked glyph without a
+// so `ntsk list` human output can render a blocked glyph without a
 // per-peer lookup. Status must reflect the blocker's current state: open
 // while unresolved, closed once the blocker is closed.
 func TestListIssues_BlockedByPeerCarriesStatus(t *testing.T) {
@@ -2272,7 +2272,7 @@ func TestListIssues_BlockedByPeerCarriesStatus(t *testing.T) {
 // project, false when the only blocker's project is archived — mirroring the
 // ready predicate. Crucially it also asserts wire completeness: the
 // archived-project blocker still appears in blocked_by (relationship
-// hydration is not display policy), so `kata show`/`kata list --json`
+// hydration is not display policy), so `ntsk show`/`ntsk list --json`
 // consumers see the full edge set even though the row reads as unblocked.
 func TestListIssues_BlockedFieldFollowsReadyPredicate(t *testing.T) {
 	env := testenv.New(t)

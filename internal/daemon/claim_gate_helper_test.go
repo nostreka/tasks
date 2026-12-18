@@ -12,11 +12,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 func TestClaimGateHelperBypassesProjectsWithoutEnabledFederation(t *testing.T) {
@@ -298,9 +298,9 @@ func TestClaimGateHelperPullOnlySpokeRejectsEvenWithCachedClaim(t *testing.T) {
 func openClaimGateHelperDB(t *testing.T) *sqlitestore.Store {
 	t.Helper()
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
+	t.Setenv("NTSK_HOME", home)
 	ctx := context.Background()
-	store, err := sqlitestore.Open(ctx, filepath.Join(home, "kata.db"))
+	store, err := sqlitestore.Open(ctx, filepath.Join(home, "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	return store

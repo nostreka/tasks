@@ -20,28 +20,28 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/time/rate"
 
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	kataclient "go.kenn.io/kata/pkg/client"
-	"go.kenn.io/kata/pkg/client/generated"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	kataclient "github.com/nostreka/tasks/pkg/client"
+	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
 var sectionLoaderNames = []string{
-	"kata.load_activity",
-	"kata.load_external_roots",
-	"kata.load_federation",
-	"kata.load_import",
-	"kata.load_issue_discovery",
-	"kata.load_issue_lifecycle",
-	"kata.load_issue_mutation",
-	"kata.load_leases",
-	"kata.load_projects",
-	"kata.load_recurrence",
-	"kata.load_storage",
-	"kata.load_sync",
-	"kata.load_system",
-	"kata.load_tokens",
+	"tasks.load_activity",
+	"tasks.load_external_roots",
+	"tasks.load_federation",
+	"tasks.load_import",
+	"tasks.load_issue_discovery",
+	"tasks.load_issue_lifecycle",
+	"tasks.load_issue_mutation",
+	"tasks.load_leases",
+	"tasks.load_projects",
+	"tasks.load_recurrence",
+	"tasks.load_storage",
+	"tasks.load_sync",
+	"tasks.load_system",
+	"tasks.load_tokens",
 }
 
 func TestServerPublishesOnlySectionLoadersInitially(t *testing.T) {
@@ -68,7 +68,7 @@ func TestSectionLoaderActivatesOnlyItsTypedToolsAndIsIdempotent(t *testing.T) {
 
 	for range 2 {
 		result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-			Name: "kata.load_activity", Arguments: map[string]any{},
+			Name: "tasks.load_activity", Arguments: map[string]any{},
 		})
 		require.NoError(t, err)
 		require.False(t, result.IsError)
@@ -76,13 +76,13 @@ func TestSectionLoaderActivatesOnlyItsTypedToolsAndIsIdempotent(t *testing.T) {
 		require.NoError(t, json.Unmarshal(mustJSON(t, result.StructuredContent), &output))
 		require.Equal(t, ToolSectionOutput{
 			Section: "activity", Available: true, Loaded: true,
-			Tools: []string{"kata.digest", "kata.events"},
+			Tools: []string{"tasks.digest", "tasks.events"},
 		}, output)
 	}
 
 	result, err := session.ListTools(t.Context(), nil)
 	require.NoError(t, err)
-	want := append(append([]string(nil), sectionLoaderNames...), "kata.digest", "kata.events")
+	want := append(append([]string(nil), sectionLoaderNames...), "tasks.digest", "tasks.events")
 	sort.Strings(want)
 	require.Equal(t, want, toolNames(result.Tools))
 }
@@ -94,7 +94,7 @@ func TestTokenSectionRequiresExplicitStartupCapability(t *testing.T) {
 	})
 
 	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.load_tokens", Arguments: map[string]any{},
+		Name: "tasks.load_tokens", Arguments: map[string]any{},
 	})
 	require.NoError(t, err)
 	require.False(t, result.IsError)
@@ -108,7 +108,7 @@ func TestTokenSectionRequiresExplicitStartupCapability(t *testing.T) {
 		Actor: "example-agent", Version: "test-version",
 	})
 	result, err = enabled.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.load_tokens", Arguments: map[string]any{},
+		Name: "tasks.load_tokens", Arguments: map[string]any{},
 	})
 	require.NoError(t, err)
 	require.False(t, result.IsError)
@@ -126,7 +126,7 @@ func TestServerPublishesCurrentToolsOnly(t *testing.T) {
 	initialized := session.InitializeResult()
 	require.Equal(t, currentProtocolVersion, initialized.ProtocolVersion)
 	require.NotNil(t, initialized.ServerInfo)
-	require.Equal(t, "kata", initialized.ServerInfo.Name)
+	require.Equal(t, "tasks", initialized.ServerInfo.Name)
 	require.Equal(t, "test-version", initialized.ServerInfo.Version)
 	require.NotNil(t, initialized.Capabilities.Tools)
 	require.True(t, initialized.Capabilities.Tools.ListChanged)
@@ -141,99 +141,99 @@ func TestServerPublishesCurrentToolsOnly(t *testing.T) {
 	require.Equal(t, "private", result.CacheScope)
 
 	wantNames := []string{
-		"kata.audit_closes",
-		"kata.bridge_bind",
-		"kata.bridge_pause",
-		"kata.bridge_reconcile",
-		"kata.bridge_resolve_comment",
-		"kata.bridge_resolve_field",
-		"kata.bridge_resume",
-		"kata.bridge_show",
-		"kata.bridge_unbind",
-		"kata.claim",
-		"kata.close",
-		"kata.comment",
-		"kata.connector_field_map",
-		"kata.connector_field_unmap",
-		"kata.connector_fields",
-		"kata.connectors",
-		"kata.create",
-		"kata.delete",
-		"kata.digest",
-		"kata.edit",
-		"kata.edit_comment",
-		"kata.events",
-		"kata.federation_enrollment_revoke",
-		"kata.federation_leave",
-		"kata.federation_quarantine",
-		"kata.federation_rebind",
-		"kata.federation_status",
-		"kata.graph",
-		"kata.import_issues",
-		"kata.labels",
-		"kata.lease",
-		"kata.lease_force_release",
-		"kata.lease_status",
-		"kata.lease_steal",
-		"kata.list",
-		"kata.move",
-		"kata.next",
-		"kata.project_create",
-		"kata.project_merge",
-		"kata.project_purge",
-		"kata.project_remove",
-		"kata.project_restore",
-		"kata.project_update",
-		"kata.projects",
-		"kata.purge",
-		"kata.ready",
-		"kata.recurrence_delete",
-		"kata.recurrence_update",
-		"kata.recurrences",
-		"kata.reopen",
-		"kata.restore",
-		"kata.search",
-		"kata.set_deadline",
-		"kata.set_label",
-		"kata.set_metadata",
-		"kata.set_schedule",
-		"kata.show",
-		"kata.sync_once",
-		"kata.sync_status",
-		"kata.sync_update",
-		"kata.system",
-		"kata.token_create",
-		"kata.token_revoke",
-		"kata.tokens",
-		"kata.wait",
+		"tasks.audit_closes",
+		"tasks.bridge_bind",
+		"tasks.bridge_pause",
+		"tasks.bridge_reconcile",
+		"tasks.bridge_resolve_comment",
+		"tasks.bridge_resolve_field",
+		"tasks.bridge_resume",
+		"tasks.bridge_show",
+		"tasks.bridge_unbind",
+		"tasks.claim",
+		"tasks.close",
+		"tasks.comment",
+		"tasks.connector_field_map",
+		"tasks.connector_field_unmap",
+		"tasks.connector_fields",
+		"tasks.connectors",
+		"tasks.create",
+		"tasks.delete",
+		"tasks.digest",
+		"tasks.edit",
+		"tasks.edit_comment",
+		"tasks.events",
+		"tasks.federation_enrollment_revoke",
+		"tasks.federation_leave",
+		"tasks.federation_quarantine",
+		"tasks.federation_rebind",
+		"tasks.federation_status",
+		"tasks.graph",
+		"tasks.import_issues",
+		"tasks.labels",
+		"tasks.lease",
+		"tasks.lease_force_release",
+		"tasks.lease_status",
+		"tasks.lease_steal",
+		"tasks.list",
+		"tasks.move",
+		"tasks.next",
+		"tasks.project_create",
+		"tasks.project_merge",
+		"tasks.project_purge",
+		"tasks.project_remove",
+		"tasks.project_restore",
+		"tasks.project_update",
+		"tasks.projects",
+		"tasks.purge",
+		"tasks.ready",
+		"tasks.recurrence_delete",
+		"tasks.recurrence_update",
+		"tasks.recurrences",
+		"tasks.reopen",
+		"tasks.restore",
+		"tasks.search",
+		"tasks.set_deadline",
+		"tasks.set_label",
+		"tasks.set_metadata",
+		"tasks.set_schedule",
+		"tasks.show",
+		"tasks.sync_once",
+		"tasks.sync_status",
+		"tasks.sync_update",
+		"tasks.system",
+		"tasks.token_create",
+		"tasks.token_revoke",
+		"tasks.tokens",
+		"tasks.wait",
 	}
 	wantNames = append(wantNames, sectionLoaderNames...)
 	sort.Strings(wantNames)
 	gotNames := make([]string, 0, len(result.Tools))
 	projectSelectors := map[string]bool{
-		"kata.audit_closes": true,
-		"kata.create":       true, "kata.digest": true, "kata.events": true,
-		"kata.federation_leave": true, "kata.federation_quarantine": true, "kata.federation_rebind": true,
-		"kata.import_issues": true, "kata.labels": true, "kata.list": true, "kata.next": true,
-		"kata.project_purge": true, "kata.project_remove": true, "kata.project_restore": true,
-		"kata.project_update": true, "kata.projects": true, "kata.ready": true,
-		"kata.recurrence_delete": true, "kata.recurrence_update": true, "kata.recurrences": true,
-		"kata.search": true, "kata.sync_once": true, "kata.sync_status": true, "kata.sync_update": true,
+		"tasks.audit_closes": true,
+		"tasks.create":       true, "tasks.digest": true, "tasks.events": true,
+		"tasks.federation_leave": true, "tasks.federation_quarantine": true, "tasks.federation_rebind": true,
+		"tasks.import_issues": true, "tasks.labels": true, "tasks.list": true, "tasks.next": true,
+		"tasks.project_purge": true, "tasks.project_remove": true, "tasks.project_restore": true,
+		"tasks.project_update": true, "tasks.projects": true, "tasks.ready": true,
+		"tasks.recurrence_delete": true, "tasks.recurrence_update": true, "tasks.recurrences": true,
+		"tasks.search": true, "tasks.sync_once": true, "tasks.sync_status": true, "tasks.sync_update": true,
 	}
 	openWorld := map[string]bool{
-		"kata.bridge_bind":                  true,
-		"kata.bridge_reconcile":             true,
-		"kata.bridge_resolve_comment":       true,
-		"kata.bridge_resolve_field":         true,
-		"kata.bridge_resume":                true,
-		"kata.connector_field_map":          true,
-		"kata.connector_field_unmap":        true,
-		"kata.connector_fields":             true,
-		"kata.connectors":                   true,
-		"kata.federation_enrollment_revoke": true,
-		"kata.federation_leave":             true, "kata.federation_quarantine": true,
-		"kata.federation_rebind": true, "kata.federation_status": true, "kata.import_issues": true,
-		"kata.search": true, "kata.sync_once": true, "kata.sync_status": true, "kata.sync_update": true,
+		"tasks.bridge_bind":                  true,
+		"tasks.bridge_reconcile":             true,
+		"tasks.bridge_resolve_comment":       true,
+		"tasks.bridge_resolve_field":         true,
+		"tasks.bridge_resume":                true,
+		"tasks.connector_field_map":          true,
+		"tasks.connector_field_unmap":        true,
+		"tasks.connector_fields":             true,
+		"tasks.connectors":                   true,
+		"tasks.federation_enrollment_revoke": true,
+		"tasks.federation_leave":             true, "tasks.federation_quarantine": true,
+		"tasks.federation_rebind": true, "tasks.federation_status": true, "tasks.import_issues": true,
+		"tasks.search": true, "tasks.sync_once": true, "tasks.sync_status": true, "tasks.sync_update": true,
 	}
 	for _, tool := range result.Tools {
 		gotNames = append(gotNames, tool.Name)
@@ -246,7 +246,7 @@ func TestServerPublishesCurrentToolsOnly(t *testing.T) {
 		require.Equal(t, "object", input["type"], tool.Name)
 		require.Equal(t, false, input["additionalProperties"], tool.Name)
 		properties, _ := input["properties"].(map[string]any)
-		if tool.Name != "kata.audit_closes" {
+		if tool.Name != "tasks.audit_closes" {
 			require.NotContains(t, properties, "actor", tool.Name)
 		}
 		require.Equal(t, projectSelectors[tool.Name], properties["project"] != nil, tool.Name)
@@ -271,27 +271,27 @@ func TestServerToolAnnotationsMatchMutationRisk(t *testing.T) {
 	require.NoError(t, err)
 
 	readOnly := map[string]bool{
-		"kata.audit_closes":      true,
-		"kata.bridge_show":       true,
-		"kata.connector_fields":  true,
-		"kata.connectors":        true,
-		"kata.digest":            true,
-		"kata.events":            true,
-		"kata.federation_status": true,
-		"kata.graph":             true,
-		"kata.labels":            true,
-		"kata.lease_status":      true,
-		"kata.list":              true,
-		"kata.next":              true,
-		"kata.projects":          true,
-		"kata.ready":             true,
-		"kata.recurrences":       true,
-		"kata.search":            true,
-		"kata.show":              true,
-		"kata.sync_status":       true,
-		"kata.system":            true,
-		"kata.tokens":            true,
-		"kata.wait":              true,
+		"tasks.audit_closes":      true,
+		"tasks.bridge_show":       true,
+		"tasks.connector_fields":  true,
+		"tasks.connectors":        true,
+		"tasks.digest":            true,
+		"tasks.events":            true,
+		"tasks.federation_status": true,
+		"tasks.graph":             true,
+		"tasks.labels":            true,
+		"tasks.lease_status":      true,
+		"tasks.list":              true,
+		"tasks.next":              true,
+		"tasks.projects":          true,
+		"tasks.ready":             true,
+		"tasks.recurrences":       true,
+		"tasks.search":            true,
+		"tasks.show":              true,
+		"tasks.sync_status":       true,
+		"tasks.system":            true,
+		"tasks.tokens":            true,
+		"tasks.wait":              true,
 	}
 	for _, name := range sectionLoaderNames {
 		readOnly[name] = true
@@ -299,20 +299,20 @@ func TestServerToolAnnotationsMatchMutationRisk(t *testing.T) {
 	// Mixed-mode tools with any overwriting or removing input (forced
 	// claims, lease release, recurrence patch) advertise destructive.
 	additive := map[string]bool{
-		"kata.comment": true, "kata.create": true,
-		"kata.project_create": true, "kata.project_restore": true,
-		"kata.restore": true, "kata.token_create": true,
+		"tasks.comment": true, "tasks.create": true,
+		"tasks.project_create": true, "tasks.project_restore": true,
+		"tasks.restore": true, "tasks.token_create": true,
 	}
 	nonIdempotentTools := map[string]bool{
 		// Identical retries mint new records: no idempotency key or natural
 		// unique key deduplicates these creations.
-		"kata.token_create":      true,
-		"kata.recurrence_update": true,
+		"tasks.token_create":      true,
+		"tasks.recurrence_update": true,
 		// Identical retries produce additional effects: renew extends the
 		// lease expiry again and a sync pass re-imports from the provider.
-		"kata.lease":            true,
-		"kata.bridge_reconcile": true,
-		"kata.sync_once":        true,
+		"tasks.lease":            true,
+		"tasks.bridge_reconcile": true,
+		"tasks.sync_once":        true,
 	}
 	for _, tool := range result.Tools {
 		annotations := tool.Annotations
@@ -415,7 +415,7 @@ func TestCreateAndCommentRequireIdempotencyKeys(t *testing.T) {
 	for _, tool := range result.Tools {
 		byName[tool.Name] = tool
 	}
-	for _, name := range []string{"kata.create", "kata.comment"} {
+	for _, name := range []string{"tasks.create", "tasks.comment"} {
 		input := schemaObject(t, byName[name].InputSchema)
 		required := input["required"].([]any)
 		require.Contains(t, required, "idempotency_key", name)
@@ -424,33 +424,33 @@ func TestCreateAndCommentRequireIdempotencyKeys(t *testing.T) {
 		require.EqualValues(t, 1, keySchema["minLength"], name)
 	}
 
-	searchProperties := schemaObject(t, byName["kata.search"].InputSchema)["properties"].(map[string]any)
+	searchProperties := schemaObject(t, byName["tasks.search"].InputSchema)["properties"].(map[string]any)
 	require.ElementsMatch(t, []any{"auto", "lexical", "hybrid", "semantic"}, searchProperties["mode"].(map[string]any)["enum"])
 	require.EqualValues(t, 100, searchProperties["limit"].(map[string]any)["maximum"])
 
-	closeProperties := schemaObject(t, byName["kata.close"].InputSchema)["properties"].(map[string]any)
+	closeProperties := schemaObject(t, byName["tasks.close"].InputSchema)["properties"].(map[string]any)
 	require.ElementsMatch(t, []any{"done", "wontfix", "duplicate", "superseded", "audit-no-change"}, closeProperties["reason"].(map[string]any)["enum"])
 	evidenceItems := closeProperties["evidence"].(map[string]any)["items"].(map[string]any)
 	require.Len(t, evidenceItems["oneOf"], 8)
-	require.Len(t, schemaObject(t, byName["kata.close"].InputSchema)["oneOf"], 5)
+	require.Len(t, schemaObject(t, byName["tasks.close"].InputSchema)["oneOf"], 5)
 
-	require.Len(t, schemaObject(t, byName["kata.list"].InputSchema)["allOf"], 1)
-	require.Len(t, schemaObject(t, byName["kata.ready"].InputSchema)["allOf"], 1)
-	require.Len(t, schemaObject(t, byName["kata.edit"].InputSchema)["allOf"], 5)
+	require.Len(t, schemaObject(t, byName["tasks.list"].InputSchema)["allOf"], 1)
+	require.Len(t, schemaObject(t, byName["tasks.ready"].InputSchema)["allOf"], 1)
+	require.Len(t, schemaObject(t, byName["tasks.edit"].InputSchema)["allOf"], 5)
 
-	labelProperties := schemaObject(t, byName["kata.set_label"].InputSchema)["properties"].(map[string]any)
+	labelProperties := schemaObject(t, byName["tasks.set_label"].InputSchema)["properties"].(map[string]any)
 	require.EqualValues(t, 64, labelProperties["label"].(map[string]any)["maxLength"])
 	require.Equal(t, `^[a-z0-9._:-]+$`, labelProperties["label"].(map[string]any)["pattern"])
 
-	reopenProperties := schemaObject(t, byName["kata.reopen"].InputSchema)["properties"].(map[string]any)
+	reopenProperties := schemaObject(t, byName["tasks.reopen"].InputSchema)["properties"].(map[string]any)
 	require.NotContains(t, reopenProperties, "message")
 
-	metadataProperties := schemaObject(t, byName["kata.set_metadata"].InputSchema)["properties"].(map[string]any)
+	metadataProperties := schemaObject(t, byName["tasks.set_metadata"].InputSchema)["properties"].(map[string]any)
 	require.EqualValues(t, 0, metadataProperties["revision"].(map[string]any)["minimum"])
 }
 
 func TestCloseInputSchemaMirrorsDaemonEvidenceMatrix(t *testing.T) {
-	schema, err := inputSchemaFor[CloseInput]("kata.close").Resolve(nil)
+	schema, err := inputSchemaFor[CloseInput]("tasks.close").Resolve(nil)
 	require.NoError(t, err)
 	message40 := strings.Repeat("a", 40)
 	message60 := strings.Repeat("b", 60)
@@ -501,7 +501,7 @@ func TestConvertEvidenceExternalPreservesAccount(t *testing.T) {
 }
 
 func TestSetDeadlineInputSchemaRequiresOneMutation(t *testing.T) {
-	schema, err := inputSchemaFor[SetDeadlineInput]("kata.set_deadline").Resolve(nil)
+	schema, err := inputSchemaFor[SetDeadlineInput]("tasks.set_deadline").Resolve(nil)
 	require.NoError(t, err)
 
 	require.NoError(t, schema.Validate(map[string]any{"ref": "abc1", "deadline": "2026-09-01T09:30"}))
@@ -512,7 +512,7 @@ func TestSetDeadlineInputSchemaRequiresOneMutation(t *testing.T) {
 }
 
 func TestSetScheduleInputSchemaRequiresOneMutation(t *testing.T) {
-	schema, err := inputSchemaFor[SetScheduleInput]("kata.set_schedule").Resolve(nil)
+	schema, err := inputSchemaFor[SetScheduleInput]("tasks.set_schedule").Resolve(nil)
 	require.NoError(t, err)
 
 	require.NoError(t, schema.Validate(map[string]any{"ref": "abc1", "schedule": "2026-09-01T09:30"}))
@@ -523,7 +523,7 @@ func TestSetScheduleInputSchemaRequiresOneMutation(t *testing.T) {
 }
 
 func TestRecurrencePatchSchemaRequiresRevision(t *testing.T) {
-	schema, err := inputSchemaFor[RecurrenceUpdateInput]("kata.recurrence_update").Resolve(nil)
+	schema, err := inputSchemaFor[RecurrenceUpdateInput]("tasks.recurrence_update").Resolve(nil)
 	require.NoError(t, err)
 	require.Error(t, schema.Validate(map[string]any{"action": "patch", "uid": "recurrence-uid"}))
 	require.NoError(t, schema.Validate(map[string]any{"action": "patch", "uid": "recurrence-uid", "revision": 1}))
@@ -561,21 +561,21 @@ func TestToolsUseBoundDaemonProjectAndActor(t *testing.T) {
 		wantKey    string
 		wantMatch  string
 	}{
-		{name: "search", tool: "kata.search", arguments: map[string]any{"query": "callback race", "limit": 3, "labels": []string{"bug"}}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/search", wantQuery: []string{"q=callback+race", "limit=4", "label=bug"}, wantMatch: "abc1"},
-		{name: "list", tool: "kata.list", arguments: map[string]any{"status": "open", "limit": 3, "unowned": true}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/issues", wantQuery: []string{"status=open", "limit=4", "unowned=true"}, wantMatch: "abc1"},
-		{name: "show", tool: "kata.show", arguments: map[string]any{"ref": "abc1", "comment_limit": 1}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/issues/abc1", wantMatch: "Issue title"},
-		{name: "ready", tool: "kata.ready", arguments: map[string]any{"limit": 3, "unowned": true}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/ready", wantQuery: []string{"limit=4", "unowned=true"}, wantMatch: "abc1"},
-		{name: "labels", tool: "kata.labels", arguments: map[string]any{}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/labels", wantMatch: "bug"},
-		{name: "create", tool: "kata.create", arguments: map[string]any{"title": "New issue", "idempotency_key": "new-issue-1", "labels": []string{"bug"}}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues", wantActor: true, wantKey: "new-issue-1", wantMatch: "abc1"},
-		{name: "edit", tool: "kata.edit", arguments: map[string]any{"ref": "abc1", "title": "Updated title", "add_related": []string{"spoke-project#def2"}}, wantMethod: http.MethodPatch, wantPath: "/api/v1/projects/42/issues/abc1", wantActor: true, wantMatch: "abc1"},
-		{name: "comment", tool: "kata.comment", arguments: map[string]any{"ref": "abc1", "body": "Progress note", "idempotency_key": "comment-1"}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/comments", wantActor: true, wantKey: "comment-1", wantMatch: "Progress note"},
-		{name: "claim", tool: "kata.claim", arguments: map[string]any{"ref": "abc1"}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/actions/claim", wantActor: true, wantMatch: "abc1"},
-		{name: "set deadline", tool: "kata.set_deadline", arguments: map[string]any{"ref": "abc1", "deadline": "2026-09-01T09:30", "revision": 7}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/metadata", wantActor: true, wantMatch: "abc1"},
-		{name: "set schedule", tool: "kata.set_schedule", arguments: map[string]any{"ref": "abc1", "schedule": "2026-09-01T09:30", "revision": 7}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/metadata", wantActor: true, wantMatch: "abc1"},
-		{name: "add label", tool: "kata.set_label", arguments: map[string]any{"ref": "abc1", "label": "bug", "present": true}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/labels", wantActor: true, wantMatch: "abc1"},
-		{name: "patch metadata", tool: "kata.set_metadata", arguments: map[string]any{"ref": "abc1", "patch": map[string]any{"work.attention": "ok"}, "revision": 7}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/metadata", wantActor: true, wantMatch: "abc1"},
-		{name: "close", tool: "kata.close", arguments: map[string]any{"ref": "abc1", "reason": "done", "message": "Completed the requested work and verified its behavior.", "evidence": []map[string]any{{"type": "test", "command": "go test ./..."}}}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/actions/close", wantActor: true, wantMatch: "abc1"},
-		{name: "reopen", tool: "kata.reopen", arguments: map[string]any{"ref": "abc1"}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/actions/reopen", wantActor: true, wantMatch: "abc1"},
+		{name: "search", tool: "tasks.search", arguments: map[string]any{"query": "callback race", "limit": 3, "labels": []string{"bug"}}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/search", wantQuery: []string{"q=callback+race", "limit=4", "label=bug"}, wantMatch: "abc1"},
+		{name: "list", tool: "tasks.list", arguments: map[string]any{"status": "open", "limit": 3, "unowned": true}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/issues", wantQuery: []string{"status=open", "limit=4", "unowned=true"}, wantMatch: "abc1"},
+		{name: "show", tool: "tasks.show", arguments: map[string]any{"ref": "abc1", "comment_limit": 1}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/issues/abc1", wantMatch: "Issue title"},
+		{name: "ready", tool: "tasks.ready", arguments: map[string]any{"limit": 3, "unowned": true}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/ready", wantQuery: []string{"limit=4", "unowned=true"}, wantMatch: "abc1"},
+		{name: "labels", tool: "tasks.labels", arguments: map[string]any{}, wantMethod: http.MethodGet, wantPath: "/api/v1/projects/42/labels", wantMatch: "bug"},
+		{name: "create", tool: "tasks.create", arguments: map[string]any{"title": "New issue", "idempotency_key": "new-issue-1", "labels": []string{"bug"}}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues", wantActor: true, wantKey: "new-issue-1", wantMatch: "abc1"},
+		{name: "edit", tool: "tasks.edit", arguments: map[string]any{"ref": "abc1", "title": "Updated title", "add_related": []string{"spoke-project#def2"}}, wantMethod: http.MethodPatch, wantPath: "/api/v1/projects/42/issues/abc1", wantActor: true, wantMatch: "abc1"},
+		{name: "comment", tool: "tasks.comment", arguments: map[string]any{"ref": "abc1", "body": "Progress note", "idempotency_key": "comment-1"}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/comments", wantActor: true, wantKey: "comment-1", wantMatch: "Progress note"},
+		{name: "claim", tool: "tasks.claim", arguments: map[string]any{"ref": "abc1"}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/actions/claim", wantActor: true, wantMatch: "abc1"},
+		{name: "set deadline", tool: "tasks.set_deadline", arguments: map[string]any{"ref": "abc1", "deadline": "2026-09-01T09:30", "revision": 7}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/metadata", wantActor: true, wantMatch: "abc1"},
+		{name: "set schedule", tool: "tasks.set_schedule", arguments: map[string]any{"ref": "abc1", "schedule": "2026-09-01T09:30", "revision": 7}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/metadata", wantActor: true, wantMatch: "abc1"},
+		{name: "add label", tool: "tasks.set_label", arguments: map[string]any{"ref": "abc1", "label": "bug", "present": true}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/labels", wantActor: true, wantMatch: "abc1"},
+		{name: "patch metadata", tool: "tasks.set_metadata", arguments: map[string]any{"ref": "abc1", "patch": map[string]any{"work.attention": "ok"}, "revision": 7}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/metadata", wantActor: true, wantMatch: "abc1"},
+		{name: "close", tool: "tasks.close", arguments: map[string]any{"ref": "abc1", "reason": "done", "message": "Completed the requested work and verified its behavior.", "evidence": []map[string]any{{"type": "test", "command": "go test ./..."}}}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/actions/close", wantActor: true, wantMatch: "abc1"},
+		{name: "reopen", tool: "tasks.reopen", arguments: map[string]any{"ref": "abc1"}, wantMethod: http.MethodPost, wantPath: "/api/v1/projects/42/issues/abc1/actions/reopen", wantActor: true, wantMatch: "abc1"},
 	}
 
 	for _, tt := range tests {
@@ -593,13 +593,13 @@ func TestToolsUseBoundDaemonProjectAndActor(t *testing.T) {
 			require.Equal(t, "spoke-project", project["name"])
 			require.Contains(t, string(mustJSON(t, structured)), tt.wantMatch)
 			assertSummaryHydration(t, tt.tool, structured)
-			if tt.tool == "kata.edit" {
+			if tt.tool == "tasks.edit" {
 				require.Len(t, structured["events"], 2)
 				changes := structured["changes"].(map[string]any)
 				require.Len(t, changes["related_added"], 1)
 			}
 
-			if tt.tool == "kata.edit" {
+			if tt.tool == "tasks.edit" {
 				resolution := <-requests
 				require.Equal(t, http.MethodGet, resolution.Method)
 				require.Equal(t, "/api/v1/projects/42/issues/def2", resolution.Path)
@@ -613,7 +613,7 @@ func TestToolsUseBoundDaemonProjectAndActor(t *testing.T) {
 			if tt.wantKey != "" {
 				require.Equal(t, tt.wantKey, request.Header.Get("Idempotency-Key"))
 			}
-			if tt.tool == "kata.set_metadata" || tt.tool == "kata.set_deadline" || tt.tool == "kata.set_schedule" {
+			if tt.tool == "tasks.set_metadata" || tt.tool == "tasks.set_deadline" || tt.tool == "tasks.set_schedule" {
 				require.Equal(t, `"rev-7"`, request.Header.Get("If-Match"))
 			}
 			if tt.wantActor {
@@ -621,21 +621,21 @@ func TestToolsUseBoundDaemonProjectAndActor(t *testing.T) {
 				require.NoError(t, json.Unmarshal(request.Body, &body))
 				require.Equal(t, "example-agent", body["actor"])
 				require.NotContains(t, body, "project")
-				if tt.tool == "kata.edit" {
+				if tt.tool == "tasks.edit" {
 					links := body["links_delta"].(map[string]any)
 					require.Equal(t, []any{"01ARZ3NDEKTSV4RRFFQ69G5FAV"}, links["add_related"])
 					require.Equal(t, map[string]any{
 						"01ARZ3NDEKTSV4RRFFQ69G5FAV": "01ARZ3NDEKTSV4RRFFQ69G5FAA",
 					}, links["expected_project_uids"])
 				}
-				if tt.tool == "kata.set_deadline" {
+				if tt.tool == "tasks.set_deadline" {
 					require.Equal(t, map[string]any{"deadline_on": "2026-09-01T09:30"}, body["patch"])
 				}
-				if tt.tool == "kata.set_schedule" {
+				if tt.tool == "tasks.set_schedule" {
 					require.Equal(t, map[string]any{"scheduled_on": "2026-09-01T09:30"}, body["patch"])
 				}
 			}
-			if tt.tool == "kata.edit" {
+			if tt.tool == "tasks.edit" {
 				scopeRequest := <-requests
 				require.Equal(t, http.MethodGet, scopeRequest.Method)
 				require.Equal(t, "/api/v1/issues/01ARZ3NDEKTSV4RRFFQ69G5FAW", scopeRequest.Path)
@@ -645,7 +645,7 @@ func TestToolsUseBoundDaemonProjectAndActor(t *testing.T) {
 }
 
 func TestToolsRoundTripAgainstRealDaemon(t *testing.T) {
-	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "kata.db"))
+	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 	project, err := store.CreateProject(t.Context(), "spoke-project")
@@ -668,7 +668,7 @@ func TestToolsRoundTripAgainstRealDaemon(t *testing.T) {
 	})
 
 	created, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.create",
+		Name: "tasks.create",
 		Arguments: map[string]any{
 			"title": "Round-trip issue", "labels": []string{"bug"},
 			"idempotency_key": "round-trip-create-1",
@@ -680,14 +680,14 @@ func TestToolsRoundTripAgainstRealDaemon(t *testing.T) {
 	require.NotContains(t, createdIssue, "labels")
 	ref := createdIssue["ref"].(string)
 	escaped, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.edit", Arguments: map[string]any{
+		Name: "tasks.edit", Arguments: map[string]any{
 			"ref": ref, "add_related": []string{"spoke-project#" + strings.ToLower(foreignIssue.UID)},
 		},
 	})
 	require.NoError(t, err)
 	require.True(t, escaped.IsError, "qualified full-length short IDs must not resolve globally")
 	reused, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.create",
+		Name: "tasks.create",
 		Arguments: map[string]any{
 			"title": "Round-trip issue", "labels": []string{"bug"},
 			"idempotency_key": "round-trip-create-1",
@@ -697,14 +697,14 @@ func TestToolsRoundTripAgainstRealDaemon(t *testing.T) {
 	require.Equal(t, true, reused.StructuredContent.(map[string]any)["reused"])
 
 	labeled, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.set_label", Arguments: map[string]any{"ref": ref, "label": "urgent", "present": true},
+		Name: "tasks.set_label", Arguments: map[string]any{"ref": ref, "label": "urgent", "present": true},
 	})
 	require.NoError(t, err)
 	require.False(t, labeled.IsError)
 	require.NotContains(t, labeled.StructuredContent.(map[string]any)["issue"], "labels")
 
 	shown, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.show", Arguments: map[string]any{"ref": ref},
+		Name: "tasks.show", Arguments: map[string]any{"ref": ref},
 	})
 	require.NoError(t, err)
 	require.False(t, shown.IsError)
@@ -714,7 +714,7 @@ func TestToolsRoundTripAgainstRealDaemon(t *testing.T) {
 
 	revision := shownIssue["revision"]
 	patched, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.set_metadata", Arguments: map[string]any{
+		Name: "tasks.set_metadata", Arguments: map[string]any{
 			"ref": ref, "patch": map[string]any{"work.attention": "ok"}, "revision": revision,
 		},
 	})
@@ -722,7 +722,7 @@ func TestToolsRoundTripAgainstRealDaemon(t *testing.T) {
 	require.False(t, patched.IsError, patched.Content)
 
 	conflict, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.set_metadata", Arguments: map[string]any{
+		Name: "tasks.set_metadata", Arguments: map[string]any{
 			"ref": ref, "patch": map[string]any{"work.attention": "stale"}, "revision": revision,
 		},
 	})
@@ -731,52 +731,52 @@ func TestToolsRoundTripAgainstRealDaemon(t *testing.T) {
 	require.Contains(t, string(mustJSON(t, conflict.Content)), "revision")
 
 	deadlineSet, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.set_deadline", Arguments: map[string]any{"ref": ref, "deadline": "2026-09-01T16:30:00Z"},
+		Name: "tasks.set_deadline", Arguments: map[string]any{"ref": ref, "deadline": "2026-09-01T16:30:00Z"},
 	})
 	require.NoError(t, err)
 	require.False(t, deadlineSet.IsError, deadlineSet.Content)
 
 	shown, err = session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.show", Arguments: map[string]any{"ref": ref},
+		Name: "tasks.show", Arguments: map[string]any{"ref": ref},
 	})
 	require.NoError(t, err)
 	require.Equal(t, "2026-09-01T16:30:00Z",
 		shown.StructuredContent.(map[string]any)["issue"].(map[string]any)["metadata"].(map[string]any)["deadline_on"])
 
 	deadlineCleared, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.set_deadline", Arguments: map[string]any{"ref": ref, "clear_deadline": true},
+		Name: "tasks.set_deadline", Arguments: map[string]any{"ref": ref, "clear_deadline": true},
 	})
 	require.NoError(t, err)
 	require.False(t, deadlineCleared.IsError, deadlineCleared.Content)
 
 	shown, err = session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.show", Arguments: map[string]any{"ref": ref},
+		Name: "tasks.show", Arguments: map[string]any{"ref": ref},
 	})
 	require.NoError(t, err)
 	require.NotContains(t,
 		shown.StructuredContent.(map[string]any)["issue"].(map[string]any)["metadata"].(map[string]any), "deadline_on")
 
 	scheduleSet, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.set_schedule", Arguments: map[string]any{"ref": ref, "schedule": "2026-09-02T09:30"},
+		Name: "tasks.set_schedule", Arguments: map[string]any{"ref": ref, "schedule": "2026-09-02T09:30"},
 	})
 	require.NoError(t, err)
 	require.False(t, scheduleSet.IsError, scheduleSet.Content)
 
 	shown, err = session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.show", Arguments: map[string]any{"ref": ref},
+		Name: "tasks.show", Arguments: map[string]any{"ref": ref},
 	})
 	require.NoError(t, err)
 	require.Equal(t, "2026-09-02T09:30",
 		shown.StructuredContent.(map[string]any)["issue"].(map[string]any)["metadata"].(map[string]any)["scheduled_on"])
 
 	scheduleCleared, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.set_schedule", Arguments: map[string]any{"ref": ref, "clear_schedule": true},
+		Name: "tasks.set_schedule", Arguments: map[string]any{"ref": ref, "clear_schedule": true},
 	})
 	require.NoError(t, err)
 	require.False(t, scheduleCleared.IsError, scheduleCleared.Content)
 
 	shown, err = session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.show", Arguments: map[string]any{"ref": ref},
+		Name: "tasks.show", Arguments: map[string]any{"ref": ref},
 	})
 	require.NoError(t, err)
 	require.NotContains(t,
@@ -786,19 +786,19 @@ func TestToolsRoundTripAgainstRealDaemon(t *testing.T) {
 func assertSummaryHydration(t *testing.T, tool string, structured map[string]any) {
 	t.Helper()
 	switch tool {
-	case "kata.list", "kata.ready":
+	case "tasks.list", "tasks.ready":
 		issue := structured["issues"].([]any)[0].(map[string]any)
 		require.Contains(t, issue, "labels")
 		require.Contains(t, issue, "blocked")
-	case "kata.search":
+	case "tasks.search":
 		issue := structured["results"].([]any)[0].(map[string]any)["issue"].(map[string]any)
 		require.NotContains(t, issue, "labels")
 		require.NotContains(t, issue, "blocked")
-	case "kata.show":
+	case "tasks.show":
 		issue := structured["issue"].(map[string]any)
 		require.Contains(t, issue, "labels")
 		require.NotContains(t, issue, "blocked")
-	case "kata.labels":
+	case "tasks.labels":
 		return
 	default:
 		issue := structured["issue"].(map[string]any)
@@ -816,9 +816,9 @@ func TestListLikeToolsProbeOneExtraResult(t *testing.T) {
 		path      string
 		arrayKey  string
 	}{
-		{name: "search", tool: "kata.search", arguments: map[string]any{"query": "work", "limit": 2}, path: "/api/v1/projects/42/search", arrayKey: "results"},
-		{name: "list", tool: "kata.list", arguments: map[string]any{"limit": 2}, path: "/api/v1/projects/42/issues", arrayKey: "issues"},
-		{name: "ready", tool: "kata.ready", arguments: map[string]any{"limit": 2}, path: "/api/v1/projects/42/ready", arrayKey: "issues"},
+		{name: "search", tool: "tasks.search", arguments: map[string]any{"query": "work", "limit": 2}, path: "/api/v1/projects/42/search", arrayKey: "results"},
+		{name: "list", tool: "tasks.list", arguments: map[string]any{"limit": 2}, path: "/api/v1/projects/42/issues", arrayKey: "issues"},
+		{name: "ready", tool: "tasks.ready", arguments: map[string]any{"limit": 2}, path: "/api/v1/projects/42/ready", arrayKey: "issues"},
 	}
 
 	for _, tt := range tests {
@@ -897,20 +897,20 @@ func TestToolValidationStopsBeforeDaemonRequest(t *testing.T) {
 		tool      string
 		arguments map[string]any
 	}{
-		{name: "unknown argument", tool: "kata.show", arguments: map[string]any{"ref": "abc1", "actor": "other"}},
-		{name: "cross project subject", tool: "kata.show", arguments: map[string]any{"ref": "other-project#abc1"}},
-		{name: "cross project relationship", tool: "kata.create", arguments: map[string]any{"title": "Work", "idempotency_key": "work-1", "blocked_by": []string{"other-project#abc1"}}},
-		{name: "unscoped UID relationship", tool: "kata.create", arguments: map[string]any{"title": "Work", "idempotency_key": "work-2", "blocked_by": []string{"01ARZ3NDEKTSV4RRFFQ69G5FAV"}}},
-		{name: "oversize limit", tool: "kata.list", arguments: map[string]any{"limit": 101}},
-		{name: "empty idempotency key", tool: "kata.comment", arguments: map[string]any{"ref": "abc1", "body": "note", "idempotency_key": " "}},
-		{name: "edit conflict", tool: "kata.edit", arguments: map[string]any{"ref": "abc1", "priority": 1, "clear_priority": true}},
-		{name: "missing deadline mutation", tool: "kata.set_deadline", arguments: map[string]any{"ref": "abc1"}},
-		{name: "conflicting deadline mutation", tool: "kata.set_deadline", arguments: map[string]any{"ref": "abc1", "deadline": "2026-09-01", "clear_deadline": true}},
-		{name: "missing schedule mutation", tool: "kata.set_schedule", arguments: map[string]any{"ref": "abc1"}},
-		{name: "conflicting schedule mutation", tool: "kata.set_schedule", arguments: map[string]any{"ref": "abc1", "schedule": "2026-09-01", "clear_schedule": true}},
-		{name: "empty metadata patch", tool: "kata.set_metadata", arguments: map[string]any{"ref": "abc1", "patch": map[string]any{}}},
-		{name: "invalid close reason", tool: "kata.close", arguments: map[string]any{"ref": "abc1", "reason": "finished", "message": "done", "evidence": []any{}}},
-		{name: "incomplete close evidence", tool: "kata.close", arguments: map[string]any{"ref": "abc1", "reason": "done", "message": "done", "evidence": []any{map[string]any{"type": "commit"}}}},
+		{name: "unknown argument", tool: "tasks.show", arguments: map[string]any{"ref": "abc1", "actor": "other"}},
+		{name: "cross project subject", tool: "tasks.show", arguments: map[string]any{"ref": "other-project#abc1"}},
+		{name: "cross project relationship", tool: "tasks.create", arguments: map[string]any{"title": "Work", "idempotency_key": "work-1", "blocked_by": []string{"other-project#abc1"}}},
+		{name: "unscoped UID relationship", tool: "tasks.create", arguments: map[string]any{"title": "Work", "idempotency_key": "work-2", "blocked_by": []string{"01ARZ3NDEKTSV4RRFFQ69G5FAV"}}},
+		{name: "oversize limit", tool: "tasks.list", arguments: map[string]any{"limit": 101}},
+		{name: "empty idempotency key", tool: "tasks.comment", arguments: map[string]any{"ref": "abc1", "body": "note", "idempotency_key": " "}},
+		{name: "edit conflict", tool: "tasks.edit", arguments: map[string]any{"ref": "abc1", "priority": 1, "clear_priority": true}},
+		{name: "missing deadline mutation", tool: "tasks.set_deadline", arguments: map[string]any{"ref": "abc1"}},
+		{name: "conflicting deadline mutation", tool: "tasks.set_deadline", arguments: map[string]any{"ref": "abc1", "deadline": "2026-09-01", "clear_deadline": true}},
+		{name: "missing schedule mutation", tool: "tasks.set_schedule", arguments: map[string]any{"ref": "abc1"}},
+		{name: "conflicting schedule mutation", tool: "tasks.set_schedule", arguments: map[string]any{"ref": "abc1", "schedule": "2026-09-01", "clear_schedule": true}},
+		{name: "empty metadata patch", tool: "tasks.set_metadata", arguments: map[string]any{"ref": "abc1", "patch": map[string]any{}}},
+		{name: "invalid close reason", tool: "tasks.close", arguments: map[string]any{"ref": "abc1", "reason": "finished", "message": "done", "evidence": []any{}}},
+		{name: "incomplete close evidence", tool: "tasks.close", arguments: map[string]any{"ref": "abc1", "reason": "done", "message": "done", "evidence": []any{map[string]any{"type": "commit"}}}},
 	}
 
 	for _, tt := range tests {
@@ -926,11 +926,11 @@ func TestToolValidationStopsBeforeDaemonRequest(t *testing.T) {
 func TestUnknownToolIsProtocolErrorAndBadArgumentsAreToolError(t *testing.T) {
 	session := connectTestServer(t)
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.missing", Arguments: map[string]any{}})
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.missing", Arguments: map[string]any{}})
 	require.Error(t, err)
 	require.Nil(t, result)
 
-	result, err = session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.show", Arguments: map[string]any{}})
+	result, err = session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.show", Arguments: map[string]any{}})
 	require.NoError(t, err)
 	require.True(t, result.IsError)
 }
@@ -949,7 +949,7 @@ func TestSetLabelAbsentUsesDeleteWithBoundActor(t *testing.T) {
 	session := connectTestServerWithClient(t, apiClient)
 
 	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.set_label",
+		Name: "tasks.set_label",
 		Arguments: map[string]any{
 			"ref": "abc1", "label": "bug", "present": false,
 		},
@@ -975,7 +975,7 @@ func TestDaemonErrorsBecomeToolExecutionErrors(t *testing.T) {
 	session := connectTestServerWithClient(t, apiClient)
 
 	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-		Name: "kata.claim", Arguments: map[string]any{"ref": "abc1"},
+		Name: "tasks.claim", Arguments: map[string]any{"ref": "abc1"},
 	})
 	require.NoError(t, err)
 	require.True(t, result.IsError)
@@ -999,7 +999,7 @@ func TestToolCancellationStopsDaemonRequest(t *testing.T) {
 	callDone := make(chan error, 1)
 	go func() {
 		_, err := session.CallTool(ctx, &sdkmcp.CallToolParams{
-			Name: "kata.search", Arguments: map[string]any{"query": "slow request"},
+			Name: "tasks.search", Arguments: map[string]any{"query": "slow request"},
 		})
 		callDone <- err
 	}()
@@ -1151,7 +1151,7 @@ func listLikeResponse(tool string, count int) []byte {
 		issues = append(issues, issue)
 		results = append(results, map[string]any{"issue": issue, "score": 1.0, "matched_in": []string{"title"}})
 	}
-	if tool == "kata.search" {
+	if tool == "tasks.search" {
 		return mustJSONBytes(map[string]any{"query": "work", "mode": "lexical", "results": results})
 	}
 	return mustJSONBytes(map[string]any{"issues": issues})

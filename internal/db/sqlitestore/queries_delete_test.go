@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/uid"
 )
 
 func TestSoftDeleteIssue_SetsDeletedAtAndEmitsEvent(t *testing.T) {
@@ -307,7 +307,7 @@ func TestEditIssueAtomic_AddBlocksHandlesConcurrentInsertGracefully(t *testing.T
 // fix populated related_issue_id (single-peer case) or left it NULL
 // (multi-peer case). Without the type-aware purge cleanup, a single-peer
 // edit's aggregated event would be deleted via the related_issue_id =
-// purged-issue match — meaning a `kata edit subject --blocks target`
+// purged-issue match — meaning a `ntsk edit subject --blocks target`
 // loses subject's link history when target is purged, but the same
 // edit batched with a second peer survives. That's a batch-size-
 // dependent bug.
@@ -359,7 +359,7 @@ func TestPurgeIssue_PreservesAggregatedLinksChangedEventsOnOtherIssues(t *testin
 
 	// Emit an aggregated issue.links_changed event on `subject` that
 	// references `target` in blocks_added — this is the shape produced
-	// by `kata edit subject --blocks target`. Iteration-16 set the
+	// by `ntsk edit subject --blocks target`. Iteration-16 set the
 	// envelope's related_issue_id to `target` for single-peer aggregated
 	// events; that's a real issue_id reference, so the FK cascade WILL
 	// delete this event. Use a multi-peer edit so related_issue_id stays

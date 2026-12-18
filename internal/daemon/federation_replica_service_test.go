@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
 )
 
 const (
@@ -882,7 +882,7 @@ func TestLeaveFederationReplicaRequiresManagedStoreForMarkedProject(t *testing.T
 }
 
 func TestLeaveFederationReplicaCleansExactManagedReservation(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	store := openReplicaServiceStore(t)
 	project, err := store.CreateProjectWithUID(
@@ -913,7 +913,7 @@ func TestLeaveFederationReplicaCleansExactManagedReservation(t *testing.T) {
 }
 
 func TestLeaveFederationReplicaRetainsConflictingManualCurrentUIDCredential(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	store := openReplicaServiceStore(t)
 	project, err := store.CreateProjectWithUID(
@@ -2404,7 +2404,7 @@ func openReplicaServiceStore(t *testing.T) *sqlitestore.Store {
 	t.Helper()
 	unsetReplicaAuthToken(t)
 	ctx := context.Background()
-	store, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	store, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 	return store
@@ -2412,14 +2412,14 @@ func openReplicaServiceStore(t *testing.T) *sqlitestore.Store {
 
 func unsetReplicaAuthToken(t *testing.T) {
 	t.Helper()
-	value, existed := os.LookupEnv("KATA_AUTH_TOKEN")
-	require.NoError(t, os.Unsetenv("KATA_AUTH_TOKEN"))
+	value, existed := os.LookupEnv("NTSK_AUTH_TOKEN")
+	require.NoError(t, os.Unsetenv("NTSK_AUTH_TOKEN"))
 	t.Cleanup(func() {
 		if existed {
-			require.NoError(t, os.Setenv("KATA_AUTH_TOKEN", value))
+			require.NoError(t, os.Setenv("NTSK_AUTH_TOKEN", value))
 			return
 		}
-		require.NoError(t, os.Unsetenv("KATA_AUTH_TOKEN"))
+		require.NoError(t, os.Unsetenv("NTSK_AUTH_TOKEN"))
 	})
 }
 

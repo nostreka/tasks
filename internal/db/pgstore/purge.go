@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 const purgeLogSelect = `SELECT id, uid, origin_instance_uid, project_id, purged_issue_id, issue_uid,

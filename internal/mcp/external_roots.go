@@ -7,7 +7,7 @@ import (
 
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"go.kenn.io/kata/pkg/client/generated"
+	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
 // ConnectorsInput optionally selects one configured connector instance.
@@ -31,7 +31,7 @@ type ConnectorFieldsOutput struct {
 	Fields   []generated.FieldDescriptor `json:"fields"`
 }
 
-// ConnectorFieldMapInput maps one Kata planning field to an external field.
+// ConnectorFieldMapInput maps one Tasks planning field to an external field.
 type ConnectorFieldMapInput struct {
 	Instance      string `json:"instance"`
 	KataField     string `json:"kata_field"`
@@ -100,18 +100,18 @@ func registerExternalRootTools(server *sdkmcp.Server, handlers toolHandlers) {
 	openWorldRead := toolHints(true, false, true)
 	mutating := toolHints(false, true, false)
 	openWorld := toolHints(false, true, true)
-	addTool(server, "kata.connectors", "Connectors", "List configured external connectors or read one secret-free status; requires daemon-wide scope.", openWorldRead, handlers.connectors)
-	addTool(server, "kata.connector_fields", "Connector fields", "Read canonical external field descriptors for one configured connector; requires daemon-wide scope.", openWorldRead, handlers.connectorFields)
-	addTool(server, "kata.connector_field_map", "Map connector field", "Map one Kata planning field to a canonical external field; requires daemon-wide scope.", openWorld, handlers.connectorFieldMap)
-	addTool(server, "kata.connector_field_unmap", "Unmap connector field", "Disable one connector planning-field mapping; requires daemon-wide scope.", openWorld, handlers.connectorFieldUnmap)
-	addTool(server, "kata.bridge_show", "Show bridge", "Read external-root bridge status for one issue.", read, handlers.bridgeShow)
-	addTool(server, "kata.bridge_bind", "Bind bridge", "Bind one issue to an existing external root; requires daemon-wide scope.", openWorld, handlers.bridgeBind)
-	addTool(server, "kata.bridge_reconcile", "Reconcile bridge", "Run one external-root reconciliation pass.", nonIdempotent(toolHints(false, true, true)), handlers.bridgeReconcile)
-	addTool(server, "kata.bridge_pause", "Pause bridge", "Pause external-root reconciliation for one issue.", mutating, handlers.bridgePause)
-	addTool(server, "kata.bridge_resume", "Resume bridge", "Validate and resume external-root reconciliation for one issue.", openWorld, handlers.bridgeResume)
-	addTool(server, "kata.bridge_resolve_field", "Resolve bridge field", "Choose the Kata or external candidate for one planning-field conflict.", openWorld, handlers.bridgeResolveField)
-	addTool(server, "kata.bridge_resolve_comment", "Resolve bridge comment", "Adopt, retry, or skip uncertain outbound comment delivery.", openWorld, handlers.bridgeResolveComment)
-	addTool(server, "kata.bridge_unbind", "Unbind bridge", "Deactivate one issue bridge while preserving its history.", mutating, handlers.bridgeUnbind)
+	addTool(server, "tasks.connectors", "Connectors", "List configured external connectors or read one secret-free status; requires daemon-wide scope.", openWorldRead, handlers.connectors)
+	addTool(server, "tasks.connector_fields", "Connector fields", "Read canonical external field descriptors for one configured connector; requires daemon-wide scope.", openWorldRead, handlers.connectorFields)
+	addTool(server, "tasks.connector_field_map", "Map connector field", "Map one Tasks planning field to a canonical external field; requires daemon-wide scope.", openWorld, handlers.connectorFieldMap)
+	addTool(server, "tasks.connector_field_unmap", "Unmap connector field", "Disable one connector planning-field mapping; requires daemon-wide scope.", openWorld, handlers.connectorFieldUnmap)
+	addTool(server, "tasks.bridge_show", "Show bridge", "Read external-root bridge status for one issue.", read, handlers.bridgeShow)
+	addTool(server, "tasks.bridge_bind", "Bind bridge", "Bind one issue to an existing external root; requires daemon-wide scope.", openWorld, handlers.bridgeBind)
+	addTool(server, "tasks.bridge_reconcile", "Reconcile bridge", "Run one external-root reconciliation pass.", nonIdempotent(toolHints(false, true, true)), handlers.bridgeReconcile)
+	addTool(server, "tasks.bridge_pause", "Pause bridge", "Pause external-root reconciliation for one issue.", mutating, handlers.bridgePause)
+	addTool(server, "tasks.bridge_resume", "Resume bridge", "Validate and resume external-root reconciliation for one issue.", openWorld, handlers.bridgeResume)
+	addTool(server, "tasks.bridge_resolve_field", "Resolve bridge field", "Choose the Tasks or external candidate for one planning-field conflict.", openWorld, handlers.bridgeResolveField)
+	addTool(server, "tasks.bridge_resolve_comment", "Resolve bridge comment", "Adopt, retry, or skip uncertain outbound comment delivery.", openWorld, handlers.bridgeResolveComment)
+	addTool(server, "tasks.bridge_unbind", "Unbind bridge", "Deactivate one issue bridge while preserving its history.", mutating, handlers.bridgeUnbind)
 }
 
 func (h toolHandlers) connectors(ctx context.Context, _ *sdkmcp.CallToolRequest, input ConnectorsInput) (*sdkmcp.CallToolResult, ConnectorsOutput, error) {
@@ -202,7 +202,7 @@ func connectorMappingTarget(rawInstance, rawKataField string) (string, string, e
 		return "", "", errors.New("connector instance must not be empty")
 	}
 	if kataField != "scheduled_on" && kataField != "deadline_on" {
-		return "", "", errors.New("kata field must be scheduled_on or deadline_on")
+		return "", "", errors.New("ntsk field must be scheduled_on or deadline_on")
 	}
 	return instance, kataField, nil
 }
@@ -302,7 +302,7 @@ func (h toolHandlers) bridgeResolveField(ctx context.Context, _ *sdkmcp.CallTool
 	kataField := strings.TrimSpace(input.KataField)
 	use := strings.TrimSpace(input.Use)
 	if kataField != "scheduled_on" && kataField != "deadline_on" {
-		return nil, BridgeOutput{}, errors.New("kata field must be scheduled_on or deadline_on")
+		return nil, BridgeOutput{}, errors.New("ntsk field must be scheduled_on or deadline_on")
 	}
 	if use != "kata" && use != "external" {
 		return nil, BridgeOutput{}, errors.New("use must be kata or external")

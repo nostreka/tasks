@@ -3,8 +3,8 @@ package daemon
 import (
 	"errors"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 func federationReadOnlyError(err error) error {

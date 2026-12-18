@@ -17,22 +17,22 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/config"
+	connectorclient "github.com/nostreka/tasks/internal/connector"
+	"github.com/nostreka/tasks/internal/connector/fakeconnector"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/pgstore"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/jsonl"
+	"github.com/nostreka/tasks/pkg/connector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	connectorclient "go.kenn.io/kata/internal/connector"
-	"go.kenn.io/kata/internal/connector/fakeconnector"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/pgstore"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/jsonl"
-	"go.kenn.io/kata/pkg/connector"
 )
 
 func TestExternalRootBridgeEndToEnd(t *testing.T) {
 	executable := buildFakeConnector(t)
 	backends := []e2eBackend{{name: "sqlite", open: openSQLiteE2E}}
-	if dsn := strings.TrimSpace(os.Getenv("KATA_TEST_POSTGRES_DSN")); dsn != "" {
+	if dsn := strings.TrimSpace(os.Getenv("NTSK_TEST_POSTGRES_DSN")); dsn != "" {
 		backends = append(backends, e2eBackend{
 			name: "postgres",
 			open: func(t *testing.T) *e2eDatabase { return openPostgresE2E(t, dsn) },
@@ -617,7 +617,7 @@ func closeStorage(store db.Storage) error {
 
 func openSQLiteE2E(t *testing.T) *e2eDatabase {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	open := func(ctx context.Context) (db.Storage, error) { return sqlitestore.Open(ctx, path) }
 	store, err := open(t.Context())
 	require.NoError(t, err)

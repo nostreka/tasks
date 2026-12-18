@@ -19,7 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 const protocolTranscriptSchema = "kata.connector.conformance/v1"

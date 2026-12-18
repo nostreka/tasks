@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db/pgstore"
+	"github.com/nostreka/tasks/internal/testenv"
+	"github.com/nostreka/tasks/internal/vector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db/pgstore"
-	"go.kenn.io/kata/internal/testenv"
-	"go.kenn.io/kata/internal/vector"
 )
 
 // The reconciler lock key is written two ways against PostgreSQL: as the two

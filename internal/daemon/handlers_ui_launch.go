@@ -9,9 +9,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/uid"
 )
 
 func registerUILaunchHandler(humaAPI huma.API, cfg ServerConfig) {

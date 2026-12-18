@@ -1,4 +1,4 @@
- Project: kata                                                  kata カタ · dev
+ Project: ntsk                                                      Tasks · dev
 
   #42aa  fix login bug on Safari                                          [open]
   authored by wesm · created Apr 30 10:00 · updated 3h ago

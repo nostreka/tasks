@@ -1,6 +1,6 @@
 # Concepts
 
-This page defines kata's core model. The terms are deliberately few; the goal
+This page defines ntsk's core model. The terms are deliberately few; the goal
 is that an agent can learn the system quickly and a human can audit it later.
 
 ## Project
@@ -8,7 +8,7 @@ is that an agent can learn the system quickly and a human can audit it later.
 A project is the namespace for issues, links, labels, comments, and events.
 Most issue commands resolve a project before they run.
 
-A workspace normally points at exactly one project through `.kata.toml`:
+A workspace normally points at exactly one project through `.ntsk.toml`:
 
 ```toml
 version = 1
@@ -18,7 +18,7 @@ name = "product"
 ```
 
 Multiple workspaces, clones, or worktrees can share one project when they use
-the same project name and the same kata database.
+the same project name and the same ntsk database.
 
 ## Workspace
 
@@ -27,7 +27,7 @@ context. By default it is the current directory. Use `--workspace <path>` when
 running from elsewhere:
 
 ```sh
-kata --workspace ~/code/product list
+ntsk --workspace ~/code/product list
 ```
 
 The workspace binding is not the database. It is only a small pointer that
@@ -35,14 +35,14 @@ allows CLI and TUI commands to find the right project.
 
 ## Issue identity
 
-Every issue has a stable ULID `uid`. kata derives the visible `short_id` from
+Every issue has a stable ULID `uid`. ntsk derives the visible `short_id` from
 the lowercased suffix of that ULID and extends it if needed to avoid collisions
 inside the project.
 
 You can refer to an issue by:
 
 - bare short ID: `abc4`;
-- qualified short ID: `kata#abc4`;
+- qualified short ID: `ntsk#abc4`;
 - full 26-character ULID.
 
 Legacy numeric refs such as `#12` and `12` no longer resolve.
@@ -65,7 +65,7 @@ An issue contains:
 - relationships to other issues;
 - event history.
 
-Soft-deleted issues remain recoverable with `kata restore`. Purged issues are
+Soft-deleted issues remain recoverable with `ntsk restore`. Purged issues are
 irreversibly removed except for tombstones needed to preserve external refs.
 
 ## Relationships
@@ -87,12 +87,12 @@ The relationship flags are framed from the issue you are creating or editing.
 For example:
 
 ```sh
-kata edit child --parent parent
-kata edit prerequisite --blocks dependent
-kata edit dependent --blocked-by prerequisite
+ntsk edit child --parent parent
+ntsk edit prerequisite --blocks dependent
+ntsk edit dependent --blocked-by prerequisite
 ```
 
-`kata ready` uses blocking relationships to find open issues that are not
+`ntsk ready` uses blocking relationships to find open issues that are not
 waiting on open predecessors.
 
 ## Actor
@@ -100,7 +100,7 @@ waiting on open predecessors.
 Each mutation records an actor string. Local actor precedence is:
 
 ```text
---as > $KATA_AUTHOR > $USER > git config user.name > anonymous
+--as > $NTSK_AUTHOR > $USER > git config user.name > anonymous
 ```
 
 In shared-daemon identity mode, DB-backed API tokens can make actor attribution
@@ -112,18 +112,18 @@ mutations and derives the actor from the token.
 The daemon records durable events for state changes. Events support:
 
 - TUI refreshes;
-- `kata events` polling;
-- `kata events --tail` live streams;
+- `ntsk events` polling;
+- `ntsk events --tail` live streams;
 - hooks;
 - audit tools;
 - federation replication.
 
-Use `kata events --agent` for compact logs and `kata events --json` when a
+Use `ntsk events --agent` for compact logs and `ntsk events --json` when a
 consumer expects newline-delimited JSON or a full response envelope.
 
 ## Output modes
 
-kata supports three general output modes:
+ntsk supports three general output modes:
 
 | Mode | Use |
 | --- | --- |
@@ -133,14 +133,14 @@ kata supports three general output modes:
 
 Use `--agent`, `--json`, or `--format human|agent|json`.
 
-`kata quickstart` and its `agent-instructions` alias also accept the
+`ntsk quickstart` and its `agent-instructions` alias also accept the
 command-scoped `--format contract` mode. It prints the canonical managed agent
 briefing for dynamic harness injection; see
 [Agent contract output](../reference/cli.md#agent-contract-output).
 
 ## Close discipline
 
-Closing an issue asserts completion. kata deliberately makes that stronger than
+Closing an issue asserts completion. ntsk deliberately makes that stronger than
 adding a comment.
 
 Close with:
@@ -156,7 +156,7 @@ what was attempted and what remains.
 
 ## Destructive operations
 
-`kata delete` is reversible. `kata purge` is not.
+`ntsk delete` is reversible. `ntsk purge` is not.
 
 Both require exact confirmation strings. Agents should never run either command
 unless the user explicitly asks for that exact destructive operation and issue

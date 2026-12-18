@@ -1,15 +1,15 @@
 # Agent orchestration
 
-kata is a tracker, not an orchestrator: it does not create worktrees, launch
+ntsk is a tracker, not an orchestrator: it does not create worktrees, launch
 coding agents, or supervise processes. What it provides is a durable board and a
 small metadata convention that external tools use to coordinate agents around a
 shared issue. This chapter is the operational recipe for that convention.
 
-The boundary is intentional. kata stores issue state, metadata, relationships,
+The boundary is intentional. ntsk stores issue state, metadata, relationships,
 and events; launchers own worktrees, terminals, process supervision, and branch
 lifecycle. If a dashboard needs mechanical lifecycle state such as
 running/orphaned/done, it should read that from the launcher or harness, not from
-kata metadata. If a delegated issue tree is useful, model it with ordinary issue
+ntsk metadata. If a delegated issue tree is useful, model it with ordinary issue
 relationships such as `--parent`; there is no separate delegated-link type.
 
 The coordination substrate is the `work.*` metadata convention documented in the
@@ -20,7 +20,7 @@ The coordination substrate is the `work.*` metadata convention documented in the
   human is wanted.
 - `work.attention_msg` — a one-line current-state message.
 
-All names below are neutral placeholders: `spoke-project` is the kata project,
+All names below are neutral placeholders: `spoke-project` is the ntsk project,
 `agent-a` an actor, and `hub.example` / `daemon.example` daemon hosts.
 
 ## Roles
@@ -28,23 +28,23 @@ All names below are neutral placeholders: `spoke-project` is the kata project,
 **Launcher.** The tool that starts a coding-agent session. It creates the
 tracking issue, stamps `work.branch` with the branch it checked out for the
 session, and installs the harness hooks that keep attention truthful. It owns
-`work.branch`. Commands: `kata create --meta work.branch=...`, `kata meta set
+`work.branch`. Commands: `ntsk create --meta work.branch=...`, `ntsk meta set
 <ref> work.branch ...`.
 
 **Working agent.** The coding agent running in the worktree. It signals its own
 live state on the issue by writing the attention pair for mid-session events —
 raising `stuck` when it cannot proceed, `needs-human` when it wants review, and
-clearing back to `ok`. Commands: `kata meta set <ref> work.attention ...`.
+clearing back to `ok`. Commands: `ntsk meta set <ref> work.attention ...`.
 
 **Coordinator.** A delegating agent or a human dashboard that follows one or more
 tracking issues and reacts when they need attention or close. It reads, it does
-not write `work.*`. Commands: `kata wait`, `kata list --meta work.attention=...`,
-`kata events --tail`.
+not write `work.*`. Commands: `ntsk wait`, `ntsk list --meta work.attention=...`,
+`ntsk events --tail`.
 
 **Merge automation.** The pipeline that verifies finished work and closes the
 tracking issue with evidence. It reads `work.branch` to know what to merge and
-closes the issue; it does not reset `work.*`. Commands: `kata show <ref>`,
-`kata close <ref> --done --commit <sha>`.
+closes the issue; it does not reset `work.*`. Commands: `ntsk show <ref>`,
+`ntsk close <ref> --done --commit <sha>`.
 
 ## Launch: create the tracking issue
 
@@ -53,7 +53,7 @@ creation. Use an idempotency key so a retried launch does not create a duplicate
 issue:
 
 ```sh
-kata create "implement widget export" \
+ntsk create "implement widget export" \
   --meta work.branch=agent/widget-export \
   --idempotency-key launch-agent-a-widget-export
 ```
@@ -61,7 +61,7 @@ kata create "implement widget export" \
 `--meta` takes string values only, which is all `work.branch` needs. Capture the
 returned issue ref (for example `abc4`) and launch `agent-a` on the
 `agent/widget-export` branch. If the launcher must set the branch after creation
-— because it created the issue before checking out — `kata meta set abc4
+— because it created the issue before checking out — `ntsk meta set abc4
 work.branch agent/widget-export` is equivalent and safe to retry.
 
 ## Keep attention truthful with hooks
@@ -79,7 +79,7 @@ Session-start hook — mark the issue in-progress and healthy:
 
 ```sh
 # runs when the agent session starts
-kata meta set "$KATA_REF" work.attention ok
+ntsk meta set "$NTSK_REF" work.attention ok
 ```
 
 Stop/idle hook — if the session ends and the agent never cleared to a terminal
@@ -87,14 +87,14 @@ state, raise `needs-human` so the issue does not silently go quiet:
 
 ```sh
 # runs when the agent session stops or goes idle
-current=$(kata meta get "$KATA_REF" work.attention --json | jq -r '.value')
+current=$(ntsk meta get "$NTSK_REF" work.attention --json | jq -r '.value')
 if [ "$current" = "ok" ]; then
-  kata meta set "$KATA_REF" work.attention needs-human
-  kata meta set "$KATA_REF" work.attention_msg "session ended without hand-off"
+  ntsk meta set "$NTSK_REF" work.attention needs-human
+  ntsk meta set "$NTSK_REF" work.attention_msg "session ended without hand-off"
 fi
 ```
 
-(`$KATA_REF` here is whatever the launcher passes into the hook environment as the
+(`$NTSK_REF` here is whatever the launcher passes into the hook environment as the
 tracking issue ref.)
 
 On top of that default wiring, the agent itself does direct self-assertion for
@@ -102,8 +102,8 @@ On top of that default wiring, the agent itself does direct self-assertion for
 the session stops:
 
 ```sh
-kata meta set abc4 work.attention stuck
-kata meta set abc4 work.attention_msg "auth library has no async API; need a decision"
+ntsk meta set abc4 work.attention stuck
+ntsk meta set abc4 work.attention_msg "auth library has no async API; need a decision"
 ```
 
 Hooks and self-assertion are complementary: hooks are the floor that guarantees a
@@ -111,24 +111,24 @@ truthful terminal signal, self-assertion is the finer-grained live signal. Both
 write the same two keys, and because attention is last-write-wins by design,
 whichever fired most recently is the state coordinators see.
 
-For Claude Code workspaces, `kata init --with-hooks` additively installs two
+For Claude Code workspaces, `ntsk init --with-hooks` additively installs two
 command hooks in `.claude/settings.json`: `SessionStart` runs
-`kata attention-hook start` for new, resumed, and cleared sessions (but not
-context compaction), and `SessionEnd` runs `kata attention-hook end` only for
+`ntsk attention-hook start` for new, resumed, and cleared sessions (but not
+context compaction), and `SessionEnd` runs `ntsk attention-hook end` only for
 terminal exits rather than clear/resume transitions.
-Both use the launcher-provided `KATA_REF` and intentionally do nothing when it
-is absent. The hook logic lives in the installed `kata` binary, so the approved
+Both use the launcher-provided `NTSK_REF` and intentionally do nothing when it
+is absent. The hook logic lives in the installed `ntsk` binary, so the approved
 command does not delegate to a repository script whose contents can
 change independently. Re-running the command is a no-op, and symlinked
 `.claude` or `settings.json` paths are refused. Kit's shared agent-hook manager
 owns the additive config mutation and preserves unrelated hook entries.
 
-For Codex CLI workspaces, `kata init --with-codex-hooks` installs two
+For Codex CLI workspaces, `ntsk init --with-codex-hooks` installs two
 `SessionStart` hooks in `.codex/hooks.json`. The contract hook injects the
 canonical marker-free agent briefing on startup, resume, clear, and context
-compaction. The attention hook runs `kata attention-hook start` on startup,
+compaction. The attention hook runs `ntsk attention-hook start` on startup,
 resume, and clear, but not compaction, using the same launcher-provided
-`KATA_REF` and hidden subcommand as the Claude Code wiring. Codex prompts to
+`NTSK_REF` and hidden subcommand as the Claude Code wiring. Codex prompts to
 trust project-layer hooks the first time it loads them, so expect one
 interactive confirmation on first run. Re-running the command is a no-op, and
 symlinked `.codex` or `hooks.json` paths are refused; if `.codex/config.toml`
@@ -145,26 +145,26 @@ still fires if `codex` exits non-zero (or under `set -e`), and let the wrapper
 propagate Codex's own exit status rather than the always-succeeding hook's:
 
 ```sh
-export KATA_REF=abc4
-trap 'status=$?; kata attention-hook end; exit "$status"' EXIT
+export NTSK_REF=abc4
+trap 'status=$?; ntsk attention-hook end; exit "$status"' EXIT
 codex ...
 ```
 
 ## Coordinate: wait and dashboards
 
-A delegating **coordinator** joins on sub-tasks with `kata wait`. Launch two
+A delegating **coordinator** joins on sub-tasks with `ntsk wait`. Launch two
 sub-tasks, then block until either needs attention:
 
 ```sh
 # fan out (--json output carries the new ref at .issue.short_id)
-a=$(kata create "port the parser"  --meta work.branch=agent/parser \
+a=$(ntsk create "port the parser"  --meta work.branch=agent/parser \
       --idempotency-key sub-parser  --json | jq -r '.issue.short_id')
-b=$(kata create "port the emitter" --meta work.branch=agent/emitter \
+b=$(ntsk create "port the emitter" --meta work.branch=agent/emitter \
       --idempotency-key sub-emitter --json | jq -r '.issue.short_id')
 # ... launch agents on those branches ...
 
 # join: return as soon as either sub-task needs a human or closes
-kata wait "$a" "$b" --until attention --any
+ntsk wait "$a" "$b" --until attention --any
 ```
 
 `--until attention` matches either `needs-human` or `stuck`, and in the attention
@@ -173,19 +173,19 @@ close from an attention change, so the coordinator can branch on it. Default
 `--until closed` with default `--all` blocks until every named issue is closed;
 `--timeout <dur>` exits with a dedicated nonzero code so a wrapper can tell a
 timeout from a satisfied wait. The timeout is the wall-clock budget for the
-whole command, including project/ref resolution and polling. `kata wait` is
+whole command, including project/ref resolution and polling. `ntsk wait` is
 read-only state polling (default `--poll-interval 2s`).
 
 For a **human dashboard**, poll the same convention with `list`, or follow the
 event stream:
 
 ```sh
-kata list --meta work.attention=needs-human
-kata list --meta work.attention=stuck
-kata events --tail
+ntsk list --meta work.attention=needs-human
+ntsk list --meta work.attention=stuck
+ntsk events --tail
 ```
 
-`kata list --meta` is scoped to the selected project. A dashboard that spans
+`ntsk list --meta` is scoped to the selected project. A dashboard that spans
 projects should either poll each project separately or follow the event stream
 and maintain its own cross-project view.
 
@@ -198,9 +198,9 @@ Merge automation reads `work.branch` to know what to integrate, verifies the
 work, and closes the tracking issue with typed evidence:
 
 ```sh
-branch=$(kata meta get abc4 work.branch --json | jq -r '.value')   # "agent/widget-export"
+branch=$(ntsk meta get abc4 work.branch --json | jq -r '.value')   # "agent/widget-export"
 # ... merge and verify the branch ...
-kata close abc4 --done \
+ntsk close abc4 --done \
   --message "Merged widget export; export round-trips and unit tests pass." \
   --commit <sha>
 ```
@@ -219,16 +219,16 @@ the issue surfaces on the dashboard instead of sitting at a stale `ok`. This is
 the main reason hooks are the recommended default rather than agent
 self-assertion alone.
 
-**Stale `work.branch` after force-push or rebase.** kata never validates
+**Stale `work.branch` after force-push or rebase.** ntsk never validates
 `work.branch` against a repository, so a rewritten or deleted branch leaves the
 value pointing at history that no longer exists. This is informational only —
-kata cannot detect it. Merge automation should treat `work.branch` as a hint and
+ntsk cannot detect it. Merge automation should treat `work.branch` as a hint and
 verify the branch still resolves before acting on it.
 
 **Two agents on one tracking issue.** The ownership convention is one
 working-agent side per issue. If two agents write `work.attention` on the same
 issue, their last-write-wins updates trample each other and the signal becomes
-meaningless. kata does not prevent this. Detect it from the event stream: the
+meaningless. ntsk does not prevent this. Detect it from the event stream: the
 `issue.metadata_updated` events name the actor, so two distinct actors writing
 `work.attention` on one issue is the tell. Fix the launcher wiring so each
 session gets its own tracking issue.
@@ -243,32 +243,32 @@ convention for that session. The draft below is deliberate, reference-grade
 prose — paste it essentially intact.
 
 ```markdown
-## Kata `work.*` conventions (agent orchestration)
+## Tasks `work.*` conventions (agent orchestration)
 
-This repo's kata board uses the `work.*` metadata contract — see kata's
-<https://katatracker.com/operations/agent-orchestration/> for the full recipe.
+This repo's ntsk board uses the `work.*` metadata contract — see ntsk's
+[Agent orchestration](agent-orchestration.md) for the full recipe.
 
-**When you work a kata-tracked issue:**
+**When you work a ntsk-tracked issue:**
 
-- When you claim or start a kata issue, immediately mark it actively tracked:
-  `kata meta set <ref> work.attention ok` — this makes in-flight work visible
+- When you claim or start an ntsk issue, immediately mark it actively tracked:
+  `ntsk meta set <ref> work.attention ok` — this makes in-flight work visible
   to coordinators and dashboards from the moment it is grabbed.
 - If the work happens on a dedicated branch, stamp it once:
-  `kata meta set <ref> work.branch <branch>` (or bind at creation:
-  `kata create ... --meta work.branch=<branch> --idempotency-key <key>`).
+  `ntsk meta set <ref> work.branch <branch>` (or bind at creation:
+  `ntsk create ... --meta work.branch=<branch> --idempotency-key <key>`).
 - Keep your live state truthful on the issue:
-  `kata meta set <ref> work.attention stuck|needs-human|ok`, with a one-line
-  `kata meta set <ref> work.attention_msg "<why>"`. Raise `stuck` when you
+  `ntsk meta set <ref> work.attention stuck|needs-human|ok`, with a one-line
+  `ntsk meta set <ref> work.attention_msg "<why>"`. Raise `stuck` when you
   cannot proceed, `needs-human` when you want input or review (you may keep
   working), and clear back to `ok` when unblocked.
 - Never end a session with the signal stale: before stopping, either close
   the issue or set the attention pair to reflect the hand-off.
 
-**When you delegate work as separate kata issues (fan-out/join):**
+**When you delegate work as separate ntsk issues (fan-out/join):**
 
 - Create each sub-issue with `--meta work.branch=...` and an idempotency key;
   capture refs from `--json` (`.issue.short_id`).
-- Join with `kata wait <refs> --until attention --any` (matches `needs-human`
+- Join with `ntsk wait <refs> --until attention --any` (matches `needs-human`
   or `stuck`; a close also completes the wait, and the reported reason
   distinguishes which). Use `--timeout` so a wrapper can tell timeout from
   satisfaction. As coordinator you read `work.*` — you never write it on

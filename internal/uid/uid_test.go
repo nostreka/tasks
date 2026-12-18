@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/uid"
 )
 
 var fixedTestTime = time.Date(2026, 5, 4, 1, 2, 3, 456_000_000, time.UTC)

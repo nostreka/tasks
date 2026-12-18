@@ -4,7 +4,7 @@ last_edited: 2026-08-27
 
 # Agent workflows
 
-kata is designed to survive the parts of agent work that chat does not: context
+ntsk is designed to survive the parts of agent work that chat does not: context
 compaction, multiple workers, incomplete attempts, and close discipline.
 
 ## Session start
@@ -12,15 +12,15 @@ compaction, multiple workers, incomplete attempts, and close discipline.
 Run from the workspace, or pass `--workspace`:
 
 ```sh
-kata quickstart
-kata list --agent
+ntsk quickstart
+ntsk list --agent
 ```
 
 Set actor identity once:
 
 ```sh
-export KATA_AUTHOR=agent-a
-kata whoami --agent
+export NTSK_AUTHOR=agent-a
+ntsk whoami --agent
 ```
 
 When `SESZAT_THREAD_ID` is set, successful `claim`, `comment` and `close`
@@ -31,87 +31,87 @@ succeeded.
 Default to `--agent` for ordinary reads and mutations in agent logs. Use
 `--json` only when the script needs full structured data.
 
-Agent harnesses can load kata's shorter managed briefing dynamically without
+Agent harnesses can load ntsk's shorter managed briefing dynamically without
 changing a repository:
 
 ```sh
-kata quickstart --format contract
+ntsk quickstart --format contract
 # Equivalent alias; selectors are available for user-local integrations.
-kata agent-instructions --format contract --workspace /path/to/workspace
+ntsk agent-instructions --format contract --workspace /path/to/workspace
 ```
 
 Contract output is marker-free, has no terminal framing, works without an
 initialized workspace, and performs no workspace mutation. It comes from the
-same canonical body that `kata init --with-agents` writes, so static and
+same canonical body that `ntsk init --with-agents` writes, so static and
 session-injected guidance stay aligned.
 
-To make a workspace self-documenting for agents, run `kata init --with-agents`
-once. It writes a marker-delimited kata briefing into existing real `AGENTS.md`
+To make a workspace self-documenting for agents, run `ntsk init --with-agents`
+once. It writes a marker-delimited ntsk briefing into existing real `AGENTS.md`
 and `CLAUDE.md` files, or creates `AGENTS.md` when neither exists. The block
-points back at `kata quickstart` and carries short planning-date and `work.*`
+points back at `ntsk quickstart` and carries short planning-date and `work.*`
 conventions (see
 [agent orchestration](../operations/agent-orchestration.md)); re-running
-refreshes only kata's block, so a repo initialized before that section shipped
+refreshes only ntsk's block, so a repo initialized before that section shipped
 gains it on the next run. If a target file still carries a Beads integration
-block, kata leaves it untouched
-and writes a `<file>.kata-proposed` sidecar to adopt or discard — see
+block, ntsk leaves it untouched
+and writes a `<file>.ntsk-proposed` sidecar to adopt or discard — see
 [`--with-agents`](../get-started/quickstart.md#initialize-a-workspace). If
-`AGENTS.md` is a symlink, kata refuses to manage it before reading the target;
+`AGENTS.md` is a symlink, ntsk refuses to manage it before reading the target;
 replace it with a regular file before using `--with-agents`.
 
 The generated block gives agents exact commands for native planning state:
 
 ```sh
 # A future schedule parks work until its gate opens.
-kata schedule <ref> <date-or-time>
-kata schedule <ref> -
+ntsk schedule <ref> <date-or-time>
+ntsk schedule <ref> -
 
 # A deadline does not park work.
-kata deadline <ref> <date-or-time>
-kata deadline <ref> -
+ntsk deadline <ref> <date-or-time>
+ntsk deadline <ref> -
 
 # Someday parks work with no date. Remove the key to return it to the queue.
-kata meta set <ref> someday true --json-value
-kata meta unset <ref> someday
+ntsk meta set <ref> someday true --json-value
+ntsk meta unset <ref> someday
 ```
 
 Guidance files produce tendency, not contract: an agent can still end a session
 without updating its issue. For Claude Code workspaces,
-`kata init --with-hooks` additionally installs the
+`ntsk init --with-hooks` additionally installs the
 [attention harness hooks](../operations/agent-orchestration.md#keep-attention-truthful-with-hooks)
-as two command-hook lifecycle entries: `SessionStart` runs `kata attention-hook
+as two command-hook lifecycle entries: `SessionStart` runs `ntsk attention-hook
 start` for new, resumed, and cleared sessions (but not context compaction), and
-`SessionEnd` runs `kata attention-hook end` only for terminal exits rather
+`SessionEnd` runs `ntsk attention-hook end` only for terminal exits rather
 than clear/resume transitions. Both use the
-launcher-provided `KATA_REF` and intentionally do nothing when it is absent.
+launcher-provided `NTSK_REF` and intentionally do nothing when it is absent.
 
-For Codex CLI workspaces, `kata init --with-codex-hooks` installs two
+For Codex CLI workspaces, `ntsk init --with-codex-hooks` installs two
 `SessionStart` hooks in `.codex/hooks.json`. One injects the canonical agent
 contract on startup, resume, clear, and context compaction. The other runs
-`kata attention-hook start` on startup, resume, and clear (but not compaction),
-using the same launcher-provided `KATA_REF`. Codex has no stable session-end
+`ntsk attention-hook start` on startup, resume, and clear (but not compaction),
+using the same launcher-provided `NTSK_REF`. Codex has no stable session-end
 hook event yet, so pair the attention hook with a launcher wrapper that runs
-`kata attention-hook end` after the Codex invocation exits — see
+`ntsk attention-hook end` after the Codex invocation exits — see
 [agent orchestration](../operations/agent-orchestration.md#keep-attention-truthful-with-hooks)
 for the recipe.
 
-## Use Kata through MCP
+## Use Tasks through MCP
 
-Agents with an MCP client can start Kata as a stdio server bound to the current
+Agents with an MCP client can start Tasks as a stdio server bound to the current
 workspace's project:
 
 ```sh
-kata mcp serve
+ntsk mcp serve
 ```
 
 Clients that cannot launch a stdio subprocess can connect through Streamable
 HTTP. The listener requires an environment-sourced bearer token:
 
 ```sh
-export KATA_MCP_HTTP_TOKEN='<random bearer token>'
-kata mcp serve \
+export NTSK_MCP_HTTP_TOKEN='<random bearer token>'
+ntsk mcp serve \
   --http 127.0.0.1:8080 \
-  --http-token-env KATA_MCP_HTTP_TOKEN
+  --http-token-env NTSK_MCP_HTTP_TOKEN
 ```
 
 The server starts with 14 section loaders. An agent loads only the detailed
@@ -124,13 +124,13 @@ reference](../reference/mcp.md) for transport configuration and exact schemas.
 ## Search before creating
 
 ```sh
-kata search "login race" --agent
+ntsk search "login race" --agent
 ```
 
 If no existing issue fits, create with an idempotency key:
 
 ```sh
-kata create "fix login race" \
+ntsk create "fix login race" \
   --body "Observed double-submit in Safari callback." \
   --idempotency-key "login-race-2026-05-31" \
   --agent
@@ -139,10 +139,10 @@ kata create "fix login race" \
 Prefer updating existing issues over opening duplicates:
 
 ```sh
-kata show abc4 --agent
-kata comment abc4 --body "Found another reproduction path." --agent
-kata label add abc4 safari --agent
-kata edit abc4 --blocks d4ex --agent
+ntsk show abc4 --agent
+ntsk comment abc4 --body "Found another reproduction path." --agent
+ntsk label add abc4 safari --agent
+ntsk edit abc4 --blocks d4ex --agent
 ```
 
 ## Claim work
@@ -150,8 +150,8 @@ kata edit abc4 --blocks d4ex --agent
 In multi-agent environments, choose one unowned ready issue and claim it:
 
 ```sh
-kata next --unowned --agent
-kata claim abc4 --agent
+ntsk next --unowned --agent
+ntsk claim abc4 --agent
 ```
 
 `next` applies the shared priority rules and returns at most one candidate. The
@@ -162,20 +162,20 @@ Use `ready` when you want to inspect a filtered queue instead of choosing one
 issue:
 
 ```sh
-kata ready --unowned --label bug --no-label blocked --agent
+ntsk ready --unowned --label bug --no-label blocked --agent
 ```
 
 Use the global list when waiting or blocked work must stay visible across
 projects. Unlike `ready`, `list` does not remove issues with active blockers:
 
 ```bash
-kata list --all --status open --label handoff --no-label parked --agent
+ntsk list --all --status open --label handoff --no-label parked --agent
 ```
 
 Release ownership only when you are intentionally giving the work back:
 
 ```sh
-kata unassign abc4 --comment "Releasing; blocked on missing test fixture." --agent
+ntsk unassign abc4 --comment "Releasing; blocked on missing test fixture." --agent
 ```
 
 ## Keep durable notes
@@ -183,7 +183,7 @@ kata unassign abc4 --comment "Releasing; blocked on missing test fixture." --age
 Record decisions, partial attempts, and remaining work in comments:
 
 ```sh
-kata comment abc4 --body "Verified the daemon rejects public IP listeners; docs still need hosted-mode wording." --agent
+ntsk comment abc4 --body "Verified the daemon rejects public IP listeners; docs still need hosted-mode wording." --agent
 ```
 
 This is especially important before a long pause, context compaction, or
@@ -194,13 +194,13 @@ handoff to another agent.
 Create child work under a parent issue:
 
 ```sh
-kata create "docs: rewrite CLI reference" --parent y04r --agent
+ntsk create "docs: rewrite CLI reference" --parent y04r --agent
 ```
 
 Connect ordering with `--blocks` or `--blocked-by`, not comments:
 
 ```sh
-kata edit cli-ref --blocked-by scaffold --agent
+ntsk edit cli-ref --blocked-by scaffold --agent
 ```
 
 Use `--related` only for context.
@@ -212,7 +212,7 @@ complete and freshly verified:
 
 ```sh
 SHA=$(git rev-parse HEAD)
-kata close abc4 --done \
+ntsk close abc4 --done \
   --message "Updated the CLI reference and verified docs-check passes." \
   --commit "$SHA" \
   --test "make docs-check" \
@@ -231,8 +231,8 @@ Closing as you finish each issue leaves a better audit trail. See
 If work is incomplete:
 
 ```sh
-kata label add abc4 needs-review --agent
-kata comment abc4 --body "Drafted remote-daemon docs; still need token identity verification." --agent
+ntsk label add abc4 needs-review --agent
+ntsk comment abc4 --body "Drafted remote-daemon docs; still need token identity verification." --agent
 ```
 
 ## Poll events during long runs
@@ -240,29 +240,29 @@ kata comment abc4 --body "Drafted remote-daemon docs; still need token identity 
 For periodic polling:
 
 ```sh
-kata events --after 0 --limit 100 --agent
+ntsk events --after 0 --limit 100 --agent
 ```
 
 Remember the returned cursor and resume from it. If the response says
-`reset_required`, discard cached kata state and resume from the reset cursor.
+`reset_required`, discard cached ntsk state and resume from the reset cursor.
 
 For live streams:
 
 ```sh
-kata events --tail --agent
+ntsk events --tail --agent
 ```
 
 Use `--json` for consumers that require newline-delimited JSON.
 
 ## Destructive commands
 
-Agents should not run `kata delete` or `kata purge` unless the user explicitly
+Agents should not run `ntsk delete` or `ntsk purge` unless the user explicitly
 asks for that exact operation and issue ref. `delete` is reversible; `purge` is
 not.
 
 ## Recommended operating loop
 
-1. Read `kata quickstart`.
+1. Read `ntsk quickstart`.
 2. Search for existing work.
 3. Claim or create one issue.
 4. Record the intended approach in a comment for large work.

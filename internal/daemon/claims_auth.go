@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"strings"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 type claimPrincipal struct {

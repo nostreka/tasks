@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	clientpkg "github.com/nostreka/tasks/internal/client"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	clientpkg "go.kenn.io/kata/internal/client"
 )
 
 func TestDaemonView_DKeyTransitionsFromList(t *testing.T) {
@@ -74,7 +74,7 @@ func TestDaemonView_RenderIncludesDaemonRows(t *testing.T) {
 
 	out := stripANSI(renderDaemons(m))
 
-	assertContains(t, out, "kata / daemons", "missing daemon view title")
+	assertContains(t, out, "ntsk / daemons", "missing daemon view title")
 	assertContains(t, out, "local", "missing local daemon")
 	assertContains(t, out, "shared", "missing shared daemon")
 	assertContains(t, out, "daemon.internal:7777", "missing endpoint host")

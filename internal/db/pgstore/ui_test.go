@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/dbtest"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/dbtest"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 func TestUISnapshotMutationCursorContract(t *testing.T) {

@@ -9,8 +9,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/hooks"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/hooks"
 )
 
 func TestEveryRegisteredOperationHasHostPolicy(t *testing.T) {

@@ -1,4 +1,4 @@
-package kata_test
+package tasks_test
 
 import (
 	"context"
@@ -8,16 +8,16 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/nostreka/tasks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata"
 )
 
 func TestServiceFederationEnrollmentLifecycleIsProjectScoped(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:     filepath.Join(t.TempDir(), "service.db"),
-		Auth:    kata.AuthConfig{TrustCallerAuthentication: true},
-		Profile: kata.EmbeddingProfileRestricted,
+		Auth:    tasks.AuthConfig{TrustCallerAuthentication: true},
+		Profile: tasks.EmbeddingProfileRestricted,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
@@ -29,7 +29,7 @@ func TestServiceFederationEnrollmentLifecycleIsProjectScoped(t *testing.T) {
 		t, service, "01HZNQ7VFPK1XGD8R5MABCD4EY", "second-project",
 	)
 
-	created, err := service.CreateFederationEnrollment(context.Background(), kata.FederationEnrollmentSpec{
+	created, err := service.CreateFederationEnrollment(context.Background(), tasks.FederationEnrollmentSpec{
 		ProjectUID:                   firstProject.UID,
 		SpokeInstanceUID:             "01HZNQ7VFPK1XGD8R5MABCD4EA",
 		Capabilities:                 "push, pull,claim,pull",
@@ -47,7 +47,7 @@ func TestServiceFederationEnrollmentLifecycleIsProjectScoped(t *testing.T) {
 
 	foundEnrollment, found, err := service.FindActiveFederationEnrollment(
 		context.Background(),
-		kata.FederationEnrollmentSpec{
+		tasks.FederationEnrollmentSpec{
 			ProjectUID:                   firstProject.UID,
 			SpokeInstanceUID:             created.Enrollment.SpokeInstanceUID,
 			Capabilities:                 created.Enrollment.Capabilities,
@@ -61,7 +61,7 @@ func TestServiceFederationEnrollmentLifecycleIsProjectScoped(t *testing.T) {
 
 	_, found, err = service.FindActiveFederationEnrollment(
 		context.Background(),
-		kata.FederationEnrollmentSpec{
+		tasks.FederationEnrollmentSpec{
 			ProjectUID:       firstProject.UID,
 			SpokeInstanceUID: created.Enrollment.SpokeInstanceUID,
 			Capabilities:     created.Enrollment.Capabilities,
@@ -85,7 +85,7 @@ func TestServiceFederationEnrollmentLifecycleIsProjectScoped(t *testing.T) {
 	err = service.RevokeFederationEnrollment(
 		context.Background(), secondProject.UID, created.Enrollment.ID,
 	)
-	require.ErrorIs(t, err, kata.ErrFederationEnrollmentNotFound)
+	require.ErrorIs(t, err, tasks.ErrFederationEnrollmentNotFound)
 	assertFederationTokenStatus(t, service, firstProject.ID, created.Token, http.StatusOK)
 
 	require.NoError(t, service.RevokeFederationEnrollment(
@@ -97,7 +97,7 @@ func TestServiceFederationEnrollmentLifecycleIsProjectScoped(t *testing.T) {
 	assertFederationTokenStatus(t, service, firstProject.ID, created.Token, http.StatusForbidden)
 	_, found, err = service.FindActiveFederationEnrollment(
 		context.Background(),
-		kata.FederationEnrollmentSpec{
+		tasks.FederationEnrollmentSpec{
 			ProjectUID:                   firstProject.UID,
 			SpokeInstanceUID:             created.Enrollment.SpokeInstanceUID,
 			Capabilities:                 created.Enrollment.Capabilities,
@@ -118,9 +118,9 @@ func TestServiceFederationEnrollmentLifecycleIsProjectScoped(t *testing.T) {
 // proves rejection leaves the enrollment active and exposes no enrollment
 // history to the bystander project.
 func TestServiceRevokeFederationEnrollmentRejectsCrossProjectID(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:  filepath.Join(t.TempDir(), "service.db"),
-		Auth: kata.AuthConfig{TrustCallerAuthentication: true},
+		Auth: tasks.AuthConfig{TrustCallerAuthentication: true},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
@@ -133,7 +133,7 @@ func TestServiceRevokeFederationEnrollmentRejectsCrossProjectID(t *testing.T) {
 	)
 	created, err := service.CreateFederationEnrollment(
 		context.Background(),
-		kata.FederationEnrollmentSpec{
+		tasks.FederationEnrollmentSpec{
 			ProjectUID:       owner.UID,
 			SpokeInstanceUID: "01HZNQ7VFPK1XGD8R5MABCD4EA",
 			Capabilities:     "pull",
@@ -145,7 +145,7 @@ func TestServiceRevokeFederationEnrollmentRejectsCrossProjectID(t *testing.T) {
 	err = service.RevokeFederationEnrollment(
 		context.Background(), bystander.UID, created.Enrollment.ID,
 	)
-	require.ErrorIs(t, err, kata.ErrFederationEnrollmentNotFound,
+	require.ErrorIs(t, err, tasks.ErrFederationEnrollmentNotFound,
 		"an enrollment belonging to another project must not be revocable")
 
 	history, err := service.ListFederationEnrollments(context.Background(), owner.UID)
@@ -161,9 +161,9 @@ func TestServiceRevokeFederationEnrollmentRejectsCrossProjectID(t *testing.T) {
 }
 
 func TestServiceFederationEnrollmentRejectsInvalidOrArchivedProjects(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:  filepath.Join(t.TempDir(), "service.db"),
-		Auth: kata.AuthConfig{TrustCallerAuthentication: true},
+		Auth: tasks.AuthConfig{TrustCallerAuthentication: true},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
@@ -177,21 +177,21 @@ func TestServiceFederationEnrollmentRejectsInvalidOrArchivedProjects(t *testing.
 	for _, projectUID := range []string{"not-a-uid", "01HZNQ7VFPK1XGD8R5MABCD4EY", project.UID} {
 		_, createErr := service.CreateFederationEnrollment(
 			context.Background(),
-			kata.FederationEnrollmentSpec{
+			tasks.FederationEnrollmentSpec{
 				ProjectUID:       projectUID,
 				SpokeInstanceUID: "01HZNQ7VFPK1XGD8R5MABCD4EA",
 				Capabilities:     "pull",
 				Actor:            "Example Operator",
 			},
 		)
-		require.ErrorIs(t, createErr, kata.ErrProjectNotFound, projectUID)
+		require.ErrorIs(t, createErr, tasks.ErrProjectNotFound, projectUID)
 	}
 }
 
 func TestServiceInvalidEnrollmentDoesNotEnableFederation(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN:  filepath.Join(t.TempDir(), "service.db"),
-		Auth: kata.AuthConfig{TrustCallerAuthentication: true},
+		Auth: tasks.AuthConfig{TrustCallerAuthentication: true},
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
@@ -199,7 +199,7 @@ func TestServiceInvalidEnrollmentDoesNotEnableFederation(t *testing.T) {
 	project := ensureEnrollmentTestProject(
 		t, service, "01HZNQ7VFPK1XGD8R5MABCD4EX", "inactive-project",
 	)
-	_, err = service.CreateFederationEnrollment(context.Background(), kata.FederationEnrollmentSpec{
+	_, err = service.CreateFederationEnrollment(context.Background(), tasks.FederationEnrollmentSpec{
 		ProjectUID:       project.UID,
 		SpokeInstanceUID: "01HZNQ7VFPK1XGD8R5MABCD4EA",
 		Capabilities:     "pull,unknown",
@@ -219,19 +219,19 @@ func TestServiceInvalidEnrollmentDoesNotEnableFederation(t *testing.T) {
 
 func ensureEnrollmentTestProject(
 	t *testing.T,
-	service *kata.Service,
+	service *tasks.Service,
 	uid string,
 	name string,
-) kata.Project {
+) tasks.Project {
 	t.Helper()
-	result, err := service.EnsureProject(context.Background(), kata.ProjectSpec{UID: uid, Name: name})
+	result, err := service.EnsureProject(context.Background(), tasks.ProjectSpec{UID: uid, Name: name})
 	require.NoError(t, err)
 	return result.Project
 }
 
 func assertFederationTokenStatus(
 	t *testing.T,
-	service *kata.Service,
+	service *tasks.Service,
 	projectID int64,
 	token string,
 	want int,

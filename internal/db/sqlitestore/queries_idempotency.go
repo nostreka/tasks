@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/similarity"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/similarity"
 )
 
 // sqliteTimeFormat matches the schema's strftime('%Y-%m-%dT%H:%M:%fZ', ...)

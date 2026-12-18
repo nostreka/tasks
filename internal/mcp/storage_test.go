@@ -6,16 +6,16 @@ import (
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/storageadmin"
-	kataclient "go.kenn.io/kata/pkg/client"
+	"github.com/nostreka/tasks/internal/storageadmin"
+	kataclient "github.com/nostreka/tasks/pkg/client"
 )
 
 func TestStorageToolsRequireStartupOptIn(t *testing.T) {
 	without := connectTestServer(t)
 	tools, err := without.ListTools(t.Context(), nil)
 	require.NoError(t, err)
-	require.NotContains(t, toolNames(tools.Tools), "kata.storage_export")
-	require.NotContains(t, toolNames(tools.Tools), "kata.storage_import")
+	require.NotContains(t, toolNames(tools.Tools), "tasks.storage_export")
+	require.NotContains(t, toolNames(tools.Tools), "tasks.storage_import")
 
 	admin, err := storageadmin.New(storageadmin.Config{Root: t.TempDir(), SourceDSN: "source.db", Targets: map[string]string{"restore": "restore.db"}})
 	require.NoError(t, err)
@@ -23,17 +23,17 @@ func TestStorageToolsRequireStartupOptIn(t *testing.T) {
 	with := connectTestServerWithOptions(t, Options{Client: &kataclient.Client{}, ProjectID: 42, ProjectName: "spoke-project", Actor: "example-agent", Version: "test-version", StorageAdmin: admin})
 	tools, err = with.ListTools(t.Context(), nil)
 	require.NoError(t, err)
-	require.Contains(t, toolNames(tools.Tools), "kata.storage_export")
-	require.Contains(t, toolNames(tools.Tools), "kata.storage_import")
+	require.Contains(t, toolNames(tools.Tools), "tasks.storage_export")
+	require.Contains(t, toolNames(tools.Tools), "tasks.storage_import")
 	for _, tool := range tools.Tools {
 		switch tool.Name {
-		case "kata.storage_export":
+		case "tasks.storage_export":
 			properties := schemaObject(t, tool.InputSchema)["properties"].(map[string]any)
 			require.Contains(t, properties, "force")
 			require.Contains(t, properties, "confirm")
 			require.True(t, *tool.Annotations.DestructiveHint, tool.Name)
 			require.True(t, tool.Annotations.IdempotentHint, tool.Name)
-		case "kata.storage_import":
+		case "tasks.storage_import":
 			// A forced retry replaces the target again, and new_instance
 			// mints a fresh instance identity on every run.
 			require.True(t, *tool.Annotations.DestructiveHint, tool.Name)

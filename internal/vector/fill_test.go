@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"go.kenn.io/kata/internal/embedding"
+	"github.com/nostreka/tasks/internal/embedding"
 	kitvec "go.kenn.io/kit/vector"
 )
 

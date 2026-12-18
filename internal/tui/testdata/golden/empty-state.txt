@@ -8,9 +8,9 @@
 
 
 
-                        no kata projects registered yet
+                        no ntsk projects registered yet
 
-                   run `kata init` in a repo to get started.
+                   run `ntsk init` in a repo to get started.
                                 press q to quit.
 
 

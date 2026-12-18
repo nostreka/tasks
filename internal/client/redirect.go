@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 const maxOriginPinnedRedirects = 10

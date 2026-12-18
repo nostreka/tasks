@@ -1,5 +1,5 @@
 // Package testfix collects small filesystem and git fixtures shared across
-// test packages: writing a stock .kata.toml, faking a .git directory, and
+// test packages: writing a stock .ntsk.toml, faking a .git directory, and
 // running real git for tests that need a working repository.
 package testfix
 
@@ -13,13 +13,13 @@ import (
 	gitcmd "go.kenn.io/kit/git/cmd"
 )
 
-// WriteKataToml writes a minimal v1 .kata.toml under dir with the given name.
-// The world-readable file mode mirrors how users commit .kata.toml in real
+// WriteKataToml writes a minimal v1 .ntsk.toml under dir with the given name.
+// The world-readable file mode mirrors how users commit .ntsk.toml in real
 // projects.
 func WriteKataToml(t *testing.T, dir, name string) {
 	t.Helper()
 	body := "version = 1\n\n[project]\nname = " + strconv.Quote(name) + "\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, ".kata.toml"), []byte(body), 0o644)) //nolint:gosec // test fixture mirrors production .kata.toml mode
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".ntsk.toml"), []byte(body), 0o644)) //nolint:gosec // test fixture mirrors production .ntsk.toml mode
 }
 
 // MkDotGit creates an empty .git directory under dir so that walk-up

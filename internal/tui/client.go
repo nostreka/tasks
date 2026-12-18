@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	clientpkg "go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/config"
+	clientpkg "github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 // Client is the typed adapter the TUI uses to talk to the daemon. Errors
@@ -198,7 +198,7 @@ func (c *Client) SetPriority(
 
 // AddLink creates a typed link from this issue to body.ToRef. The
 // daemon's CreateLinkRequest.Body is {actor, type, to_ref}; ToRef
-// accepts a short_id, qualified short_id ("kata#abc4"), or a 26-char
+// accepts a short_id, qualified short_id ("ntsk#abc4"), or a 26-char
 // ULID.
 func (c *Client) AddLink(
 	ctx context.Context, projectID int64, ref string, body LinkBody, actor string,
@@ -229,10 +229,10 @@ func (c *Client) EditBody(
 // ResolveProject runs the §4.2 resolution flow against startPath.
 //
 // Wire shape is chosen client-side so the daemon never has to stat the
-// client's filesystem (issue #35): {name, alias?} when .kata.toml is
-// readable, {alias} for a git workspace without .kata.toml, and
+// client's filesystem (issue #35): {name, alias?} when .ntsk.toml is
+// readable, {alias} for a git workspace without .ntsk.toml, and
 // {start_path} as a legacy local-only fallback. When the daemon
-// returns a canonical name that differs from the local .kata.toml, the
+// returns a canonical name that differs from the local .ntsk.toml, the
 // client rewrites the file in place.
 func (c *Client) ResolveProject(ctx context.Context, startPath string) (*ResolveResp, error) {
 	return c.resolveProject(ctx, startPath, true)
@@ -300,7 +300,7 @@ func makeResolveRequestPathFree(req map[string]any) error {
 }
 
 // buildResolveRequest selects the resolve wire shape and returns an
-// optional callback that rewrites .kata.toml when the daemon's
+// optional callback that rewrites .ntsk.toml when the daemon's
 // canonical name differs from the local binding.
 func buildResolveRequest(ctx context.Context, startPath string) (map[string]any, func(string) error, error) {
 	disc, err := config.DiscoverPaths(startPath)
@@ -322,12 +322,12 @@ func buildResolveRequest(ctx context.Context, startPath string) (map[string]any,
 		case err == nil:
 			tomlCfg = cfg
 		case errors.Is(err, config.ErrProjectConfigMissing):
-			// no .kata.toml
+			// no .ntsk.toml
 		default:
 			// Surface the parse error directly so the user sees the
 			// fix-it message instead of a confusing daemon-side stat
 			// failure under remote-client mode.
-			return nil, nil, fmt.Errorf("read .kata.toml: %w", err)
+			return nil, nil, fmt.Errorf("read .ntsk.toml: %w", err)
 		}
 	}
 
@@ -355,7 +355,7 @@ func buildResolveRequest(ctx context.Context, startPath string) (map[string]any,
 				return nil
 			}
 			if err := config.WriteProjectConfig(workspaceRoot, canonical); err != nil {
-				return fmt.Errorf("rewrite .kata.toml: %w", err)
+				return fmt.Errorf("rewrite .ntsk.toml: %w", err)
 			}
 			return nil
 		}
@@ -754,7 +754,7 @@ func canRetryLocalTransport(method string, headers map[string]string) bool {
 
 func transportError(method, path, base string, err error) error {
 	if base == clientpkg.UnixBase {
-		return fmt.Errorf("%s %s: local kata daemon connection failed: %s",
+		return fmt.Errorf("%s %s: local ntsk daemon connection failed: %s",
 			method, path, sanitizeLocalDaemonError(err))
 	}
 	return fmt.Errorf("%s %s: %w", method, path, err)

@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
 )
 
 func cand(id int64, score float64, matched ...string) db.SearchCandidate {

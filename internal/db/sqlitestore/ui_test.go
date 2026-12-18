@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/dbtest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/dbtest"
 )
 
 func TestUISnapshotMutationCursorContract(t *testing.T) {
@@ -376,8 +376,8 @@ func TestReadUIReferencesFiltersIssueUIDs(t *testing.T) {
 
 func openUIStore(t *testing.T) *Store {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
-	store, err := Open(context.Background(), filepath.Join(t.TempDir(), "kata.db"))
+	t.Setenv("NTSK_HOME", t.TempDir())
+	store, err := Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
 	return store

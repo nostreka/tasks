@@ -13,10 +13,10 @@ guarantees described here.
 ## Selecting the mode
 
 ```sh
-kata list --agent                 # agent text
-kata list --json                  # full JSON envelope
-kata list --format agent          # equivalent to --agent
-kata list --format human          # default terminal output
+ntsk list --agent                 # agent text
+ntsk list --json                  # full JSON envelope
+ntsk list --format agent          # equivalent to --agent
+ntsk list --format human          # default terminal output
 ```
 
 - `--json` and `--agent` are aliases for `--format json` and `--format agent`.
@@ -26,8 +26,8 @@ kata list --format human          # default terminal output
 - `--quiet` is orthogonal — a suppression flag, not a mode. In agent mode it may
   suppress the `OK ...` success header where a command already has quiet
   behavior, but it never suppresses an `ERR ...` line.
-- `--format` is reserved globally for output mode. `kata import` selects its
-  source format with `--source-format <kata|beads>`.
+- `--format` is reserved globally for output mode. `ntsk import` selects its
+  source format with `--source-format <ntsk|beads>`.
 
 ## Stability contract
 
@@ -37,7 +37,7 @@ Agent output is plain UTF-8 with no ANSI styling. Its shape is stable:
   for failure. Success goes to stdout; failure goes to stderr with a nonzero
   exit code.
 - The second token is the command or record kind: `create`, `comment`, `list`,
-  `show`, `event`, and so on. The literal `kata` appears only on a top-level
+  `show`, `event`, and so on. The literal `ntsk` appears only on a top-level
   parse error before a subcommand runs.
 - Remaining first-line fields are stable positional fields where this document
   specifies them, and `key=value` otherwise. **Field order is part of the
@@ -57,11 +57,11 @@ The current agent format version is `1`. A breaking change bumps this integer.
 Discover it without parsing JSON:
 
 ```text
-$ kata version --agent
+$ ntsk version --agent
 OK version version=0.0.0 agent_format=1
 ```
 
-The same value appears as `agent_format` in `kata version --json`; the complete
+The same value appears as `agent_format` in `ntsk version --json`; the complete
 JSON schema is documented in the [CLI reference](cli.md#daemon-and-diagnostics).
 Ordinary command output does not repeat the version, to keep transcripts small.
 
@@ -77,8 +77,8 @@ Hint: pass --body, --body-file, or --body-stdin
   `conflict`, `confirm`, `daemon_unavailable`, `internal`.
 - Optional follow-up lines use fixed field names such as `Hint:`, `Code:`, and
   `Exit-Code:`.
-- A top-level parse error, before any subcommand runs, uses `kata` as the
-  command token: `ERR kata usage: unknown command "cretae"`.
+- A top-level parse error, before any subcommand runs, uses `ntsk` as the
+  command token: `ERR ntsk usage: unknown command "cretae"`.
 - In `--format json` errors remain the JSON error envelope; in `--format human`
   they remain the existing human text.
 
@@ -107,7 +107,7 @@ Evidence: commit:3a401a8
 OK delete abc4
 Issue: abc4 "Fix login race"
 Status: deleted
-Undo: kata restore abc4 --agent
+Undo: ntsk restore abc4 --agent
 ```
 
 An `Undo:` line is emitted only when the follow-up is factual and mechanically
@@ -130,11 +130,11 @@ Empty reads emit the header with `count=0` and no rows:
 OK search count=0 query="login race"
 ```
 
-`kata update --check --agent` appends package ownership fields after the
+`ntsk update --check --agent` appends package ownership fields after the
 existing result fields, in this order:
 
 ```text
-OK update update_available=true current=v0.14.1 latest=v0.14.2 distribution=homebrew upgrade_hint="brew upgrade kata" package_release_may_lag=true
+OK update update_available=true current=v0.14.1 latest=v0.14.2 distribution=homebrew upgrade_hint="brew upgrade ntsk" package_release_may_lag=true
 ```
 
 The field order is `update_available`, `current`, `latest`, `distribution`,
@@ -144,15 +144,15 @@ Install-capable forms on package-managed builds use the existing usage error
 shape and exit code 2:
 
 ```text
-ERR update usage: Homebrew manages this installation; run 'brew upgrade kata' instead
+ERR update usage: Homebrew manages this installation; run 'brew upgrade ntsk' instead
 ```
 
-The check reads Kata's GitHub release feed, so a reported release can appear
+The check reads Tasks' GitHub release feed, so a reported release can appear
 before the owning package manager publishes it.
 
 #### Federation quarantine discovery
 
-`kata federation quarantine list --agent` emits one row per active quarantine:
+`ntsk federation quarantine list --agent` emits one row per active quarantine:
 
 ```text
 OK federation-quarantine-list count=1
@@ -163,7 +163,7 @@ The row field order is `project`, `project_id`, `quarantine_id`, `direction`,
 `first_event`, `last_event`, `event_count`, `created_at`, and `error`. An empty
 list emits only `OK federation-quarantine-list count=0`.
 
-`kata federation quarantine show <id> --agent` emits the owning project and
+`ntsk federation quarantine show <id> --agent` emits the owning project and
 batch summary followed by one row per quarantined event UID:
 
 ```text
@@ -177,7 +177,7 @@ The event UID rows preserve the order recorded for the quarantined batch.
 Operators can inspect these read-only commands before invoking the separately
 confirmed `quarantine retry` or `quarantine skip` mutation.
 
-`kata search` appends a `mode=` field to its header — `lexical`, `hybrid`, or
+`ntsk search` appends a `mode=` field to its header — `lexical`, `hybrid`, or
 `semantic` — reporting the strategy actually run. When the embedding endpoint is
 configured but could not serve a query, the search falls back to lexical and a
 `degraded=<reason>` field follows `mode=`; it is omitted when the query was not
@@ -197,7 +197,7 @@ sets `degraded=`, so its output is unchanged apart from the appended `mode=`.
 
 #### Single-result `next`
 
-`kata next --agent` is an intentional exception to the usual read shape of a
+`ntsk next --agent` is an intentional exception to the usual read shape of a
 `count=<n>` header followed by *n* rows. It emits exactly one compact record
 when a ready issue is selected:
 
@@ -217,7 +217,7 @@ OK next found=false
 ```
 
 With `--full`, the success header identifies the selected ref and is followed
-by the same detail fields and sections as `kata show --agent`:
+by the same detail fields and sections as `ntsk show --agent`:
 
 ```text
 OK next abc4
@@ -246,7 +246,7 @@ OK events count=2 next_after_id=44
 OK event id=42 type=issue.created issue=abc4 actor=agent-a
 ```
 
-`kata events --tail --json` is newline-delimited JSON; `kata events --tail
+`ntsk events --tail --json` is newline-delimited JSON; `ntsk events --tail
 --agent` is one agent line per event and never emits multi-line blocks.
 
 ## Multiline text
@@ -277,5 +277,5 @@ Safari can double-submit the callback.
 - Agent mode does not change daemon API responses — it is purely a CLI rendering
   of the same data.
 - Agent mode is not the default.
-- Interactive commands (`kata tui`) and daemon startup (`kata daemon start`)
+- Interactive commands (`ntsk tui`) and daemon startup (`ntsk daemon start`)
   reject agent mode with a usage error rather than launching.

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/importlabels"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/importlabels"
 )
 
 // IsPullRequestIssue reports whether a GitHub issues API row is a pull request.
@@ -14,7 +14,7 @@ func IsPullRequestIssue(issue Issue) bool {
 	return issue.PullRequest != nil
 }
 
-// BuildImportBatch maps GitHub issue and comment API rows to kata import items.
+// BuildImportBatch maps GitHub issue and comment API rows to ntsk import items.
 func BuildImportBatch(sourceKey string, issues []Issue, comments map[int][]Comment, syncStartedAt time.Time) db.ImportBatchParams {
 	return BuildImportBatchWithConfig(sourceKey, Config{}, issues, comments, ParentData{}, syncStartedAt)
 }

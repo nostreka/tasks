@@ -1,13 +1,13 @@
 [project]
-site_name = "kata カタ"
-site_url = "https://katatracker.com/"
+site_name = "Nostreka Tasks"
+site_url = "https://github.com/nostreka/tasks/"
 site_description = "Local-first issue tracking for humans and coding agents."
-site_author = "Kenn Software LLC"
+site_author = "Nostreka"
 copyright = 'Copyright &copy; 2026 <a href="https://kenn.io">Kenn Software LLC</a>'
 docs_dir = "docs"
 site_dir = "site"
-repo_url = "https://github.com/kenn-io/kata"
-repo_name = "kenn-io/kata"
+repo_url = "https://github.com/nostreka/tasks"
+repo_name = "nostreka/tasks"
 edit_uri = "edit/main/docs/"
 extra_css = ["stylesheets/extra.css"]
 extra_javascript = [
@@ -62,8 +62,8 @@ nav = [
   ]},
   {"Development" = [
     {"Contributing" = "development/contributing.md"},
-    {"Packaging kata" = "development/packaging.md"},
-    {"Embedding kata in Go" = "development/embedding.md"},
+    {"Packaging ntsk" = "development/packaging.md"},
+    {"Embedding ntsk in Go" = "development/embedding.md"},
     {"PostgreSQL migrations" = "development/postgres-migrations.md"},
     {"Deploying docs" = "development/deploying-docs.md"},
   ]},

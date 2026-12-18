@@ -11,8 +11,8 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"go.kenn.io/kata/internal/connector/identityaudit"
-	"go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/internal/connector/identityaudit"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 // Fixture owns one disposable external root and exposes its provider-side

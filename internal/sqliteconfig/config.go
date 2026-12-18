@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const testFastSQLiteEnv = "KATA_TEST_FAST_SQLITE"
+const testFastSQLiteEnv = "NTSK_TEST_FAST_SQLITE"
 
 // FastTestMode reports whether a Go test binary explicitly requested
 // reduced-durability SQLite settings. Production binaries ignore the

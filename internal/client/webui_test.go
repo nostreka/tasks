@@ -20,13 +20,13 @@ func TestOpenWebUILocalLoopbackOpensDirectly(t *testing.T) {
 			Origin:       "http://127.0.0.1:27123",
 			Capabilities: []string{"loopback", "sse"},
 		},
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, "http://127.0.0.1:27123/kata?view=today", opened.PublicURL)
+	assert.Equal(t, "http://127.0.0.1:27123/ntsk?view=today", opened.PublicURL)
 }
 
 func TestOpenWebUILocalExplicitDaemonPinsInitialSelection(t *testing.T) {
@@ -36,17 +36,17 @@ func TestOpenWebUILocalExplicitDaemonPinsInitialSelection(t *testing.T) {
 		Runtime: DiscoveredWebRuntime{
 			Origin: "http://127.0.0.1:27123", Capabilities: []string{"loopback", "sse"},
 		},
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, "http://127.0.0.1:27123/kata?view=today#daemon=example-local", opened.PublicURL)
+	assert.Equal(t, "http://127.0.0.1:27123/ntsk?view=today#daemon=example-local", opened.PublicURL)
 }
 
 func TestResolveWebUIHostTargetUsesLocalGatewayDespiteRemoteOverride(t *testing.T) {
-	t.Setenv("KATA_SERVER", "https://daemon.example")
+	t.Setenv("NTSK_SERVER", "https://daemon.example")
 	ctx := context.WithValue(t.Context(), BaseURLKey{}, "http://127.0.0.1:27123")
 
 	resolved, err := resolveWebUIHostTarget(ctx, PrepareWebUIOptions{})
@@ -98,9 +98,9 @@ allow_insecure = true
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			home := t.TempDir()
-			t.Setenv("KATA_HOME", home)
-			t.Setenv("KATA_AUTH_TOKEN", "")
-			t.Setenv("KATA_TRUST_PRIVATE_NETWORK", "")
+			t.Setenv("NTSK_HOME", home)
+			t.Setenv("NTSK_AUTH_TOKEN", "")
+			t.Setenv("NTSK_TRUST_PRIVATE_NETWORK", "")
 			require.NoError(t, writeRawConfig(home, tt.configBody))
 
 			prepared, err := PrepareWebUI(t.Context(), PrepareWebUIOptions{DaemonName: tt.daemonName})
@@ -120,21 +120,21 @@ func TestOpenWebUILocalTrustedProxyOpensDirectly(t *testing.T) {
 		Runtime: DiscoveredWebRuntime{
 			Origin: "https://daemon.example", Capabilities: []string{"proxy", "sse"},
 		},
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, "https://daemon.example/kata?view=today", opened.PublicURL)
+	assert.Equal(t, "https://daemon.example/ntsk?view=today", opened.PublicURL)
 }
 
 func TestOpenWebUIRemoteLoginRejectsPathPrefix(t *testing.T) {
 	opened := false
 	err := OpenWebUI(t.Context(), PreparedWebUI{
-		BaseURL:          "https://daemon.example/kata",
+		BaseURL:          "https://daemon.example/ntsk",
 		ConfiguredRemote: true,
-	}, "/kata?scope=01HZNQ7VFPK1XGD8R5MABCD4EX&status=open", func(_ context.Context, _ WebUILaunch) error {
+	}, "/ntsk?scope=01HZNQ7VFPK1XGD8R5MABCD4EX&status=open", func(_ context.Context, _ WebUILaunch) error {
 		opened = true
 		return nil
 	})
@@ -164,13 +164,13 @@ func TestOpenWebUIRemoteReadonlyOpensWithoutLogin(t *testing.T) {
 	var opened WebUILaunch
 	err := OpenWebUI(t.Context(), PreparedWebUI{
 		BaseURL: server.URL, ConfiguredRemote: true, AnonymousClient: server.Client(),
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, server.URL+"/kata?view=today", opened.PublicURL)
+	assert.Equal(t, server.URL+"/ntsk?view=today", opened.PublicURL)
 }
 
 func TestOpenWebUIExplicitRemoteDisablesGatewayReselection(t *testing.T) {
@@ -188,13 +188,13 @@ func TestOpenWebUIExplicitRemoteDisablesGatewayReselection(t *testing.T) {
 	err := OpenWebUI(t.Context(), PreparedWebUI{
 		BaseURL: server.URL, ConfiguredRemote: true, DaemonName: "example-remote",
 		AnonymousClient: server.Client(),
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, server.URL+"/kata?view=today#direct=1", opened.PublicURL)
+	assert.Equal(t, server.URL+"/ntsk?view=today#direct=1", opened.PublicURL)
 }
 
 func TestOpenWebUIRemoteReadonlyProbeRejectsRedirect(t *testing.T) {
@@ -212,7 +212,7 @@ func TestOpenWebUIRemoteReadonlyProbeRejectsRedirect(t *testing.T) {
 	opened := false
 	err := OpenWebUI(t.Context(), PreparedWebUI{
 		BaseURL: source.URL, ConfiguredRemote: true, AnonymousClient: source.Client(),
-	}, "/kata", func(_ context.Context, _ WebUILaunch) error {
+	}, "/ntsk", func(_ context.Context, _ WebUILaunch) error {
 		opened = true
 		return nil
 	})
@@ -226,7 +226,7 @@ func TestOpenWebUIRemoteLoginRejectsUntrustedPlaintext(t *testing.T) {
 	opened := false
 	err := OpenWebUI(t.Context(), PreparedWebUI{
 		BaseURL: "http://daemon.example", ConfiguredRemote: true,
-	}, "/kata", func(_ context.Context, _ WebUILaunch) error {
+	}, "/ntsk", func(_ context.Context, _ WebUILaunch) error {
 		opened = true
 		return nil
 	})
@@ -279,7 +279,7 @@ func TestOpenWebUIRemoteAuthenticationOpensCanonicalLoginOrigin(t *testing.T) {
 	var opened WebUILaunch
 	err := OpenWebUI(t.Context(), PreparedWebUI{
 		BaseURL: server.URL, ConfiguredRemote: true, AnonymousClient: server.Client(),
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
@@ -291,7 +291,7 @@ func TestOpenWebUIRemoteAuthenticationOpensCanonicalLoginOrigin(t *testing.T) {
 	fragment, err := url.ParseQuery(target.Fragment)
 	require.NoError(t, err)
 	assert.Equal(t, "1", fragment.Get("login"))
-	assert.Equal(t, "/kata?view=today", fragment.Get("return_path"))
+	assert.Equal(t, "/ntsk?view=today", fragment.Get("return_path"))
 }
 
 func TestOpenWebUIRemoteAuthenticationRequiresCanonicalOrigin(t *testing.T) {
@@ -303,7 +303,7 @@ func TestOpenWebUIRemoteAuthenticationRequiresCanonicalOrigin(t *testing.T) {
 	opened := false
 	err := OpenWebUI(t.Context(), PreparedWebUI{
 		BaseURL: server.URL, ConfiguredRemote: true, AnonymousClient: server.Client(),
-	}, "/kata?view=today", func(_ context.Context, _ WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, _ WebUILaunch) error {
 		opened = true
 		return nil
 	})
@@ -323,13 +323,13 @@ func TestOpenWebUIConfiguredLoopbackOpensDirectly(t *testing.T) {
 	var opened WebUILaunch
 	err := OpenWebUI(t.Context(), PreparedWebUI{
 		BaseURL: server.URL, ConfiguredRemote: true, AnonymousClient: server.Client(),
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, server.URL+"/kata?view=today", opened.PublicURL)
+	assert.Equal(t, server.URL+"/ntsk?view=today", opened.PublicURL)
 }
 
 func TestOpenWebUIConfiguredTrustedProxyOpensDirectly(t *testing.T) {
@@ -343,13 +343,13 @@ func TestOpenWebUIConfiguredTrustedProxyOpensDirectly(t *testing.T) {
 	var opened WebUILaunch
 	err := OpenWebUI(t.Context(), PreparedWebUI{
 		BaseURL: server.URL, ConfiguredRemote: true, AnonymousClient: server.Client(),
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, "https://daemon.example/kata?view=today", opened.PublicURL)
+	assert.Equal(t, "https://daemon.example/ntsk?view=today", opened.PublicURL)
 }
 
 func TestOpenWebUILocalReadonlyOpensDirectly(t *testing.T) {
@@ -358,12 +358,12 @@ func TestOpenWebUILocalReadonlyOpensDirectly(t *testing.T) {
 		Runtime: DiscoveredWebRuntime{
 			Origin: "http://127.0.0.1:27123", Capabilities: []string{"readonly", "poll"},
 		},
-	}, "/kata?view=today", func(_ context.Context, target WebUILaunch) error {
+	}, "/ntsk?view=today", func(_ context.Context, target WebUILaunch) error {
 		opened = target
 		return nil
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "http://127.0.0.1:27123/kata?view=today", opened.PublicURL)
+	assert.Equal(t, "http://127.0.0.1:27123/ntsk?view=today", opened.PublicURL)
 }
 
 func TestOpenWebUIRefusesUnsafeRuntimeMetadata(t *testing.T) {
@@ -373,7 +373,7 @@ func TestOpenWebUIRefusesUnsafeRuntimeMetadata(t *testing.T) {
 		Runtime: DiscoveredWebRuntime{
 			Origin: unsafeOrigin, Capabilities: []string{"loopback"},
 		},
-	}, "/kata", func(context.Context, WebUILaunch) error {
+	}, "/ntsk", func(context.Context, WebUILaunch) error {
 		opened = true
 		return nil
 	})

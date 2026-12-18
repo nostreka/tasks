@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/pkg/connector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/pkg/connector"
 )
 
 func TestRun(t *testing.T) {
@@ -227,7 +227,7 @@ func TestRunRejectsBrokenWireExchanges(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestBrokenWireExchangeProbe$") // #nosec G204,G702 -- the current test executable is fixed by the Go test runner.
-			command.Env = append(os.Environ(), "KATA_CONFORMANCE_WIRE_PROBE="+test.mode)
+			command.Env = append(os.Environ(), "NTSK_CONFORMANCE_WIRE_PROBE="+test.mode)
 			output, err := command.CombinedOutput()
 			if err == nil {
 				t.Fatalf("Run accepted broken exchange %q:\n%s", test.mode, output)
@@ -240,7 +240,7 @@ func TestRunRejectsBrokenWireExchanges(t *testing.T) {
 }
 
 func TestBrokenWireExchangeProbe(t *testing.T) {
-	mode := os.Getenv("KATA_CONFORMANCE_WIRE_PROBE")
+	mode := os.Getenv("NTSK_CONFORMANCE_WIRE_PROBE")
 	if mode == "" {
 		t.Skip("subprocess probe")
 	}
@@ -419,7 +419,7 @@ func TestProtocolV1TranscriptsRejectEveryRunBehavior(t *testing.T) {
 	} {
 		for _, runner := range []string{"run", "transcripts"} {
 			command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestBrokenDeclarativeContractProbe$") // #nosec G204,G702 -- the current test executable is fixed by the Go test runner.
-			command.Env = append(os.Environ(), "KATA_CONFORMANCE_DECLARATIVE_PROBE="+mode, "KATA_CONFORMANCE_DECLARATIVE_RUNNER="+runner)
+			command.Env = append(os.Environ(), "NTSK_CONFORMANCE_DECLARATIVE_PROBE="+mode, "NTSK_CONFORMANCE_DECLARATIVE_RUNNER="+runner)
 			output, err := command.CombinedOutput()
 			if err == nil {
 				t.Fatalf("%s accepted broken connector mode %q:\n%s", runner, mode, output)
@@ -429,11 +429,11 @@ func TestProtocolV1TranscriptsRejectEveryRunBehavior(t *testing.T) {
 }
 
 func TestBrokenDeclarativeContractProbe(t *testing.T) {
-	if os.Getenv("KATA_CONFORMANCE_DECLARATIVE_PROBE") == "" {
+	if os.Getenv("NTSK_CONFORMANCE_DECLARATIVE_PROBE") == "" {
 		t.Skip("subprocess probe")
 	}
 	fixture := newFixture()
-	switch os.Getenv("KATA_CONFORMANCE_DECLARATIVE_PROBE") {
+	switch os.Getenv("NTSK_CONFORMANCE_DECLARATIVE_PROBE") {
 	case "unstable-description":
 		fixture.unstableDescription = true
 	case "unstable-reset-identity":
@@ -475,7 +475,7 @@ func TestBrokenDeclarativeContractProbe(t *testing.T) {
 	default:
 		t.Fatal("unknown declarative contract probe")
 	}
-	if os.Getenv("KATA_CONFORMANCE_DECLARATIVE_RUNNER") == "transcripts" {
+	if os.Getenv("NTSK_CONFORMANCE_DECLARATIVE_RUNNER") == "transcripts" {
 		invocation := fixture.Invocation()
 		settings, err := decodeTranscriptJSON(invocation.Settings)
 		if err != nil {
@@ -522,7 +522,7 @@ func TestRunReadsProviderStateAndValidatesFrontiers(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestBrokenProviderStateProbe$") // #nosec G204,G702 -- the current test executable is fixed by the Go test runner.
-			command.Env = append(os.Environ(), "KATA_CONFORMANCE_STATE_PROBE="+test.mode)
+			command.Env = append(os.Environ(), "NTSK_CONFORMANCE_STATE_PROBE="+test.mode)
 			output, err := command.CombinedOutput()
 			if err == nil {
 				t.Fatalf("Run accepted broken fixture %q:\n%s", test.mode, output)
@@ -535,7 +535,7 @@ func TestRunReadsProviderStateAndValidatesFrontiers(t *testing.T) {
 }
 
 func TestBrokenProviderStateProbe(t *testing.T) {
-	mode := os.Getenv("KATA_CONFORMANCE_STATE_PROBE")
+	mode := os.Getenv("NTSK_CONFORMANCE_STATE_PROBE")
 	if mode == "" {
 		t.Skip("subprocess probe")
 	}
@@ -687,7 +687,7 @@ func TestRunRejectsUnsafeDiagnosticErrors(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestUnsafeDiagnosticErrorProbe$") // #nosec G204,G702 -- fixed current test executable.
-			command.Env = append(os.Environ(), "KATA_CONFORMANCE_ERROR_METHOD="+test.method, "KATA_CONFORMANCE_ERROR_MESSAGE="+test.message)
+			command.Env = append(os.Environ(), "NTSK_CONFORMANCE_ERROR_METHOD="+test.method, "NTSK_CONFORMANCE_ERROR_MESSAGE="+test.message)
 			output, err := command.CombinedOutput()
 			if err == nil {
 				t.Fatalf("Run accepted unsafe diagnostic for %s:\n%s", test.method, output)
@@ -700,13 +700,13 @@ func TestRunRejectsUnsafeDiagnosticErrors(t *testing.T) {
 }
 
 func TestUnsafeDiagnosticErrorProbe(t *testing.T) {
-	method := os.Getenv("KATA_CONFORMANCE_ERROR_METHOD")
+	method := os.Getenv("NTSK_CONFORMANCE_ERROR_METHOD")
 	if method == "" {
 		t.Skip("subprocess probe")
 	}
 	fixture := newFixture()
 	fixture.errorMethod = method
-	fixture.errorMessage = os.Getenv("KATA_CONFORMANCE_ERROR_MESSAGE")
+	fixture.errorMessage = os.Getenv("NTSK_CONFORMANCE_ERROR_MESSAGE")
 	Run(t, fixture)
 }
 

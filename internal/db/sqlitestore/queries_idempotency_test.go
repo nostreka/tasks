@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/uid"
 )
 
 func TestFingerprint_DeterministicOverInputOrder(t *testing.T) {
@@ -76,7 +76,7 @@ func TestFingerprintLegacy_DiffersOnDuplicates(t *testing.T) {
 
 // TestFingerprint_DedupesLinksBeforeHashing pins that fingerprint
 // canonicalization matches what CreateIssue persists. Without dedupe-
-// before-hash, an idempotent retry of `kata create --related 2 --related 2`
+// before-hash, an idempotent retry of `ntsk create --related 2 --related 2`
 // against an existing entry with `--related 2` would trip
 // idempotency_mismatch even though the persisted state is identical.
 func TestFingerprint_DedupesLinksBeforeHashing(t *testing.T) {

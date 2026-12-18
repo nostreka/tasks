@@ -6,15 +6,15 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 )
 
 func TestKataDSN_PrefersKataDSNOverKataDB(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "postgres://db.example.com/kata")
-	t.Setenv("KATA_DB", "/tmp/should-be-shadowed.db")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "postgres://db.example.com/kata")
+	t.Setenv("NTSK_DB", "/tmp/should-be-shadowed.db")
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
@@ -22,9 +22,9 @@ func TestKataDSN_PrefersKataDSNOverKataDB(t *testing.T) {
 }
 
 func TestKataDSN_FallsBackToKataDBWhenKataDSNUnset(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "/tmp/from-env.db")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "/tmp/from-env.db")
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
@@ -33,19 +33,19 @@ func TestKataDSN_FallsBackToKataDBWhenKataDSNUnset(t *testing.T) {
 
 func TestKataDSN_DefaultsToHomeKataDB(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(home, "kata.db"), got)
+	assert.Equal(t, filepath.Join(home, "tasks.db"), got)
 }
 
 func TestKataDSN_TrimsEnvWhitespace(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "  postgres://h/db  ")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "  postgres://h/db  ")
+	t.Setenv("NTSK_DB", "")
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
@@ -53,9 +53,9 @@ func TestKataDSN_TrimsEnvWhitespace(t *testing.T) {
 }
 
 func TestKataDSN_RejectsUnknownScheme(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "mysql://h/db")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "mysql://h/db")
+	t.Setenv("NTSK_DB", "")
 
 	_, err := config.KataDSN(context.Background())
 	require.Error(t, err)
@@ -64,9 +64,9 @@ func TestKataDSN_RejectsUnknownScheme(t *testing.T) {
 }
 
 func TestKataDSN_RejectsPGOnlyQueryParamsOnSQLiteDSN(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "sqlite:///tmp/k.db?sslmode=require")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "sqlite:///tmp/k.db?sslmode=require")
+	t.Setenv("NTSK_DB", "")
 
 	_, err := config.KataDSN(context.Background())
 	require.Error(t, err)
@@ -75,9 +75,9 @@ func TestKataDSN_RejectsPGOnlyQueryParamsOnSQLiteDSN(t *testing.T) {
 }
 
 func TestKataDSN_RejectsPGOnlyQueryParamsOnBarePath(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "/tmp/k.db?pool_max_conns=8")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "/tmp/k.db?pool_max_conns=8")
+	t.Setenv("NTSK_DB", "")
 
 	_, err := config.KataDSN(context.Background())
 	require.Error(t, err)
@@ -85,9 +85,9 @@ func TestKataDSN_RejectsPGOnlyQueryParamsOnBarePath(t *testing.T) {
 }
 
 func TestKataDSN_RejectsSchemeLessLibpqKeywordDSNFromEnv(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "host=db user=kata password=SECRET dbname=kata") //nolint:gosec // fixture verifies credential-free rejection
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "host=db user=kata password=SECRET dbname=kata") //nolint:gosec // fixture verifies credential-free rejection
+	t.Setenv("NTSK_DB", "")
 
 	_, err := config.KataDSN(context.Background())
 	require.Error(t, err)
@@ -97,9 +97,9 @@ func TestKataDSN_RejectsSchemeLessLibpqKeywordDSNFromEnv(t *testing.T) {
 }
 
 func TestKataDSN_RejectsSchemeLessLibpqKeywordDSNWithSpacedEqualsFromEnv(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "host = db user = kata password = SECRET dbname = kata") //nolint:gosec // fixture verifies credential-free rejection
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "host = db user = kata password = SECRET dbname = kata") //nolint:gosec // fixture verifies credential-free rejection
+	t.Setenv("NTSK_DB", "")
 
 	_, err := config.KataDSN(context.Background())
 	require.Error(t, err)
@@ -110,9 +110,9 @@ func TestKataDSN_RejectsSchemeLessLibpqKeywordDSNWithSpacedEqualsFromEnv(t *test
 
 func TestKataDSN_RejectsSchemeLessLibpqKeywordDSNFromConfig(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	body := "[storage]\ndsn = \"host=db user=kata sslpassword=SECRET dbname=kata\"\n" //nolint:gosec // fixture verifies credential-free rejection
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(body), 0o600))
 
@@ -125,9 +125,9 @@ func TestKataDSN_RejectsSchemeLessLibpqKeywordDSNFromConfig(t *testing.T) {
 
 func TestKataDSN_RejectsSchemeLessLibpqKeywordDSNWithSpacedEqualsFromConfig(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	body := "[storage]\ndsn = \"host = db user = kata sslpassword = SECRET dbname = kata\"\n" //nolint:gosec // fixture verifies credential-free rejection
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(body), 0o600))
 
@@ -139,9 +139,9 @@ func TestKataDSN_RejectsSchemeLessLibpqKeywordDSNWithSpacedEqualsFromConfig(t *t
 }
 
 func TestKataDSN_RejectsAmbiguousPostgresCredentials(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "postgres://user:p://w@host/db")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "postgres://user:p://w@host/db")
+	t.Setenv("NTSK_DB", "")
 
 	_, err := config.KataDSN(context.Background())
 	require.Error(t, err)
@@ -153,9 +153,9 @@ func TestKataDSN_ValidationErrorOnPostgresOmitsPassword(t *testing.T) {
 	// A bad-shape postgres DSN with a password — validateDSN runs the
 	// CanonicalDSNIdentity probe which never echoes the input. Ensure the
 	// password does not leak.
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "postgres://user:SECRET@host:badport/db") //nolint:gosec // fixture
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "postgres://user:SECRET@host:badport/db") //nolint:gosec // fixture
+	t.Setenv("NTSK_DB", "")
 
 	_, err := config.KataDSN(context.Background())
 	require.Error(t, err)
@@ -163,9 +163,9 @@ func TestKataDSN_ValidationErrorOnPostgresOmitsPassword(t *testing.T) {
 }
 
 func TestKataDSN_AcceptsPostgresDSN(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "postgres://user:pw@host:5432/kata?sslmode=require")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "postgres://user:pw@host:5432/kata?sslmode=require")
+	t.Setenv("NTSK_DB", "")
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
@@ -173,30 +173,30 @@ func TestKataDSN_AcceptsPostgresDSN(t *testing.T) {
 }
 
 func TestKataDSN_AcceptsSQLiteDSN(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "sqlite:///var/lib/kata/kata.db")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "sqlite:///var/lib/kata/tasks.db")
+	t.Setenv("NTSK_DB", "")
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, "sqlite:///var/lib/kata/kata.db", got)
+	assert.Equal(t, "sqlite:///var/lib/kata/tasks.db", got)
 }
 
 func TestKataDSN_AcceptsBarePath(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "/var/lib/kata/kata.db")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "/var/lib/kata/tasks.db")
+	t.Setenv("NTSK_DB", "")
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, "/var/lib/kata/kata.db", got)
+	assert.Equal(t, "/var/lib/kata/tasks.db", got)
 }
 
 func TestKataDSN_ReadsStorageDSNFromConfigToml(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[storage]\ndsn = \"postgres://h/db\"\n"), 0o600))
 
@@ -206,15 +206,15 @@ func TestKataDSN_ReadsStorageDSNFromConfigToml(t *testing.T) {
 }
 
 func TestKataDSN_KataDBOverridesStorageDSN(t *testing.T) {
-	// User-specified precedence: KATA_DSN > KATA_DB > [storage].dsn > default.
-	// Env vars beat the config file so a user's existing shell (with KATA_DB
+	// User-specified precedence: NTSK_DSN > NTSK_DB > [storage].dsn > default.
+	// Env vars beat the config file so a user's existing shell (with NTSK_DB
 	// exported) keeps pointing at the same database after [storage].dsn is
 	// added to config.toml — otherwise an absent-from-the-shell config-file
 	// knob would silently redirect long-running scripts to a different DB.
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "/tmp/from-env.db")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "/tmp/from-env.db")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[storage]\ndsn = \"postgres://from-toml/kata\"\n"), 0o600))
 
@@ -227,9 +227,9 @@ func TestKataDSN_StorageDSNUsedWhenKataDBUnset(t *testing.T) {
 	// With env vars unset, the config file's [storage].dsn is picked up.
 	// Confirms the TOML branch is reachable in the new precedence order.
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[storage]\ndsn = \"postgres://from-toml/kata\"\n"), 0o600))
 
@@ -240,9 +240,9 @@ func TestKataDSN_StorageDSNUsedWhenKataDBUnset(t *testing.T) {
 
 func TestKataDSN_KataDSNOverridesStorageDSN(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "postgres://from-env/kata")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "postgres://from-env/kata")
+	t.Setenv("NTSK_DB", "")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[storage]\ndsn = \"postgres://from-toml/kata\"\n"), 0o600))
 
@@ -253,9 +253,9 @@ func TestKataDSN_KataDSNOverridesStorageDSN(t *testing.T) {
 
 func TestKataDSN_ValidatesStorageDSN(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[storage]\ndsn = \"mysql://h/db\"\n"), 0o600))
 
@@ -267,9 +267,9 @@ func TestKataDSN_ValidatesStorageDSN(t *testing.T) {
 
 func TestKataDSN_EmptyStorageDSNFallsThroughToKataDB(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "/tmp/from-env.db")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "/tmp/from-env.db")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[storage]\ndsn = \"\"\n"), 0o600))
 
@@ -280,27 +280,27 @@ func TestKataDSN_EmptyStorageDSNFallsThroughToKataDB(t *testing.T) {
 
 func TestKataDSN_EmptyStorageDSNFallsThroughToDefault(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[storage]\ndsn = \"\"\n"), 0o600))
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(home, "kata.db"), got)
+	assert.Equal(t, filepath.Join(home, "tasks.db"), got)
 }
 
 // TestKataDSN_TolerantOfMalformedAuthSection is the scope-narrowing invariant:
 // a parse error in an unrelated section (auth, listen, close, ...) must not
-// block KataDSN from resolving its [storage].dsn. Legacy KATA_DB callers
+// block KataDSN from resolving its [storage].dsn. Legacy NTSK_DB callers
 // were never gated on the daemon config; the new TOML branch must not
 // regress that.
 func TestKataDSN_TolerantOfMalformedAuthSection(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	// A genuinely broken auth section that ReadDaemonConfig would reject.
 	body := "[storage]\ndsn = \"postgres://h/db\"\n[auth]\ntoken =\n"
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
@@ -313,9 +313,9 @@ func TestKataDSN_TolerantOfMalformedAuthSection(t *testing.T) {
 
 func TestKataDSN_ReadsCommentedStorageHeadingAndStopsAtCommentedPeer(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	body := "[storage] # primary database\ndsn = \"postgres://h/db\"\n[auth] # unrelated\ntoken =\n"
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(body), 0o600))
 
@@ -343,9 +343,9 @@ func TestKataDSN_RejectsUnknownStorageKeys(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			home := t.TempDir()
-			t.Setenv("KATA_HOME", home)
-			t.Setenv("KATA_DSN", "")
-			t.Setenv("KATA_DB", "")
+			t.Setenv("NTSK_HOME", home)
+			t.Setenv("NTSK_DSN", "")
+			t.Setenv("NTSK_DB", "")
 			require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(test.body), 0o600))
 
 			_, err := config.KataDSN(context.Background())
@@ -357,16 +357,16 @@ func TestKataDSN_RejectsUnknownStorageKeys(t *testing.T) {
 
 // TestKataDSN_TolerantOfMissingStorageSection confirms that a config.toml
 // with no [storage] section at all is harmless — KataDSN falls through to
-// KATA_DB / default without complaint.
+// NTSK_DB / default without complaint.
 func TestKataDSN_TolerantOfMissingStorageSection(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("listen = \"127.0.0.1:7777\"\n"), 0o600))
 
 	got, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(home, "kata.db"), got)
+	assert.Equal(t, filepath.Join(home, "tasks.db"), got)
 }

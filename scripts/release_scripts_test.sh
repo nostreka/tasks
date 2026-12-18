@@ -511,21 +511,21 @@ test_verify_release_tag_rejects_tag_moved_after_validation() {
 test_install_checksum_cannot_be_skipped() {
   local dir="$tmp_root/install-checksum"
   mkdir -p "$dir"
-  printf 'archive payload\n' >"$dir/kata_0.5.0_linux_amd64.tar.gz"
+  printf 'archive payload\n' >"$dir/ntsk_0.5.0_linux_amd64.tar.gz"
   printf '%s  %s\n' \
     "0000000000000000000000000000000000000000000000000000000000000000" \
-    "kata_0.5.0_linux_amd64.tar.gz" >"$dir/SHA256SUMS"
+    "ntsk_0.5.0_linux_amd64.tar.gz" >"$dir/SHA256SUMS"
 
   local output status
   set +e
-  output="$(KATA_SKIP_CHECKSUM=1 bash -c '
+  output="$(NTSK_SKIP_CHECKSUM=1 bash -c '
     source "$1"
-    verify_checksum "$2" "$3" kata_0.5.0_linux_amd64.tar.gz
-  ' bash "$repo_root/scripts/install.sh" "$dir/kata_0.5.0_linux_amd64.tar.gz" "$dir/SHA256SUMS" 2>&1)"
+    verify_checksum "$2" "$3" ntsk_0.5.0_linux_amd64.tar.gz
+  ' bash "$repo_root/scripts/install.sh" "$dir/ntsk_0.5.0_linux_amd64.tar.gz" "$dir/SHA256SUMS" 2>&1)"
   status=$?
   set -e
 
-  [[ $status -ne 0 ]] || fail "installer checksum verification should fail even when KATA_SKIP_CHECKSUM=1 is set"
+  [[ $status -ne 0 ]] || fail "installer checksum verification should fail even when NTSK_SKIP_CHECKSUM=1 is set"
   assert_contains "$output" "Checksum verification failed" "installer checksum enforcement"
   assert_not_contains "$output" "Checksum verification skipped" "installer checksum enforcement"
 }
@@ -533,40 +533,40 @@ test_install_checksum_cannot_be_skipped() {
 test_installer_rejects_release_without_validated_web_ui() {
   local dir="$tmp_root/install-web-assets"
   mkdir -p "$dir"
-  cat >"$dir/kata" <<'EOF'
+  cat >"$dir/ntsk" <<'EOF'
 #!/usr/bin/env bash
 exit 1
 EOF
-  chmod +x "$dir/kata"
+  chmod +x "$dir/ntsk"
 
   local output status
   set +e
   output="$(bash -c '
     source "$1"
     verify_release_binary "$2" v0.14.0
-  ' bash "$repo_root/scripts/install.sh" "$dir/kata" 2>&1)"
+  ' bash "$repo_root/scripts/install.sh" "$dir/ntsk" 2>&1)"
   status=$?
   set -e
 
   [[ $status -ne 0 ]] || fail "installer should reject a release without validated web assets"
-  assert_contains "$output" "validated Kata web UI" "release web asset validation"
+  assert_contains "$output" "validated Tasks web UI" "release web asset validation"
 }
 
 test_installer_accepts_legacy_release_without_web_ui() {
   local dir="$tmp_root/install-legacy-release"
   mkdir -p "$dir"
-  cat >"$dir/kata" <<'EOF'
+  cat >"$dir/ntsk" <<'EOF'
 #!/usr/bin/env bash
 exit 1
 EOF
-  chmod +x "$dir/kata"
+  chmod +x "$dir/ntsk"
 
   local output status
   set +e
   output="$(bash -c '
     source "$1"
     verify_release_binary "$2" v0.13.0
-  ' bash "$repo_root/scripts/install.sh" "$dir/kata" 2>&1)"
+  ' bash "$repo_root/scripts/install.sh" "$dir/ntsk" 2>&1)"
   status=$?
   set -e
 
@@ -576,11 +576,11 @@ EOF
 test_installer_rejects_noncanonical_legacy_versions() {
   local dir="$tmp_root/install-noncanonical-version"
   mkdir -p "$dir"
-  cat >"$dir/kata" <<'EOF'
+  cat >"$dir/ntsk" <<'EOF'
 #!/usr/bin/env bash
 exit 1
 EOF
-  chmod +x "$dir/kata"
+  chmod +x "$dir/ntsk"
 
   local version output status
   local versions=('V0.13.0' $'v0.13.0\n' 'v0.013.0' 'v0.13.0-rc.1' 'v1.0.0' '')
@@ -589,12 +589,12 @@ EOF
     output="$(bash -c '
       source "$1"
       verify_release_binary "$2" "$3"
-    ' bash "$repo_root/scripts/install.sh" "$dir/kata" "$version" 2>&1)"
+    ' bash "$repo_root/scripts/install.sh" "$dir/ntsk" "$version" 2>&1)"
     status=$?
     set -e
 
     [[ $status -ne 0 ]] || fail "installer should reject noncanonical release version [$version]"
-    assert_contains "$output" "validated Kata web UI" "noncanonical release version [$version]"
+    assert_contains "$output" "validated Tasks web UI" "noncanonical release version [$version]"
   done
 }
 

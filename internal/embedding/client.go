@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 	kitvec "go.kenn.io/kit/vector"
 )
 

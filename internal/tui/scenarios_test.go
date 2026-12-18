@@ -36,7 +36,7 @@ func scenarioModel(t *testing.T, w, h int) Model {
 	t.Helper()
 	m := initialModel(Options{})
 	m.api = nil
-	m.scope = scope{projectID: 7, projectName: "kata"}
+	m.scope = scope{projectID: 7, projectName: "ntsk"}
 	m.width, m.height = w, h
 	m.layout = pickLayout(w, h)
 	out, _ := m.Update(initialFetchMsg{

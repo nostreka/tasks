@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
 )
 
 func TestCreateIssue_WithInitialPriority(t *testing.T) {

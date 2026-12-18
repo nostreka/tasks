@@ -13,10 +13,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/testenv"
-	"go.kenn.io/kata/internal/testfix"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testenv"
+	"github.com/nostreka/tasks/internal/testfix"
 )
 
 func TestResolve_FailsOutsideKataTomlAndWithoutAlias(t *testing.T) {
@@ -54,8 +54,8 @@ func TestInit_FromGitRemoteCreatesProject(t *testing.T) {
 	assert.True(t, body.Created)
 	assert.Equal(t, "github.com/wesm/kata", body.Alias.AliasIdentity)
 
-	// .kata.toml must have been written
-	_, err := os.Stat(filepath.Join(h.dir, ".kata.toml"))
+	// .ntsk.toml must have been written
+	_, err := os.Stat(filepath.Join(h.dir, ".ntsk.toml"))
 	assert.NoError(t, err)
 }
 
@@ -183,7 +183,7 @@ func TestResolveProject_IdentityModeBootstrapCannotMutateAliases(t *testing.T) {
 }
 
 func TestInit_FreshCloneFromExistingKataToml(t *testing.T) {
-	// Simulate "git clone, kata init" on a repo that already had .kata.toml.
+	// Simulate "git clone, ntsk init" on a repo that already had .ntsk.toml.
 	h := newServerWithGitWorkspace(t, "")
 	testfix.WriteKataToml(t, h.dir, "system")
 
@@ -382,7 +382,7 @@ func TestRestoreProject_ActiveProjectIsNoop(t *testing.T) {
 }
 
 // TestResolve_AliasMissNameHit_FirstSeenAttach handles the case
-// where a client has a .kata.toml (so it sends a name) and a git
+// where a client has a .ntsk.toml (so it sends a name) and a git
 // workspace whose alias is not yet attached on this daemon (e.g. first
 // resolve from a new host). The daemon falls back to name lookup, then
 // attaches the alias on first-seen so subsequent resolves go through
@@ -393,7 +393,7 @@ func TestResolve_AliasMissNameHit_FirstSeenAttach(t *testing.T) {
 	// Register a project by name only (no alias attached).
 	_, _ = postJSON(t, ts, "/api/v1/projects", map[string]any{"actor": "user-a", "name": "kata"})
 
-	// Client has both name (from .kata.toml) and alias (from git remote)
+	// Client has both name (from .ntsk.toml) and alias (from git remote)
 	// but the alias is not yet attached on the daemon.
 	resp, bs := postJSON(t, ts, "/api/v1/projects/resolve", map[string]any{
 		"name": "kata",
@@ -419,9 +419,9 @@ func TestResolve_AliasMissNameHit_FirstSeenAttach(t *testing.T) {
 }
 
 // TestResolve_AliasHitReturnsCanonicalName covers the rename-repair
-// case: a project was renamed daemon-side, but the client's .kata.toml
+// case: a project was renamed daemon-side, but the client's .ntsk.toml
 // still carries the old name. Alias-first lookup must return the
-// canonical name so the client can rewrite .kata.toml.
+// canonical name so the client can rewrite .ntsk.toml.
 func TestResolve_AliasHitReturnsCanonicalName(t *testing.T) {
 	ts := newTestServer(t)
 
@@ -548,7 +548,7 @@ func TestInit_AliasConflictWithoutReassign(t *testing.T) {
 	// First init binds the workspace alias to project "kata".
 	_, _ = postJSON(t, ts, "/api/v1/projects", map[string]any{"actor": "user-a", "start_path": h.dir})
 
-	// .kata.toml now declares a different name.
+	// .ntsk.toml now declares a different name.
 	testfix.WriteKataToml(t, h.dir, "other")
 
 	// Re-init follows the alias, treats the config as stale, and rewrites it.
@@ -558,7 +558,7 @@ func TestInit_AliasConflictWithoutReassign(t *testing.T) {
 	})
 	require.Equal(t, 200, resp.StatusCode, string(bs))
 	assert.Contains(t, string(bs), `"name":"kata"`)
-	cfgBytes, err := os.ReadFile(filepath.Join(h.dir, ".kata.toml"))
+	cfgBytes, err := os.ReadFile(filepath.Join(h.dir, ".ntsk.toml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(cfgBytes), `name = "kata"`)
 
@@ -589,7 +589,7 @@ func TestInit_PathBasedReassignHonorsExplicitName(t *testing.T) {
 	require.Equal(t, 200, resp.StatusCode, string(bs))
 	assert.Contains(t, string(bs), `"name":"target"`)
 
-	cfgBytes, err := os.ReadFile(filepath.Join(h.dir, ".kata.toml")) //nolint:gosec // test fixture under TempDir
+	cfgBytes, err := os.ReadFile(filepath.Join(h.dir, ".ntsk.toml")) //nolint:gosec // test fixture under TempDir
 	require.NoError(t, err)
 	assert.Contains(t, string(cfgBytes), `name = "target"`)
 }
@@ -762,7 +762,7 @@ func TestInit_ByName_AliasConflictWithoutReassign(t *testing.T) {
 
 // TestInit_ByName_ReassignMovesAlias asserts that reassign +
 // alias metadata moves the alias from the old project to the new one
-// — this is what `kata init --reassign` against a remote daemon
+// — this is what `ntsk init --reassign` against a remote daemon
 // should do.
 func TestInit_ByName_ReassignMovesAlias(t *testing.T) {
 	ts := newTestServer(t)
@@ -1005,14 +1005,14 @@ func TestRenameProject_UpdatesName(t *testing.T) {
 	pidStr := strconv.FormatInt(pid, 10)
 
 	resp, bs := patchJSON(t, ts, "/api/v1/projects/"+pidStr, map[string]any{
-		"name": "Kata Tracker", "actor": "user-a",
+		"name": "Tasks Tracker", "actor": "user-a",
 	})
 	require.Equal(t, 200, resp.StatusCode, string(bs))
-	assert.Contains(t, string(bs), `"name":"Kata Tracker"`)
+	assert.Contains(t, string(bs), `"name":"Tasks Tracker"`)
 	assert.Contains(t, string(bs), `"aliases":`)
 
 	showBody := getBody(t, ts, "/api/v1/projects/"+pidStr)
-	assert.Contains(t, showBody, `"name":"Kata Tracker"`)
+	assert.Contains(t, showBody, `"name":"Tasks Tracker"`)
 }
 
 func TestRenameProject_RejectsBlankName(t *testing.T) {
@@ -1339,7 +1339,7 @@ func TestListProjects_WithStatsHandlesEmptyProjects(t *testing.T) {
 
 // TestListProjects_DefaultShapeUnchangedAfterStats pins that the no-query
 // default response did not regress after Task 3 — backwards compat for
-// kata projects list and any other consumer that doesn't opt in. Spec §7.1.
+// ntsk projects list and any other consumer that doesn't opt in. Spec §7.1.
 func TestListProjects_DefaultShapeUnchangedAfterStats(t *testing.T) {
 	h := openTestDB(t)
 	_, err := h.db.CreateProject(t.Context(), "x")
@@ -1436,7 +1436,7 @@ func TestInit_MergedKataTomlNameResolvesToSurvivingProject(t *testing.T) {
 	require.Equal(t, 200, resp.StatusCode, string(bs))
 	assert.Contains(t, string(bs), `"name":"beta"`)
 
-	cfgBytes, err := os.ReadFile(filepath.Join(h.dir, ".kata.toml"))
+	cfgBytes, err := os.ReadFile(filepath.Join(h.dir, ".ntsk.toml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(cfgBytes), `name = "beta"`)
 }

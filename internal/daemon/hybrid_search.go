@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/embedding"
-	"go.kenn.io/kata/internal/vector"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/embedding"
+	"github.com/nostreka/tasks/internal/vector"
 	kitvec "go.kenn.io/kit/vector"
 )
 
@@ -147,7 +147,7 @@ func hybridSearch(ctx context.Context, store db.Storage, idx *vector.Index, emb 
 // index is daemon-global while search is project-scoped, so the leg fetches a
 // fetchCap raw window, filters by project and liveness afterwards, and retries
 // once at knnDeepLimit when that window has more candidates but filters short;
-// hydrating against kata.db (not the sidecar) preserves the guarantee that
+// hydrating against tasks.db (not the sidecar) preserves the guarantee that
 // soft-deleted or purged issues never leak, whatever the sidecar holds.
 //
 // The second return reports that label filters consumed the deep candidate

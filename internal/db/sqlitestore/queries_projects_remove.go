@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // RemoveProject archives a project: sets projects.deleted_at, hard-deletes

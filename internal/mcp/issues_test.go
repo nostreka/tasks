@@ -12,13 +12,13 @@ import (
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 
-	kataclient "go.kenn.io/kata/pkg/client"
+	kataclient "github.com/nostreka/tasks/pkg/client"
 )
 
 func TestMultiProjectListWithoutProjectReturnsBothProjects(t *testing.T) {
 	session, _ := connectMultiProjectServer(t, nil)
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.list", Arguments: map[string]any{"limit": 20}})
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.list", Arguments: map[string]any{"limit": 20}})
 	require.NoError(t, err)
 	require.False(t, result.IsError, "%s", mustJSON(t, result))
 	issues := result.StructuredContent.(map[string]any)["issues"].([]any)
@@ -31,7 +31,7 @@ func TestMultiProjectListWithoutProjectReturnsBothProjects(t *testing.T) {
 func TestMultiProjectReadyWithoutProjectReturnsBothProjects(t *testing.T) {
 	session, _ := connectMultiProjectServer(t, nil)
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.ready", Arguments: map[string]any{"limit": 20}})
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.ready", Arguments: map[string]any{"limit": 20}})
 	require.NoError(t, err)
 	require.False(t, result.IsError, "%s", mustJSON(t, result))
 	issues := result.StructuredContent.(map[string]any)["issues"].([]any)
@@ -41,7 +41,7 @@ func TestMultiProjectReadyWithoutProjectReturnsBothProjects(t *testing.T) {
 func TestMultiProjectIssueWritesRequireQualifiedReference(t *testing.T) {
 	session, requests := connectMultiProjectServer(t, nil)
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.claim", Arguments: map[string]any{"ref": "spk1"}})
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.claim", Arguments: map[string]any{"ref": "spk1"}})
 	require.NoError(t, err)
 	require.True(t, result.IsError)
 	require.Empty(t, *requests)
@@ -54,7 +54,7 @@ func TestMultiProjectCreateRequiresExplicitInScopeProject(t *testing.T) {
 		{"title": "Unscoped", "idempotency_key": "unscoped"},
 		{"project": "spoke-project", "title": "Bad relationship", "blocked_by": []any{"other-project#abcd"}, "idempotency_key": "outside"},
 	} {
-		result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.create", Arguments: arguments})
+		result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.create", Arguments: arguments})
 		require.NoError(t, err)
 		require.True(t, result.IsError)
 	}
@@ -64,7 +64,7 @@ func TestMultiProjectCreateRequiresExplicitInScopeProject(t *testing.T) {
 func TestMultiProjectShowRoutesQualifiedReference(t *testing.T) {
 	session, requests := connectMultiProjectServer(t, nil)
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.show", Arguments: map[string]any{"ref": "hub-project#hbb1"}})
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.show", Arguments: map[string]any{"ref": "hub-project#hbb1"}})
 	require.NoError(t, err)
 	require.False(t, result.IsError, "%s", mustJSON(t, result))
 	require.Contains(t, *requests, "/api/v1/projects/2/issues/hbb1")
@@ -88,7 +88,7 @@ func TestSearchFanoutUsesStableGlobalOrdering(t *testing.T) {
 		return true
 	})
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.search", Arguments: map[string]any{"query": "shared", "limit": 20}})
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.search", Arguments: map[string]any{"query": "shared", "limit": 20}})
 	require.NoError(t, err)
 	require.False(t, result.IsError)
 	hits := result.StructuredContent.(map[string]any)["results"].([]any)
@@ -113,7 +113,7 @@ func TestSearchFanoutReturnsNoPartialResultWhenOneProjectFails(t *testing.T) {
 		return true
 	})
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.search", Arguments: map[string]any{"query": "shared"}})
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.search", Arguments: map[string]any{"query": "shared"}})
 	require.NoError(t, err)
 	require.True(t, result.IsError)
 	require.Nil(t, result.StructuredContent)
@@ -176,7 +176,7 @@ func TestCreateRejectsNumericScheduleOffsetAndDedicatedCollision(t *testing.T) {
 		{"title": "Collision", "scheduled_on": "2026-09-01", "metadata": map[string]any{"scheduled_on": "2026-09-02"}, "idempotency_key": "collision"},
 		{"title": "Bad zone", "timezone": "Not/AZone", "idempotency_key": "bad-zone"},
 	} {
-		result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.create", Arguments: arguments})
+		result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.create", Arguments: arguments})
 		require.NoError(t, err)
 		require.True(t, result.IsError, "%s", mustJSON(t, result))
 	}
@@ -195,7 +195,7 @@ func TestCreateSendsSchedulingSomedayAndForceNew(t *testing.T) {
 	require.NoError(t, err)
 	session := connectTestServerWithClient(t, client)
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.create", Arguments: map[string]any{
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.create", Arguments: map[string]any{
 		"title": "Timed work", "scheduled_on": "2026-09-01T15:00", "timezone": "America/Los_Angeles",
 		"metadata": map[string]any{"someday": true}, "force_new": true, "idempotency_key": "timed-work",
 	}})
@@ -223,7 +223,7 @@ func TestEditSchedulingClearUsesOneMetadataPatch(t *testing.T) {
 	require.NoError(t, err)
 	session := connectTestServerWithClient(t, client)
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.edit", Arguments: map[string]any{
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.edit", Arguments: map[string]any{
 		"ref": "abc1", "scheduled_on": "2026-09-01T22:00:00Z", "clear_timezone": true,
 	}})
 	require.NoError(t, err)
@@ -250,7 +250,7 @@ func TestForceClaimReportsPreviousOwner(t *testing.T) {
 	require.NoError(t, err)
 	session := connectTestServerWithClient(t, client)
 
-	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "kata.claim", Arguments: map[string]any{"ref": "abc1", "force": true}})
+	result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{Name: "tasks.claim", Arguments: map[string]any{"ref": "abc1", "force": true}})
 	require.NoError(t, err)
 	require.False(t, result.IsError, "%s", mustJSON(t, result))
 	require.Equal(t, "other-agent", result.StructuredContent.(map[string]any)["previous_owner"])

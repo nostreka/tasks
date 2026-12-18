@@ -5,8 +5,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/version"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/version"
 )
 
 // registerInstanceHandlers installs /api/v1/instance — the local kata

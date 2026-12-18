@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/metadata"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/metadata"
 )
 
 var _ db.UIStore = (*Store)(nil)

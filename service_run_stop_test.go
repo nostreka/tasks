@@ -1,4 +1,4 @@
-package kata
+package tasks
 
 import (
 	"context"

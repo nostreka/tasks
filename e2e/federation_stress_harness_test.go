@@ -21,12 +21,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
 	gitcmd "go.kenn.io/kit/git/cmd"
 	"pgregory.net/rapid"
 )
@@ -773,17 +773,17 @@ func assertNoDuplicateLiveClaimsOnNode(t federationStressTB, node *federationStr
 func buildFederationStressKataBinary(t federationStressTB) string {
 	t.Helper()
 	federationStressBuildOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "kata-federation-stress-bin-")
+		dir, err := os.MkdirTemp("", "ntsk-federation-stress-bin-")
 		if err != nil {
 			federationStressBuildErr = err
 			return
 		}
-		bin := filepath.Join(dir, "kata")
-		build := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-o", bin, "go.kenn.io/kata/cmd/kata") //nolint:gosec // fixed args, test-only
+		bin := filepath.Join(dir, "ntsk")
+		build := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-o", bin, "github.com/nostreka/tasks/cmd/ntsk") //nolint:gosec // fixed args, test-only
 		var stderr bytes.Buffer
 		build.Stderr = &stderr
 		if err := build.Run(); err != nil {
-			federationStressBuildErr = fmt.Errorf("go build kata: %w: %s", err, stderr.String())
+			federationStressBuildErr = fmt.Errorf("go build ntsk: %w: %s", err, stderr.String())
 			return
 		}
 		federationStressBuildBin = bin
@@ -800,26 +800,26 @@ var (
 )
 
 func federationStressPullIntervalEnv() string {
-	return "KATA_FEDERATION_PULL_INTERVAL_MS=" + strconv.FormatInt(federationStressPullInterval.Milliseconds(), 10)
+	return "NTSK_FEDERATION_PULL_INTERVAL_MS=" + strconv.FormatInt(federationStressPullInterval.Milliseconds(), 10)
 }
 
 func newFederationStressDirs(t federationStressTB) e2eDirs {
 	t.Helper()
-	home, err := os.MkdirTemp("", "kata-federation-stress-home-")
+	home, err := os.MkdirTemp("", "ntsk-federation-stress-home-")
 	require.NoError(t, err)
-	repoDir, err := os.MkdirTemp("", "kata-federation-stress-repo-")
+	repoDir, err := os.MkdirTemp("", "ntsk-federation-stress-repo-")
 	require.NoError(t, err)
-	xdg, err := os.MkdirTemp("/tmp", "kata-e2e-xdg-")
+	xdg, err := os.MkdirTemp("/tmp", "ntsk-e2e-xdg-")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(home) })
 	t.Cleanup(func() { _ = os.RemoveAll(repoDir) })
 	t.Cleanup(func() { _ = os.RemoveAll(xdg) })
 	runFederationStressGit(t, repoDir, "init", "--quiet")
-	runFederationStressGit(t, repoDir, "remote", "add", "origin", "https://github.com/wesm/kata-e2e.git")
+	runFederationStressGit(t, repoDir, "remote", "add", "origin", "https://github.com/wesm/ntsk-e2e.git")
 	return e2eDirs{
 		home:    home,
 		repoDir: repoDir,
-		dbPath:  filepath.Join(home, "kata.db"),
+		dbPath:  filepath.Join(home, "tasks.db"),
 		marker:  filepath.Join(home, "marker.txt"),
 		script:  filepath.Join(home, "hook.sh"),
 		xdgDir:  xdg,

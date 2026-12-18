@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"go.kenn.io/kata/pkg/connector"
-	connectorconformance "go.kenn.io/kata/pkg/connector/conformance"
+	"github.com/nostreka/tasks/pkg/connector"
+	connectorconformance "github.com/nostreka/tasks/pkg/connector/conformance"
 )
 
 func TestPublicConformance(t *testing.T) {

@@ -73,7 +73,7 @@ fi
 
 run make docs-install
 run bash docs/screenshots/update-assets-branch.sh --push
-assets_branch="${KATA_DOCS_ASSETS_BRANCH:-docs-assets}"
+assets_branch="${NTSK_DOCS_ASSETS_BRANCH:-docs-assets}"
 if [[ "$DRY_RUN" == false ]]; then
   assets_commit="$(git rev-parse --verify "refs/heads/$assets_branch^{commit}")"
   printf '+ pin docs assets %s\n' "$assets_commit"
@@ -81,7 +81,7 @@ else
   assets_commit="<generated-$assets_branch-commit>"
   printf '+ pin docs assets to the generated %s commit\n' "$assets_branch"
 fi
-run env "KATA_DOCS_ASSETS_COMMIT=$assets_commit" bash docs/screenshots/hydrate-assets.sh --force
+run env "NTSK_DOCS_ASSETS_COMMIT=$assets_commit" bash docs/screenshots/hydrate-assets.sh --force
 run make docs-build
 run make docs-check
-run env "KATA_DOCS_ASSETS_COMMIT=$assets_commit" make docs-deploy
+run env "NTSK_DOCS_ASSETS_COMMIT=$assets_commit" make docs-deploy

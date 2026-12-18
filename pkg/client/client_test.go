@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/pkg/client/generated"
+	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
 func TestNewWithHTTPClientNormalizesBaseURL(t *testing.T) {
@@ -55,7 +55,7 @@ func TestNewWithBearerAddsAuthorization(t *testing.T) {
 }
 
 func TestNewWithGlobalAuthAddsEnvAuthorization(t *testing.T) {
-	t.Setenv("KATA_AUTH_TOKEN", "env-token")
+	t.Setenv("NTSK_AUTH_TOKEN", "env-token")
 
 	var gotAuth string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -88,9 +88,9 @@ func TestNewForTargetAllowsPlaintextPrivateNetworkOptOut(t *testing.T) {
 // conversion dropped it, so an SDK caller got a stricter policy than kata
 // itself for the same endpoint.
 func TestNewForTargetHonorsTrustPrivateNetwork(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_AUTH_TOKEN", "")
-	t.Setenv("KATA_TRUST_PRIVATE_NETWORK", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_AUTH_TOKEN", "")
+	t.Setenv("NTSK_TRUST_PRIVATE_NETWORK", "")
 
 	_, err := NewForTarget(context.Background(), "http://100.64.0.5:7777",
 		TargetAuth{Token: "target-token"})

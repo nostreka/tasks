@@ -9,35 +9,35 @@ import (
 )
 
 // KataDSN returns the effective database DSN honoring (in precedence order)
-// $KATA_DSN, $KATA_DB (legacy env override), [storage].dsn from
-// <KATA_HOME>/config.toml, and the <KATA_HOME>/kata.db default. The returned
+// $NTSK_DSN, $NTSK_DB (legacy env override), [storage].dsn from
+// <NTSK_HOME>/config.toml, and the <NTSK_HOME>/tasks.db default. The returned
 // string is whatever the user supplied: a bare path, sqlite:// DSN, or
 // postgres:// DSN. Callers pass it directly to storeopen.Open. Shape
 // validation rejects unknown schemes and libpq query params on sqlite/bare
 // DSNs with credential-free errors; validation is shape-only and never dials.
 //
 // Env vars take precedence over the config file so a user's existing shell
-// (with KATA_DB exported) keeps pointing at the same database after the
+// (with NTSK_DB exported) keeps pointing at the same database after the
 // config-file knob lands — without this ordering, an absent-from-the-shell
 // [storage].dsn would silently redirect long-running scripts to a different
 // DB the next time they re-resolved.
 //
 // The TOML branch reads only the [storage] section via readStorageConfig so
 // a parse error in an unrelated section (auth, listen, close, ...) does not
-// block legacy KATA_DB callers that never cared about the daemon config.
+// block legacy NTSK_DB callers that never cared about the daemon config.
 //
 // ctx is accepted for symmetry with other resolver-style helpers and to let
 // future implementations short-circuit a slow read; the current body does
 // not dispatch on it.
 func KataDSN(ctx context.Context) (string, error) {
 	_ = ctx
-	if v := strings.TrimSpace(os.Getenv("KATA_DSN")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("NTSK_DSN")); v != "" {
 		if err := validateDSN(v); err != nil {
 			return "", err
 		}
 		return v, nil
 	}
-	if v := strings.TrimSpace(os.Getenv("KATA_DB")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("NTSK_DB")); v != "" {
 		if err := validateDSN(v); err != nil {
 			return "", err
 		}
@@ -57,7 +57,7 @@ func KataDSN(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, "kata.db"), nil
+	return filepath.Join(home, "tasks.db"), nil
 }
 
 // KataPostgresStorageConfig returns the Postgres-specific [storage.postgres]

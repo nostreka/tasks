@@ -10,10 +10,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 func registerFederationHandlers(humaAPI huma.API, cfg ServerConfig) {
@@ -559,7 +559,7 @@ func registerFederationHandlers(humaAPI huma.API, cfg ServerConfig) {
 				http.StatusConflict,
 				"federation_credential_conflict",
 				"federation credential changed during leave",
-				"resolve the credential conflict in credentials.toml, then retry kata federation leave",
+				"resolve the credential conflict in credentials.toml, then retry ntsk federation leave",
 				nil,
 			)
 		case err != nil:

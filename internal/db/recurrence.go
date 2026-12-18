@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"go.kenn.io/kata/internal/metadata"
-	"go.kenn.io/kata/internal/recurrence"
+	"github.com/nostreka/tasks/internal/metadata"
+	"github.com/nostreka/tasks/internal/recurrence"
 )
 
 // ValidateRecurrenceCore validates a rule, start date, and timezone together

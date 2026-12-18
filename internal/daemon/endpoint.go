@@ -9,7 +9,7 @@ import (
 
 // AutoStartMarkerEnv names the environment variable set on implicitly spawned
 // daemon processes so hosted $PORT detection can be skipped.
-const AutoStartMarkerEnv = "KATA_AUTOSTART"
+const AutoStartMarkerEnv = "NTSK_AUTOSTART"
 
 // ValidateNonPublicAddress applies kata's daemon listen policy: loopback,
 // RFC1918, CGNAT, link-local, ULA, and wildcard binds are accepted; public

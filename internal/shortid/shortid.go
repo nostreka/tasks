@@ -7,7 +7,7 @@ import (
 	"errors"
 	"strings"
 
-	"go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/uid"
 )
 
 // MinLength is the smallest short_id length the auto-extend algorithm

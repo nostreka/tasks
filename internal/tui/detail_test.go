@@ -2059,7 +2059,7 @@ func TestList_DetailMutation_Ignored(t *testing.T) {
 // mutation dispatched through Model.Update reaches the daemon with
 // the resolved identity instead of the empty string.
 func TestDetail_Open_SeedsActorFromList(t *testing.T) {
-	t.Setenv("KATA_AUTHOR", "wes")
+	t.Setenv("NTSK_AUTHOR", "wes")
 	m := newDetailHostModel(Options{}, 7)
 	iss := Issue{ProjectID: 7, UID: "01TEST-aaa1", ShortID: "aaa1", Title: "x"}
 	out, _ := m.Update(openDetailMsg{issue: iss})
@@ -2074,7 +2074,7 @@ func TestDetail_Open_SeedsActorFromList(t *testing.T) {
 // for the bug where dm.actor was never populated and the daemon
 // rejected with empty actor.
 func TestDetail_Mutation_ThroughModelCarriesActor(t *testing.T) {
-	t.Setenv("KATA_AUTHOR", "wes")
+	t.Setenv("NTSK_AUTHOR", "wes")
 	m := initialModel(Options{})
 	m.scope = scope{projectID: 7}
 	api := &fakeDetailAPI{

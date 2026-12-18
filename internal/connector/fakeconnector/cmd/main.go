@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"go.kenn.io/kata/internal/connector/fakeconnector"
+	"github.com/nostreka/tasks/internal/connector/fakeconnector"
 )
 
 func main() {

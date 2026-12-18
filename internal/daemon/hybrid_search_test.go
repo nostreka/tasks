@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/embedding"
-	"go.kenn.io/kata/internal/vector"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/embedding"
+	"github.com/nostreka/tasks/internal/vector"
 )
 
 func TestHybridSearchLexicalWhenUnconfigured(t *testing.T) {
@@ -192,7 +192,7 @@ func TestHybridSearchExplicitHybridLegFailureReturns503(t *testing.T) {
 // added on top of kit's generation index: the index is daemon-global (one
 // sidecar, all projects' content mirrored into it), so a raw KNN hit can
 // belong to any project or point at content that has since been soft-deleted.
-// hydrating against live kata.db rows must strip both before they ever reach
+// hydrating against live tasks.db rows must strip both before they ever reach
 // a caller scoped to one project.
 func TestVectorLegExcludesOtherProjectsAndDeleted(t *testing.T) {
 	ctx := context.Background()

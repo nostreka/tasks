@@ -10,7 +10,7 @@ shift || true
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 docs_root="$script_dir"
-site_dir="${KATA_DOCS_SITE_DIR:-site}"
+site_dir="${NTSK_DOCS_SITE_DIR:-site}"
 
 if [[ -n "${VIRTUAL_ENV:-}" && -x "$VIRTUAL_ENV/bin/zensical" ]]; then
   zensical_bin="$VIRTUAL_ENV/bin/zensical"
@@ -75,7 +75,7 @@ tmp_config_base=""
     --exclude '*.swp' \
     --exclude '*~' \
     --exclude '.DS_Store' \
-    --exclude '.kata.local.toml' \
+    --exclude '.ntsk.local.toml' \
     --exclude '*.test' \
     --exclude '*.out' \
     -cf - .

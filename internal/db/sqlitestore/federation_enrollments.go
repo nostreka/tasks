@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // CreateFederationEnrollment inserts an active enrollment. When p.Token is

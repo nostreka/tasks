@@ -1,18 +1,18 @@
 # Sharing models
 
-kata has three sharing shapes. Pick the smallest one that fits the workflow.
+ntsk has three sharing shapes. Pick the smallest one that fits the workflow.
 
 ## Local shared project
 
 Use this when one person or one machine has multiple workspaces, worktrees, or
 agents.
 
-All workspaces commit the same `.kata.toml` project name and use the same local
-`KATA_HOME` database. The daemon remains local, and no network configuration is
+All workspaces commit the same `.ntsk.toml` project name and use the same local
+`NTSK_HOME` database. The daemon remains local, and no network configuration is
 needed.
 
 ```sh
-kata init --project product
+ntsk init --project product
 ```
 
 This is the default shape for agent coordination on one workstation.
@@ -23,7 +23,7 @@ Reach for this when several trusted hosts should share one daemon and one
 database.
 
 The daemon runs on the host that owns the SQLite database and listens on a
-private IP address. Clients set `KATA_SERVER` or `.kata.local.toml`.
+private IP address. Clients set `NTSK_SERVER` or `.ntsk.local.toml`.
 
 This model gives users one central copy of project state. It still assumes a
 trusted private network and a deliberately small auth model.

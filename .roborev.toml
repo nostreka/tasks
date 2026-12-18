@@ -1,11 +1,11 @@
-display_name = "kata"
+display_name = "ntsk"
 
 review_guidelines = """
 Latest stable Go. Be pragmatic — theoretical findings produce churn.
 
 ## Stacked delivery boundaries
 
-Kata may land a cumulative delivery sequence as separate protocol, storage,
+Tasks may land a cumulative delivery sequence as separate protocol, storage,
 reconciliation, and runtime-integration pull requests. Review each pull request
 against the scope and dependency boundary stated in its description. Missing
 later-layer daemon or CLI wiring is not a finding when the current pull request
@@ -15,15 +15,15 @@ claims production availability or leaves its own declared layer unusable.
 
 ## Module path
 
-The Go module path is `go.kenn.io/kata`, not `github.com/wesm/kata`.
-Imports using `go.kenn.io/kata/...` are correct for this repository.
+The Go module path is `github.com/nostreka/tasks`.
+Imports using `github.com/nostreka/tasks/...` are correct for this repository.
 
 ## Federation CLI is registered
 
-`cmd/kata/main.go` includes `newFederationCmd()` in the root command list,
-with implementation in `cmd/kata/federation.go` and lease subcommands in
-`cmd/kata/federation_lease.go`. `cmd/kata/main_test.go` pins that registration.
-Do not flag public `kata federation ...` docs as advertising an unavailable
+`cmd/ntsk/main.go` includes `newFederationCmd()` in the root command list,
+with implementation in `cmd/ntsk/federation.go` and lease subcommands in
+`cmd/ntsk/federation_lease.go`. `cmd/ntsk/main_test.go` pins that registration.
+Do not flag public `ntsk federation ...` docs as advertising an unavailable
 command unless those registrations or tests are removed.
 
 ## Don't assert external facts you cannot verify
@@ -54,7 +54,7 @@ entering public build output.
 
 ## Trust model — local daemon plus first-class browser client
 
-Kata is a single-operator tool, not a public multi-tenant service. The default
+Tasks is a single-operator tool, not a public multi-tenant service. The default
 daemon API uses an owner-local Unix socket on Unix and loopback TCP on Windows.
 The default browser listener deliberately follows the established
 keyless-loopback convention: same-host processes and users are inside its
@@ -65,7 +65,7 @@ in AGENTS.md.
 Not findings: missing multi-user authorization on owner-local or direct-loopback paths,
 `validateActor` "not authorizing" (it is audit metadata), DoS via large bodies
 or bulk endpoints on trusted local/private input, symlink following beneath the
-owner-only Kata data directory, or races exploitable only by another process
+owner-only Tasks data directory, or races exploitable only by another process
 already running as the same OS user.
 
 The browser is a distinct ambient-credential boundary even though it is served
@@ -77,7 +77,7 @@ by the daemon. Reviewers MUST enforce all of these invariants:
    proxy authentication. It must be unavailable on non-loopback, proxied, or
    authenticated deployments. The resulting data authority still requires the
    split cookie and tab header in item 2 and never grants token administration.
-   `kata ui` opens the advertised loopback URL directly; launch credentials,
+   `ntsk ui` opens the advertised loopback URL directly; launch credentials,
    secret runtime siblings, credential fragments, and private browser handoffs
    are not part of the contract. The resulting local-web principal may perform
    ordinary attributed UI writes but must never gain token administration.
@@ -132,7 +132,7 @@ by the daemon. Reviewers MUST enforce all of these invariants:
    backend port.
 7. `--insecure-readonly` may expose anonymous snapshots and polling, but must
    never authorize mutations, token administration, or writable sessions.
-   `kata ui` opens its validated origin directly when the runtime advertises
+   `ntsk ui` opens its validated origin directly when the runtime advertises
    readonly. Cookie-only ambient state is ignored
    in this mode; a session header still opts into split browser authentication.
 8. Browser capabilities are principal-derived. In identity mode the bootstrap
@@ -169,7 +169,7 @@ by the daemon. Reviewers MUST enforce all of these invariants:
    bypass, cross-origin credential redirects, and streams surviving source
    revocation. Missing multi-tenant ACLs between principals already trusted for
    one configured daemon are not findings by themselves.
-10. The production CSP keeps scripts same-origin-only. Kata's dynamic layout
+10. The production CSP keeps scripts same-origin-only. Tasks's dynamic layout
    requires inline style attributes, so `style-src-attr 'unsafe-inline'` is an
    intentional narrow allowance and must not be broadened to inline scripts.
 
@@ -195,57 +195,16 @@ transaction. User-initiated project events retain their attributed actor, while
 recurrence events as hook-eligible for both exact and `*` subscriptions. Treat
 violations as functional data-isolation defects rather than optional hardening.
 
-## Release review posture
+## Distribution
 
-Versioned CLI releases intentionally start with checksum verification only:
-release archives and Linux packages are published with one aggregate
-`SHA256SUMS`, and `kata update` uses kit's checksum-only mode for this first
-release line. Signed update metadata is future work. Do not raise a blocking
-finding solely because release assets use `SHA256SUMS` without detached
-signatures. Valid findings remain: skipped checksum verification in the
-installer or updater, asset names that no longer match kit's default
-self-update contract, missing assets in a successful release, or code/docs
-that claim signed updates exist before signing is implemented.
-
-Semver tag pushes are the release publication mechanism. A repository writer
-who can push a semver release tag to a commit already contained in `origin/main`
-is trusted to initiate the GitHub release and GoReleaser artifact upload through
-the tag-triggered Release workflow. Do not raise a blocking finding merely
-because the tag-triggered release job has `contents: write`, lacks an additional
-`release` environment approval, or publishes with `GITHUB_TOKEN`.
-
-The release workflow must still validate the tag shape, verify the tag target is
-contained in `origin/main`, run that validation without release-write
-permissions and from trusted default-branch code, check out the immutable
-validated commit SHA for packaging, and re-check the tag immediately before
-creating the GitHub release. Valid findings remain: shell injection in tag
-handling, publishing from non-semver tags, publishing a tag whose target is not
-in `origin/main`, running validation from tag-controlled code before containment
-is proven, checking out a mutable ref for packaging after validation, skipping
-the immediate pre-publish tag re-check, or broadening write credentials beyond
-the release publication job.
-
-Every GoReleaser entry point runs `make web-release-check` and must provision
-the pinned Node/Bun toolchain plus frozen web dependencies before creating or
-uploading a release. Missing those prerequisites is a valid release-blocking
-finding.
-
-Stronger release provenance such as GPG tag verification, artifact signing, or
-SLSA-style attestations is future hardening work. Do not block current release
-changes solely because those mechanisms are absent unless the diff claims they
-already exist or weakens an existing verification step.
-
-The Publish Release workflow may create the GitHub release before GoReleaser
-finishes uploading artifacts. A visible release during an in-progress or failed
-GoReleaser run is an operational cleanup issue, not a supply-chain
-vulnerability. It is valid to flag a successful publish run that leaves the
-release without the expected archives, packages, or `SHA256SUMS`.
+The CI workflow packages headless binaries with LICENSE and NOTICE, matching
+source, and SHA256SUMS. There is no release workflow.
 
 ## Tailscale/private-overlay hostnames
 
-Kata intentionally supports private-network daemon access over operator-
+Tasks intentionally supports private-network daemon access over operator-
 trusted plaintext. A configured `allow_insecure = true` daemon target, or
-`KATA_ALLOW_INSECURE=1` for `KATA_SERVER`, means the operator explicitly
+`NTSK_ALLOW_INSECURE=1` for `NTSK_SERVER`, means the operator explicitly
 accepted HTTP for a trusted private overlay such as Tailscale. Do not raise a
 Medium/High finding merely because a token-bearing `http://hostname:port`
 request uses DNS or plaintext; Tailscale, MagicDNS, mDNS, and similar

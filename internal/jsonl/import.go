@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // Event replay fields became durable wire data in schema v12. Later schema

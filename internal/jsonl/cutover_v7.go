@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"go.kenn.io/kata/internal/shortid"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/shortid"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // applyCutoverV7toV8 transforms a decoded v7-or-earlier envelope stream into a

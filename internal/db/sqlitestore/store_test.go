@@ -7,15 +7,15 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/uid"
 )
 
 func TestOpen_AppliesPragmas(t *testing.T) {
-	t.Setenv("KATA_TEST_FAST_SQLITE", "")
+	t.Setenv("NTSK_TEST_FAST_SQLITE", "")
 
 	d := openTestDB(t)
 
@@ -32,9 +32,9 @@ func TestOpen_AppliesPragmas(t *testing.T) {
 // path returns a handle whose meta table and schema_version row are already
 // in place, courtesy of the bootstrap-on-Open transaction.
 func TestOpen_OnFreshDBBootstrapsSchema(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = d.Close() })
@@ -53,9 +53,9 @@ func TestOpen_OnFreshDBBootstrapsSchema(t *testing.T) {
 // already-bootstrapped DB succeeds and reports the same schema_version and
 // instance_uid.
 func TestOpen_IsIdempotentAfterBootstrap(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 
 	d1, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
@@ -73,9 +73,9 @@ func TestOpen_IsIdempotentAfterBootstrap(t *testing.T) {
 }
 
 func TestOpen_RejectsVersionZeroExistingTables(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
@@ -176,11 +176,11 @@ func TestOpen_TimestampColumnsScanIntoTime(t *testing.T) {
 }
 
 func TestCheckpointTruncatesWAL(t *testing.T) {
-	t.Setenv("KATA_TEST_FAST_SQLITE", "")
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_TEST_FAST_SQLITE", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
 
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = d.Close() })
@@ -215,11 +215,11 @@ func TestCheckpointTruncatesWAL(t *testing.T) {
 }
 
 func TestOpenUsesFastSQLitePragmasWhenTestHarnessRequestsIt(t *testing.T) {
-	t.Setenv("KATA_TEST_FAST_SQLITE", "1")
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_TEST_FAST_SQLITE", "1")
+	t.Setenv("NTSK_HOME", t.TempDir())
 
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = d.Close() })

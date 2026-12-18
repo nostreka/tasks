@@ -9,14 +9,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/pgstore"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/db/storeopen"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/pgstore"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/db/storeopen"
-	"go.kenn.io/kata/internal/testenv"
 	_ "modernc.org/sqlite"
 )
 
@@ -25,9 +25,9 @@ import (
 // real mutation. Open auto-bootstraps the schema in one transaction when the
 // file is fresh.
 func TestOpen_BarePathBootstrapsFreshSQLite(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	store, err := storeopen.Open(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
@@ -38,9 +38,9 @@ func TestOpen_BarePathBootstrapsFreshSQLite(t *testing.T) {
 // TestOpen_SQLiteSchemeBootstrapsFreshSQLite opens a sqlite://-prefixed DSN
 // and confirms the trim leaves a working SQLite backend.
 func TestOpen_SQLiteSchemeBootstrapsFreshSQLite(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	store, err := storeopen.Open(ctx, "sqlite://"+path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })
@@ -124,10 +124,10 @@ func TestOpen_PostgresHonorsResolvedValidationPolicy(t *testing.T) {
 	var schemaOwner string
 	require.NoError(t, admin.QueryRowContext(ctx, `SELECT current_user`).Scan(&schemaOwner))
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_POSTGRES_SCHEMA", "resolved_store")
-	t.Setenv("KATA_POSTGRES_SCHEMA_MODE", "validate")
-	t.Setenv("KATA_POSTGRES_SCHEMA_OWNER", schemaOwner)
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_POSTGRES_SCHEMA", "resolved_store")
+	t.Setenv("NTSK_POSTGRES_SCHEMA_MODE", "validate")
+	t.Setenv("NTSK_POSTGRES_SCHEMA_OWNER", schemaOwner)
 
 	store, err := storeopen.Open(ctx, dsn)
 	assert.Nil(t, store)
@@ -155,9 +155,9 @@ func TestOpen_UnknownSchemeIsUnsupported(t *testing.T) {
 // schema_version is below db.CurrentSchemaVersion() and confirms storeopen
 // runs jsonl.AutoCutover before opening.
 func TestOpen_RunsCutoverOnPreCurrentSQLite(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 
 	// Stand up a fixture and rewrite meta.schema_version to a pre-current
 	// value so storeopen routes through cutover.
@@ -173,9 +173,9 @@ func TestOpen_RunsCutoverOnPreCurrentSQLite(t *testing.T) {
 }
 
 func TestOpen_RoutesVersionZeroExistingSQLiteThroughCutover(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	stageLegacyPreCutoverFixture(t, path, 0)
 
 	s, err := storeopen.Open(ctx, path)
@@ -194,7 +194,7 @@ func TestOpen_RoutesVersionZeroExistingSQLiteThroughCutover(t *testing.T) {
 // AutoCutover's export step expects without hand-writing a baseline schema.
 func stageLegacyPreCutoverFixture(t *testing.T, path string, version int) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
@@ -208,9 +208,9 @@ func stageLegacyPreCutoverFixture(t *testing.T, path string, version int) {
 // schema_version above the binary's current is refused with a distinct
 // error.
 func TestOpen_RejectsNewerThanBinary(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	stageNewerThanBinaryFixture(t, path)
 
 	_, err := storeopen.Open(ctx, path)
@@ -223,7 +223,7 @@ func TestOpen_RejectsNewerThanBinary(t *testing.T) {
 // "newer DB written by a newer binary" case.
 func stageNewerThanBinaryFixture(t *testing.T, path string) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
@@ -237,9 +237,9 @@ func stageNewerThanBinaryFixture(t *testing.T, path string) {
 // TestOpenReadOnly_OnCurrentDBSucceeds confirms read-only opens against a
 // current-version DB return a usable handle.
 func TestOpenReadOnly_OnCurrentDBSucceeds(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 
 	// Stand up a current-version DB via storeopen (auto-bootstrap).
 	s, err := storeopen.Open(ctx, path)
@@ -255,13 +255,13 @@ func TestOpenReadOnly_OnCurrentDBSucceeds(t *testing.T) {
 	assert.Equal(t, db.CurrentSchemaVersion(), v)
 }
 
-// TestOpenResolvedFromKataDSNEnvKeepsPasswordOutOfError proves KATA_DSN
+// TestOpenResolvedFromKataDSNEnvKeepsPasswordOutOfError proves NTSK_DSN
 // plumbing reaches storeopen.Open end-to-end and that a connection failure
 // never echoes the password embedded in the DSN.
 func TestOpenResolvedFromKataDSNEnvKeepsPasswordOutOfError(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "postgres://user:SECRET@127.0.0.1:1/kata?connect_timeout=1&sslmode=disable") //nolint:gosec // fixture
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "postgres://user:SECRET@127.0.0.1:1/kata?connect_timeout=1&sslmode=disable") //nolint:gosec // fixture
+	t.Setenv("NTSK_DB", "")
 
 	dsn, err := config.KataDSN(context.Background())
 	require.NoError(t, err)
@@ -277,9 +277,9 @@ func TestOpenResolvedFromKataDSNEnvKeepsPasswordOutOfError(t *testing.T) {
 // but for the [storage].dsn TOML branch. Same connection-fail strategy.
 func TestOpenResolvedFromStorageDSNKeepsPasswordOutOfError(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	body := "[storage]\ndsn = \"postgres://user:SECRET@127.0.0.1:1/kata?connect_timeout=1&sslmode=disable\"\n" //nolint:gosec // fixture
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(body), 0o600))
 
@@ -309,9 +309,9 @@ func TestOpenResolvedFromStorageDSNKeepsPasswordOutOfError(t *testing.T) {
 // separately by TestImport_LinkWithStrayProjectIDKeyIsIgnored in
 // internal/jsonl/cutover_test.go.
 func TestOpen_V14CutoverCarriesLinks(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	seedV14DBWithLink(t, path)
 
 	s, err := storeopen.Open(ctx, path)
@@ -377,7 +377,7 @@ const (
 func seedV14DBWithLink(t *testing.T, path string) {
 	t.Helper()
 	ctx := context.Background()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	d, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
 	require.NoError(t, d.Close())
@@ -499,9 +499,9 @@ func tableColumns(t *testing.T, raw *sql.DB, table string) map[string]bool {
 func TestDatabaseOpenTerminologyAvoidsMigrationLanguage(t *testing.T) {
 	repoRoot := filepath.Clean("../../..")
 	files := []string{
-		"cmd/kata/testhelpers_test.go",
-		"cmd/kata/export_test.go",
-		"cmd/kata/import_test.go",
+		"cmd/ntsk/testhelpers_test.go",
+		"cmd/ntsk/export_test.go",
+		"cmd/ntsk/import_test.go",
 		"internal/db/pgstore/open.go",
 		"internal/db/pgstore/store.go",
 		"internal/db/pgstore/stubs_gen.go",

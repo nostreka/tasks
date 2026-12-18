@@ -4,8 +4,10 @@ last_edited: 2026-08-29
 
 # CLI reference
 
-This page summarizes the command surface. Run `kata <command> --help` for the
+This page summarizes the command surface. Run `ntsk <command> --help` for the
 current flag list in your installed binary.
+
+`ntsk license` prints the attribution and MIT license.
 
 ## Global flags
 
@@ -20,33 +22,33 @@ current flag list in your installed binary.
 | `--format <mode>` | Select an output mode explicitly. General commands accept `human`, `json`, or `agent`; `quickstart` also accepts `contract`. |
 | `--quiet` | Suppress non-essential output. |
 
-`kata --version` prints the same build identity as the `version` command below
+`ntsk --version` prints the same build identity as the `version` command below
 and honors `--json`/`--agent`. It is a root-level flag, so it is not accepted
 on subcommands. There is no `-v` shorthand.
 
 ## Workspace initialization
 
 ```sh
-kata init [--project <name>] [--with-agents] [--with-hooks] [--with-codex-hooks]
-kata init [--replace | --reassign]
+ntsk init [--project <name>] [--with-agents] [--with-hooks] [--with-codex-hooks]
+ntsk init [--replace | --reassign]
 ```
 
-`kata init` writes the secret-free `.kata.toml` binding for the current
+`ntsk init` writes the secret-free `.ntsk.toml` binding for the current
 workspace. Pass `--project` to choose the project name explicitly instead of
 deriving it from the git remote.
 
-Pass `--with-agents` to add or refresh kata's marker-delimited guidance block
+Pass `--with-agents` to add or refresh ntsk's marker-delimited guidance block
 where coding agents look for workspace instructions. Existing real `AGENTS.md`
-and `CLAUDE.md` files are both refreshed; if neither exists, kata creates
-`AGENTS.md`. The block points coding agents at `kata quickstart`, the close
+and `CLAUDE.md` files are both refreshed; if neither exists, ntsk creates
+`AGENTS.md`. The block points coding agents at `ntsk quickstart`, the close
 discipline, and the `work.*` attention conventions (see
 [agent orchestration](../operations/agent-orchestration.md)); re-running the
-command updates only kata's block and leaves other content untouched, so a
+command updates only ntsk's block and leaves other content untouched, so a
 repo initialized before the `work.*` section shipped gains it on the next run.
 
 When migrating from Beads, an existing `AGENTS.md` or real `CLAUDE.md` may still
-carry a Beads integration block. kata leaves that file untouched and writes a
-`<file>.kata-proposed` sidecar with the Beads block removed and kata guidance
+carry a Beads integration block. ntsk leaves that file untouched and writes a
+`<file>.ntsk-proposed` sidecar with the Beads block removed and ntsk guidance
 added. Review the sidecar before replacing the original.
 
 A symlinked `AGENTS.md` is refused before it is read; replace it with a regular
@@ -55,24 +57,24 @@ file before using `--with-agents`.
 Pass `--with-hooks` to install the `work.attention` lifecycle hooks from the
 [agent orchestration recipe](../operations/agent-orchestration.md#keep-attention-truthful-with-hooks)
 into the workspace's Claude Code config. It additively installs two command-hook
-entries in `.claude/settings.json`: `SessionStart` runs `kata attention-hook
+entries in `.claude/settings.json`: `SessionStart` runs `ntsk attention-hook
 start` for new, resumed, and cleared sessions (but not context compaction), and
-`SessionEnd` runs `kata attention-hook end` only for terminal exits rather
+`SessionEnd` runs `ntsk attention-hook end` only for terminal exits rather
 than clear/resume transitions. Both use the
-launcher-provided `KATA_REF` and intentionally do nothing when it is absent.
+launcher-provided `NTSK_REF` and intentionally do nothing when it is absent.
 Everything else in `settings.json` is preserved, re-running is a no-op, and a
 symlinked `settings.json` or `.claude` directory is refused. Hook ownership and
 config mutation use kit's shared agent-hook manager.
 
 Pass `--with-codex-hooks` to install two additive `SessionStart` hooks in the
 workspace's `.codex/hooks.json`. The contract hook injects the same canonical
-briefing as `kata quickstart --format contract` on startup, resume, clear, and
+briefing as `ntsk quickstart --format contract` on startup, resume, clear, and
 context compaction. The
 [attention harness](../operations/agent-orchestration.md#keep-attention-truthful-with-hooks)
-runs `kata attention-hook start` on startup, resume, and clear, but not
-compaction; it uses the launcher-provided `KATA_REF` and does nothing when the
+runs `ntsk attention-hook start` on startup, resume, and clear, but not
+compaction; it uses the launcher-provided `NTSK_REF` and does nothing when the
 variable is absent. Codex has no stable session-end hook event yet, so pair the
-attention hook with a launcher wrapper that runs `kata attention-hook end`
+attention hook with a launcher wrapper that runs `ntsk attention-hook end`
 after Codex exits. Everything else in `hooks.json` is preserved, re-running is
 a no-op, a symlinked `hooks.json` or `.codex` directory is refused, and a
 pre-existing `[hooks]` table in `.codex/config.toml` produces a non-fatal
@@ -81,28 +83,28 @@ warning because Codex loads both files' hooks together.
 ## Agent contract output
 
 ```sh
-kata quickstart --format contract
-kata agent-instructions --format contract --workspace /path/to/workspace
-kata quickstart --format contract --project example-project
+ntsk quickstart --format contract
+ntsk agent-instructions --format contract --workspace /path/to/workspace
+ntsk quickstart --format contract --project example-project
 ```
 
-The `contract` format prints kata's managed agent briefing without guidance-file
+The `contract` format prints ntsk's managed agent briefing without guidance-file
 markers or terminal framing. It works outside an initialized workspace, does
 not mutate workspace files, and comes from the same canonical text that
-`kata init --with-agents` writes. `contract` is valid only for `quickstart` and
+`ntsk init --with-agents` writes. `contract` is valid only for `quickstart` and
 its `agent-instructions` alias; it conflicts with `--json` and `--agent` like
 the other output modes.
 
 ## Model Context Protocol
 
 ```sh
-kata [--workspace PATH | --project NAME] [--daemon NAME] [--as ACTOR] mcp serve
-kata mcp serve --projects NAME[,NAME...]
-kata mcp serve --all-projects [--enable-token-admin]
-kata mcp serve --http HOST:PORT --http-token-env ENV_NAME
+ntsk [--workspace PATH | --project NAME] [--daemon NAME] [--as ACTOR] mcp serve
+ntsk mcp serve --projects NAME[,NAME...]
+ntsk mcp serve --all-projects [--enable-token-admin]
+ntsk mcp serve --http HOST:PORT --http-token-env ENV_NAME
 ```
 
-`kata mcp serve` starts Kata's native MCP server over stdio by default.
+`ntsk mcp serve` starts Tasks' native MCP server over stdio by default.
 `--http` selects Streamable HTTP instead; every HTTP listener requires an
 inbound bearer from `--http-token-env`, and non-loopback binds also require
 `--trust-private-network`. The server binds to the current workspace's project
@@ -122,7 +124,7 @@ absent unless `--enable-token-admin` is explicit.
 Create:
 
 ```sh
-kata create <title> \
+ntsk create <title> \
   [--body TEXT | --body-file PATH | --body-stdin] \
   [--label LABEL] \
   [--owner NAME] \
@@ -141,50 +143,50 @@ kata create <title> \
 List and inspect:
 
 ```sh
-kata list [--status open|closed|all] [--limit N]
-kata list [--label LABEL] [--no-label LABEL] [--owner NAME] [--unowned]
-kata list [--meta key[=value]]
-kata list --all [--status open|closed|all] [--limit N]
+ntsk list [--status open|closed|all] [--limit N]
+ntsk list [--label LABEL] [--no-label LABEL] [--owner NAME] [--unowned]
+ntsk list [--meta key[=value]]
+ntsk list --all [--status open|closed|all] [--limit N]
               [--priority N | --max-priority N]
               [--owner NAME | --unowned]
               [--label LABEL] [--no-label LABEL] [--meta key[=value]]
-kata show <issue-ref> [--render]
-kata search <query> [--limit N] [--include-deleted]
-kata search <query> [--lexical | --hybrid | --semantic]
-kata search <query> [--label LABEL] [--no-label LABEL]
+ntsk show <issue-ref> [--render]
+ntsk search <query> [--limit N] [--include-deleted]
+ntsk search <query> [--lexical | --hybrid | --semantic]
+ntsk search <query> [--label LABEL] [--no-label LABEL]
 ```
 
-`kata show --render` renders Markdown only in issue descriptions and comment
+`ntsk show --render` renders Markdown only in issue descriptions and comment
 bodies. Headers, status, claims, labels, links, and metadata remain literal so
 the surrounding issue record stays predictable. The built-in renderer is
-Glamour. Set `KATA_COLOR_MODE=light` or `KATA_COLOR_MODE=dark` to give code
+Glamour. Set `NTSK_COLOR_MODE=light` or `NTSK_COLOR_MODE=dark` to give code
 blocks a background suited to the terminal theme. In the default `auto` mode,
 the one-shot CLI cannot safely determine background brightness, so it leaves
 the code-block background unset instead of guessing. `NO_COLOR` still removes
-rendered color through kata's normal output profile.
+rendered color through ntsk's normal output profile.
 
 `--render` is incompatible with `--json` and `--agent`. Redirected output and
-pipelines, including `kata show <issue-ref> --render | less -R`, intentionally
+pipelines, including `ntsk show <issue-ref> --render | less -R`, intentionally
 remain plain text. This version has no force-render option for non-terminal
 output.
 
-For `kata list`, `--meta` is repeatable. A bare key filters on presence,
+For `ntsk list`, `--meta` is repeatable. A bare key filters on presence,
 while `key=value` filters on string equality. Multiple filters combine with
 AND logic.
 
-`kata list --all` applies the same filters across every non-archived project.
+`ntsk list --all` applies the same filters across every non-archived project.
 Its human and agent rows use qualified refs such as
 `example-project#abc4`, and JSON rows include `project_name`. A scoped list
 defaults to 200 rows; `list --all` defaults to no limit. Passing `--limit 0`
 also means no limit. `--all` cannot be combined with `--project`.
 
-Human `kata list` output groups fetched children beneath their fetched parents
+Human `ntsk list` output groups fetched children beneath their fetched parents
 with box-drawing connectors. When a parent is absent because it did not match
 the filters, belongs to another project, or fell outside `--limit`, its child
 stays visible as a top-level row. JSON and agent output remain flat in the
 server's order.
 
-By default `kata search` runs lexical (FTS) search. When the daemon has
+By default `ntsk search` runs lexical (FTS) search. When the daemon has
 [semantic search](../guide/semantic-search.md) configured, search
 automatically fuses lexical and vector results. The mode flags are mutually
 exclusive and force a strategy:
@@ -219,7 +221,7 @@ See [HTTP API compatibility](http-api.md#detecting-the-api-version).
 Edit:
 
 ```sh
-kata edit <issue-ref> \
+ntsk edit <issue-ref> \
   [--title TEXT] \
   [--body TEXT] \
   [--owner NAME] \
@@ -238,8 +240,8 @@ kata edit <issue-ref> \
 Link flags (`--parent`, `--blocks`, `--blocked-by`, `--related`, and their
 `--remove-*` counterparts) accept `short_id` (same project),
 `project#short_id`, or a full ULID. Cross-project peers render as
-`project#short_id` in `kata show` output and in `kata edit`'s one-line change
-summary; same-project peers stay bare. `kata create`'s summary echoes link
+`project#short_id` in `ntsk show` output and in `ntsk edit`'s one-line change
+summary; same-project peers stay bare. `ntsk create`'s summary echoes link
 refs as you supplied them (a ULID input echoes the ULID). Adds targeting
 archived projects are rejected with a hint to unarchive the project first.
 `--remove-*` flags work against archived or soft-deleted peers.
@@ -247,11 +249,11 @@ archived projects are rejected with a hint to unarchive the project first.
 Move between projects:
 
 ```sh
-kata move <issue-ref> <project> [--dry-run] [--comment TEXT]
+ntsk move <issue-ref> <project> [--dry-run] [--comment TEXT]
 ```
 
 `move` keeps the issue UID and history, then assigns the issue to the target
-project. The target project is resolved the same way as `kata projects show`.
+project. The target project is resolved the same way as `ntsk projects show`.
 The issue's target `short_id` is assigned by the daemon during the move, so it
 may differ from the source `short_id` if the target project already has a
 collision. `--dry-run` is a client-side preview: it resolves the source issue
@@ -264,12 +266,12 @@ cross-project ref syntax and rendering rules.
 Comment:
 
 ```sh
-kata comment <ref> [--body TEXT | --body-file PATH | --body-stdin]
-kata comment edit <ref> <comment-uid> \
+ntsk comment <ref> [--body TEXT | --body-file PATH | --body-stdin]
+ntsk comment edit <ref> <comment-uid> \
   [--body TEXT | --body-file PATH | --body-stdin]
 ```
 
-`kata comment edit` replaces the current comment body while preserving the
+`ntsk comment edit` replaces the current comment body while preserving the
 comment UID, author, creation time, and thread position. Use it for
 pre-federation content redaction; it does not rewrite historical events that
 have already been shared.
@@ -277,7 +279,7 @@ have already been shared.
 Close:
 
 ```sh
-kata close <ref> --done --message <text> \
+ntsk close <ref> --done --message <text> \
   [--commit <sha>] \
   [--pr <url>] \
   [--test <command>] \
@@ -300,21 +302,21 @@ command to cite. The value is a non-empty, free-text account of where and how
 the work was done, for example:
 
 ```sh
-kata close <ref> --done \
+ntsk close <ref> --done \
   --message "Arranged the meeting by email and sent the calendar hold." \
   --evidence "external:email thread archived; calendar hold sent"
 ```
 
 External evidence is an attributable account, not independently verified
-proof. It remains visible as `external` in `kata audit closes` evidence types.
+proof. It remains visible as `external` in `ntsk audit closes` evidence types.
 
 Other close reasons:
 
 ```sh
-kata close <ref> --wontfix --message <rationale>
-kata close <ref> --duplicate-of <ref> --message <pointer>
-kata close <ref> --superseded-by <ref> --message <pointer>
-kata close <ref> --audit-no-change \
+ntsk close <ref> --wontfix --message <rationale>
+ntsk close <ref> --duplicate-of <ref> --message <pointer>
+ntsk close <ref> --superseded-by <ref> --message <pointer>
+ntsk close <ref> --audit-no-change \
   --message <scope-and-verification> \
   --evidence "no-change-audit:<rationale>" \
   --reviewed <path>
@@ -323,55 +325,55 @@ kata close <ref> --audit-no-change \
 Reopen:
 
 ```sh
-kata reopen <ref> [--comment TEXT]
+ntsk reopen <ref> [--comment TEXT]
 ```
 
 Delete, restore, and purge:
 
 ```sh
-kata delete <ref> --force --confirm "DELETE <qualified-id>"
-kata restore <ref>
-kata purge <ref> --force --confirm "PURGE <qualified-id>"
+ntsk delete <ref> --force --confirm "DELETE <qualified-id>"
+ntsk restore <ref>
+ntsk purge <ref> --force --confirm "PURGE <qualified-id>"
 ```
 
 `delete` is reversible with `restore`; `purge` is irreversible. The
 confirmation string is the issue's qualified short ID, for example
-`DELETE kata#abc4`. Agents must not run `delete` or `purge` unless the user
+`DELETE ntsk#abc4`. Agents must not run `delete` or `purge` unless the user
 explicitly asks for that exact operation and ref.
 
 ## Labels, ownership, and claiming
 
 ```sh
-kata label add <ref> <label> [--comment TEXT]
-kata label rm <ref> <label> [--comment TEXT]
-kata labels
+ntsk label add <ref> <label> [--comment TEXT]
+ntsk label rm <ref> <label> [--comment TEXT]
+ntsk labels
 
-kata assign <ref> <owner> [--comment TEXT]
-kata unassign <ref> [--comment TEXT]
-kata claim <ref> [--force] [--comment TEXT]
+ntsk assign <ref> <owner> [--comment TEXT]
+ntsk unassign <ref> [--comment TEXT]
+ntsk claim <ref> [--force] [--comment TEXT]
 ```
 
-`kata claim` atomically sets ownership to the current actor and fails if the
+`ntsk claim` atomically sets ownership to the current actor and fails if the
 issue is already owned by someone else unless `--force` is used.
 
 ## Issue metadata
 
 ```sh
-kata schedule <ref> <date-or-time|-> [--if-match <rev>]
-kata deadline <ref> <date-or-time|-> [--if-match <rev>]
-kata meta set <ref> <key> <value> [--json-value] [--if-match <rev>]
-kata meta unset <ref> <key> [--if-match <rev>]
-kata meta get <ref> [key]
+ntsk schedule <ref> <date-or-time|-> [--if-match <rev>]
+ntsk deadline <ref> <date-or-time|-> [--if-match <rev>]
+ntsk meta set <ref> <key> <value> [--json-value] [--if-match <rev>]
+ntsk meta unset <ref> <key> [--if-match <rev>]
+ntsk meta get <ref> [key]
 ```
 
-`kata meta set` stores the value as a JSON string by default; `--json-value`
+`ntsk meta set` stores the value as a JSON string by default; `--json-value`
 treats the value as raw JSON. For optimistic concurrency, pass `--if-match
 <rev>` (accepts `7` or `rev-7`) to fail with HTTP 412 on conflict; `unset`
-takes the same guard. `kata meta unset` clears a key (null merge-patch). `kata meta get` prints the whole
+takes the same guard. `ntsk meta unset` clears a key (null merge-patch). `ntsk meta get` prints the whole
 metadata object or one key, and honors the global `--json` and `--agent`
 flags.
 
-`kata schedule` sets the reserved `scheduled_on` value, and `kata deadline`
+`ntsk schedule` sets the reserved `scheduled_on` value, and `ntsk deadline`
 sets `deadline_on`. Pass `-` to either command to clear its value. A date or
 time can use `YYYY-MM-DD`, local `YYYY-MM-DDTHH:MM[:SS]`, or an RFC 3339 UTC
 instant that ends in `Z`. A local value uses the issue timezone, then the daemon
@@ -383,12 +385,12 @@ time. Use `someday=true` to park it with no date. A deadline value is only a
 deadline; it does not park the issue:
 
 ```sh
-kata schedule abc4 2026-09-01T09:30
-kata schedule abc4 -
-kata deadline abc4 2026-09-01T17:00
-kata deadline abc4 -
-kata meta set abc4 someday true --json-value
-kata meta unset abc4 someday
+ntsk schedule abc4 2026-09-01T09:30
+ntsk schedule abc4 -
+ntsk deadline abc4 2026-09-01T17:00
+ntsk deadline abc4 -
+ntsk meta set abc4 someday true --json-value
+ntsk meta unset abc4 someday
 ```
 
 See the [metadata conventions](metadata.md) for all reserved and standard keys.
@@ -396,11 +398,11 @@ See the [metadata conventions](metadata.md) for all reserved and standard keys.
 ## Coordination and wait
 
 ```sh
-kata wait <ref> [<ref>...] [--until closed|attention|needs-human|stuck] \
+ntsk wait <ref> [<ref>...] [--until closed|attention|needs-human|stuck] \
   [--timeout <dur>] [--any|--all] [--poll-interval <dur>]
 ```
 
-`kata wait` is a read-only blocking wait. It defaults to `--until closed` and
+`ntsk wait` is a read-only blocking wait. It defaults to `--until closed` and
 `--all` (waiting for every ref). In attention modes, a closed issue also
 completes the wait. A timeout exits with a dedicated nonzero code and covers the
 whole command, including project/ref resolution and polling.
@@ -412,12 +414,12 @@ suggests the equivalent seconds-qualified spelling.
 ## Ready work
 
 ```sh
-kata ready [--limit N] [--unowned] [--owner NAME]
-kata ready [--label LABEL] [--no-label LABEL]
-kata ready --all
-kata next [--unowned] [--owner NAME]
-kata next [--label LABEL] [--no-label LABEL]
-kata next [--all] [--full]
+ntsk ready [--limit N] [--unowned] [--owner NAME]
+ntsk ready [--label LABEL] [--no-label LABEL]
+ntsk ready --all
+ntsk next [--unowned] [--owner NAME]
+ntsk next [--label LABEL] [--no-label LABEL]
+ntsk next [--all] [--full]
 ```
 
 `ready` returns open issues that do not have an open blocking predecessor. It
@@ -439,7 +441,7 @@ deterministic: any explicitly prioritized candidate beats every unprioritized
 candidate, and the lowest numeric priority wins (P0 before P1). Equal
 priorities retain the ready API's order. If no candidate has a priority,
 `next` returns the first row in that order. This selection does not reorder
-`kata ready`.
+`ntsk ready`.
 
 The scoped `--unowned`, `--owner`, `--label`, and `--no-label` filters have the
 same meaning for `next` as for `ready`; `--unowned` and `--owner` are mutually
@@ -455,42 +457,42 @@ prints one `OK next ...` record or `OK next found=false`; JSON returns
 `{"kata_api_version":1,"issue":<selected-issue>}` or
 `{"kata_api_version":1,"issue":null}`. Global compact results use a qualified
 `example-project#abc4` reference. Pass `--full` to render the selected issue
-with the same detail and sections as `kata show`. An empty `next --full` result
+with the same detail and sections as `ntsk show`. An empty `next --full` result
 uses the same successful empty output as compact mode.
 
 ## External sync
 
 ```sh
-kata sync github enable [--repo example-org/example-repo] [--host github.com] [--interval 5m] [--title-prefix=false]
-kata sync github disable
-kata sync github status
-kata sync github once
+ntsk sync github enable [--repo example-org/example-repo] [--host github.com] [--interval 5m] [--title-prefix=false]
+ntsk sync github disable
+ntsk sync github status
+ntsk sync github once
 ```
 
-`kata sync github enable` configures one-way GitHub issue sync for the current
-project. When `--repo` is omitted, kata tries to infer the GitHub repository
+`ntsk sync github enable` configures one-way GitHub issue sync for the current
+project. When `--repo` is omitted, ntsk tries to infer the GitHub repository
 from the project's git aliases; pass `--repo owner/repo` when inference is
 missing or ambiguous. v1 accepts `github.com` and exact GitHub Enterprise
-hostnames listed in `KATA_GITHUB_SYNC_ALLOWED_HOSTS`; `--host` selects one of
+hostnames listed in `NTSK_GITHUB_SYNC_ALLOWED_HOSTS`; `--host` selects one of
 those hosts, and `--interval` sets the daemon polling interval. Imported issue
 titles are prefixed as `[GitHub #123] Original title` by default; pass
 `--title-prefix=false` to preserve GitHub titles without the prefix.
 
 GitHub sync is daemon-side. The daemon resolves credentials from a matching
 `[[github_sync.app]]` entry, then `[github_sync].token_env` (default
-`KATA_GITHUB_TOKEN`) only when `[github_sync].token_host` matches the binding
+`NTSK_GITHUB_TOKEN`) only when `[github_sync].token_host` matches the binding
 host, then `gh auth token --hostname <host>` as a local fallback. The `gh`
 fallback is only an auth source; repository, issue, comment, and parent data
-are fetched by kata's HTTP client. In remote-client mode, the remote daemon's
+are fetched by ntsk's HTTP client. In remote-client mode, the remote daemon's
 credential configuration is the one that matters, not the client workstation's.
 JSONL restore imports issue sync bindings as disabled until they are
 re-enabled locally.
 
 Synced issues are GitHub-owned for title, body, state, labels, owner, imported
 GitHub comments, and GitHub-sourced parent links. Treat those fields as
-read-mostly in kata: local issue or comment edits are not written back to GitHub
+read-mostly in ntsk: local issue or comment edits are not written back to GitHub
 and can be overwritten by newer GitHub state. Only the first GitHub assignee
-maps to the kata owner.
+maps to the ntsk owner.
 
 `disable` stops polling but preserves the binding and import mappings.
 `status` reports the current binding and last sync outcome. `once` runs an
@@ -502,34 +504,34 @@ comments.
 
 ## External root bridges
 
-Bridges bind one kata issue to one root object in an external system through a
+Bridges bind one ntsk issue to one root object in an external system through a
 configured connector process. The daemon reads connector instances from
-`[[connector]]` tables in `<KATA_HOME>/config.toml` (see the
+`[[connector]]` tables in `<NTSK_HOME>/config.toml` (see the
 [configuration reference](configuration.md)); connector authors implement the
 [connector protocol](connector-protocol.md).
 
 ```sh
-kata connector list
-kata connector status <instance>
-kata connector field list <instance>
-kata connector field map <instance> <kata-field> --external <selector>
-kata connector field unmap <instance> <kata-field>
+ntsk connector list
+ntsk connector status <instance>
+ntsk connector field list <instance>
+ntsk connector field map <instance> <ntsk-field> --external <selector>
+ntsk connector field unmap <instance> <ntsk-field>
 ```
 
-`kata connector list` reports the configured instances, `status` shows one
+`ntsk connector list` reports the configured instances, `status` shows one
 instance's safe status without credentials, and the `field` subcommands
-inspect and manage bidirectional field mappings. Kata planning-field mappings
+inspect and manage bidirectional field mappings. Tasks planning-field mappings
 are limited to `scheduled_on` and `deadline_on`.
 
 ```sh
-kata bridge bind <issue> --connector <instance> --external <locator> [--publish-comments]
-kata bridge show <issue>
-kata bridge reconcile <issue>
-kata bridge pause <issue> [--reason <text>]
-kata bridge resume <issue>
-kata bridge resolve-field <issue> <kata-field> --use kata|external
-kata bridge resolve-comment <issue> --adopt <external-comment-id> | --retry | --skip
-kata bridge unbind <issue>
+ntsk bridge bind <issue> --connector <instance> --external <locator> [--publish-comments]
+ntsk bridge show <issue>
+ntsk bridge reconcile <issue>
+ntsk bridge pause <issue> [--reason <text>]
+ntsk bridge resume <issue>
+ntsk bridge resolve-field <issue> <kata-field> --use kata|external
+ntsk bridge resolve-comment <issue> --adopt <external-comment-id> | --retry | --skip
+ntsk bridge unbind <issue>
 ```
 
 Every command in this section requires daemon-wide connector administration.
@@ -555,32 +557,32 @@ preserving the binding's history.
 ## Events and audit
 
 ```sh
-kata events [--after N] [--limit N]
-kata events --tail [--last-event-id N]
-kata digest --since 24h [--until ...] [--project-id N | --all-projects] [--actor NAME ...]
-kata audit closes [--actor NAME] [--reason done|wontfix|duplicate|superseded|audit-no-change]
+ntsk events [--after N] [--limit N]
+ntsk events --tail [--last-event-id N]
+ntsk digest --since 24h [--until ...] [--project-id N | --all-projects] [--actor NAME ...]
+ntsk audit closes [--actor NAME] [--reason done|wontfix|duplicate|superseded|audit-no-change]
 ```
 
-`kata digest` groups recent activity by actor. `kata audit closes` is for
+`ntsk digest` groups recent activity by actor. `ntsk audit closes` is for
 reviewing close discipline and finding lazy or duplicate closes.
 
 ## Projects
 
 ```sh
-kata projects list
-kata projects create <name>
-kata projects show <project>
-kata projects rename <project> <name>
-kata projects merge <source> <target> [--rename-target NAME]
-kata projects remove <project> [--force]
-kata projects restore <project>
-kata projects purge <project> --force --confirm "PURGE <project>" [--reason TEXT] [--json]
-kata projects detach <alias-identity>
-kata projects rewrite-author [<project>] --from <old-author> --to <new-author>
+ntsk projects list
+ntsk projects create <name>
+ntsk projects show <project>
+ntsk projects rename <project> <name>
+ntsk projects merge <source> <target> [--rename-target NAME]
+ntsk projects remove <project> [--force]
+ntsk projects restore <project>
+ntsk projects purge <project> --force --confirm "PURGE <project>" [--reason TEXT] [--json]
+ntsk projects detach <alias-identity>
+ntsk projects rewrite-author [<project>] --from <old-author> --to <new-author>
 ```
 
 `projects create` creates or returns an active daemon project by name without
-writing workspace files, attaching aliases, or changing `.kata.toml`. Use it
+writing workspace files, attaching aliases, or changing `.ntsk.toml`. Use it
 for projects that are not tied one-to-one with a repository workspace. If the
 same name belongs to an archived project, restore it first or choose a
 different name.
@@ -595,13 +597,13 @@ The project must be archived first; purging an active project fails with
 tombstone. Pass `--json` to receive the tombstone with row counts.
 
 A project that has a federation binding cannot be purged. Spokes must run
-`kata federation leave <project>` first. Hub purge is not currently supported.
+`ntsk federation leave <project>` first. Hub purge is not currently supported.
 
 `projects rewrite-author` rewrites exact matches in the current issue author,
 issue owner, comment author, and link author fields. It is project-scoped,
 idempotent, and intended for current-state identity hygiene before exporting,
 sharing, or enrolling a project in federation; it is not a historical event
-redaction tool. If `<project>` is omitted, kata resolves the project from
+redaction tool. If `<project>` is omitted, ntsk resolves the project from
 `--project` or the current workspace.
 
 ## Metaprojects
@@ -612,13 +614,13 @@ work without a workspace binding; use qualified task refs or full UIDs when
 adding tasks from other projects.
 
 ```sh
-kata metaprojects create release-preparation --body 'Coordinate related work'
-kata metaprojects add release-preparation first-project#abc4 second-project#def5
-kata metaprojects list
-kata metaprojects show release-preparation --status all
-kata metaprojects edit release-preparation --body-file purpose.md
-kata metaprojects rm release-preparation first-project#abc4
-kata metaprojects remove release-preparation
+ntsk metaprojects create release-preparation --body 'Coordinate related work'
+ntsk metaprojects add release-preparation first-project#abc4 second-project#def5
+ntsk metaprojects list
+ntsk metaprojects show release-preparation --status all
+ntsk metaprojects edit release-preparation --body-file purpose.md
+ntsk metaprojects rm release-preparation first-project#abc4
+ntsk metaprojects remove release-preparation
 ```
 
 `create` and `edit` accept `--body`, `--body-file` or `--body-stdin` and the
@@ -638,7 +640,7 @@ a current task projection. Removing a group preserves tasks, history, claims,
 dependencies and evidence. Grouping never starts execution or prepares files.
 
 ```sh
-kata list --all --metaproject release-preparation --metaproject documentation
+ntsk list --all --metaproject release-preparation --metaproject documentation
 ```
 
 Repeated `--metaproject` selects the **union (OR)** and returns each task once;
@@ -650,21 +652,21 @@ ignore a membership filter.
 ## Web UI
 
 ```sh
-kata ui
-kata ui <issue-ref>
+ntsk ui
+ntsk ui <issue-ref>
 ```
 
-`kata ui` opens the Inbox in the daemon-served browser application. With an
+`ntsk ui` opens the Inbox in the daemon-served browser application. With an
 issue ref, it accepts the same bare short ID, project-qualified short ID, and
-full ULID forms as `kata show`:
+full ULID forms as `ntsk show`:
 
 ```sh
-kata ui abc4
-kata ui example-project#abc4
-kata ui 01HZNQ7VFPK1XGD8R5MABCD4EX
+ntsk ui abc4
+ntsk ui example-project#abc4
+ntsk ui 01HZNQ7VFPK1XGD8R5MABCD4EX
 ```
 
-Kata resolves the ref before launching and opens the stable
+Tasks resolves the ref before launching and opens the stable
 `/kata?scope=<project-uid>&issue=<issue-uid>` route. A default loopback daemon
 opens directly; the browser transparently creates its local-web session on that
 origin, including when the daemon also has a static API token.
@@ -672,7 +674,7 @@ origin, including when the daemon also has a static API token.
 The remaining browser-session authority is split between an HttpOnly cookie
 and same-tab session storage. Reloading that tab preserves the session. A fresh
 tab on the default loopback UI transparently creates its own local-web
-session, so the URL reported by `kata daemon status` can be opened directly.
+session, so the URL reported by `ntsk daemon status` can be opened directly.
 Identity-authenticated, proxied, and non-loopback origins require login.
 Daemon restart invalidates the process-scoped session. Presentation
 preferences survive only when the browser origin remains the same.
@@ -687,47 +689,47 @@ moves, and status changes do not break bookmarks.
 Local Unix-socket daemons bind an available loopback browser port by default.
 An explicit `[web].listen` wins; port `0` also asks the operating system to
 assign an available port, while a nonzero port keeps the browser origin fixed.
-`kata daemon status` reports the resolved web UI URL. With an assigned port,
+`ntsk daemon status` reports the resolved web UI URL. With an assigned port,
 bookmarks and origin-local preferences belong to that origin for the current
 daemon run.
 
-Without `--daemon`, `kata ui` opens the local browser gateway. The daemon
-selector lists the named targets from `<KATA_HOME>/config.toml`, initially
+Without `--daemon`, `ntsk ui` opens the local browser gateway. The daemon
+selector lists the named targets from `<NTSK_HOME>/config.toml`, initially
 selects `active_daemon`, and switches targets without leaving the local browser
 origin. Configured credentials remain in the daemon and are never sent to the
 browser. The application remembers the active route separately for each
 daemon.
 
-`kata ui --daemon <name>` opens that target directly. Authenticated remote
+`ntsk ui --daemon <name>` opens that target directly. Authenticated remote
 targets use their canonical login origin and return to the requested path
-after login. Kata never puts a remote token or another credential in the URL.
+after login. Tasks never puts a remote token or another credential in the URL.
 
 ## Daemon and diagnostics
 
 ```sh
-kata daemon start [--foreground] [--listen <host:port>] [--insecure-readonly]
-kata daemon status
-kata daemon locate [--json | --agent]
-kata daemon stop
-kata daemon restart [--listen <host:port>] [--insecure-readonly]
-kata daemon reload
-kata daemon logs --hooks [--tail]
-kata health
-kata whoami
-kata quickstart
-kata version [--json]
-kata --version
-kata update [--check] [--force] [--yes]
-kata tui [issue-ref]
+ntsk daemon start [--foreground] [--listen <host:port>] [--insecure-readonly]
+ntsk daemon status
+ntsk daemon locate [--json | --agent]
+ntsk daemon stop
+ntsk daemon restart [--listen <host:port>] [--insecure-readonly]
+ntsk daemon reload
+ntsk daemon logs --hooks [--tail]
+ntsk health
+ntsk whoami
+ntsk quickstart
+ntsk version [--json]
+ntsk --version
+ntsk update [--check] [--force] [--yes]
+ntsk tui [issue-ref]
 ```
 
-`kata version --json` is a local-only machine-readable version check. It does
+`ntsk version --json` is a local-only machine-readable version check. It does
 not require a workspace or a running daemon. The output is a single JSON object:
 
 ```json
 {
   "kata_api_version": 1,
-  "name": "kata",
+  "name": "ntsk",
   "version": "v0.6.0",
   "commit": "abcdef0",
   "built": "2026-07-12T12:00:00Z",
@@ -747,15 +749,15 @@ empty string for ordinary archives and source builds. `go`, `os`, and `arch`
 describe the build runtime and target. `agent_format` is the version of the
 agent-readable text contract. Consumers should use
 `kata_api_version` to select the JSON schema and ignore additional fields they
-do not recognize. Plain `kata version` retains its human-readable output.
-`kata --version` is an equivalent spelling of the same command and accepts the
+do not recognize. Plain `ntsk version` retains its human-readable output.
+`ntsk --version` is an equivalent spelling of the same command and accepts the
 same output-mode flags.
 
-`kata update --check` checks Kata's GitHub release feed without installing.
+`ntsk update --check` checks Tasks' GitHub release feed without installing.
 Its JSON result includes `distribution` and `package_release_may_lag`, plus an
 `upgrade_hint` when a package manager owns the binary. The package release may
 trail a new GitHub tag, so the hint is guidance rather than a promise that the
-new version is already packaged. On package-managed builds, plain `kata update`
+new version is already packaged. On package-managed builds, plain `ntsk update`
 and install-capable flag combinations fail with exit code 2 before constructing
 the update client; upgrade through Homebrew or the owning system package
 manager instead. Ordinary archives retain the self-installing update behavior.
@@ -782,15 +784,15 @@ forms, and the output schema.
 When a live local daemon record exists but its endpoint cannot be reached,
 client commands report the PID, endpoint, and underlying connection error
 instead of treating the daemon as stopped or attempting to start another one.
-`kata agent-instructions` is an alias for `kata quickstart`.
+`ntsk agent-instructions` is an alias for `ntsk quickstart`.
 For TCP listener auth modes, including trusted private-network bearer auth,
 read-only experiments, and explicit tokenless private-network writes, see
 [Remote daemon](../operations/remote-daemon.md).
 
-`kata tui` opens the interactive issue browser. Pass an optional issue ref,
-such as `kata tui abc4`, to open that issue's detail view directly. The ref
+`ntsk tui` opens the interactive issue browser. Pass an optional issue ref,
+such as `ntsk tui abc4`, to open that issue's detail view directly. The ref
 accepts the same bare short ID, qualified short ID, and full UID forms as
-`kata show`.
+`ntsk show`.
 
 In the issue list, `v` toggles between nested and flat views: nested groups
 children under parents, while flat shows matching issues as peers in list
@@ -804,21 +806,21 @@ the first or final page, the cursor keeps its screen row; pressing the same page
 key again at that boundary jumps to the first or last issue.
 
 The TUI appends local daemon transport diagnostics to
-`<KATA_HOME>/runtime/<dbhash>/tui.log`, including retried stale-socket failures
+`<NTSK_HOME>/runtime/<dbhash>/tui.log`, including retried stale-socket failures
 and request paths. Use that file when an interactive fetch reports a local
 daemon connection error.
 
 ### PostgreSQL schema operations
 
 ```sh
-kata storage postgres migrate [--dsn POSTGRES_DSN] [--schema NAME]
-kata storage postgres status [--dsn POSTGRES_DSN] [--schema NAME]
+ntsk storage postgres migrate [--dsn POSTGRES_DSN] [--schema NAME]
+ntsk storage postgres status [--dsn POSTGRES_DSN] [--schema NAME]
 ```
 
 `migrate` installs or advances the dedicated schema with a privileged
 credential. `status` performs a read-only exact-version readiness check and is
-safe for the restricted runtime credential. Both commands honor `KATA_DSN`,
-`KATA_POSTGRES_SCHEMA`, and `[storage.postgres]`; neither prints the DSN. Prefer
+safe for the restricted runtime credential. Both commands honor `NTSK_DSN`,
+`NTSK_POSTGRES_SCHEMA`, and `[storage.postgres]`; neither prints the DSN. Prefer
 environment or PostgreSQL password-file credentials over `--dsn` so secrets do
 not appear in process listings. See [PostgreSQL
 operations](../operations/postgres.md).
@@ -826,21 +828,21 @@ operations](../operations/postgres.md).
 ## Backup and import
 
 ```sh
-kata export [--project NAME] [--project-id N] [--output PATH]
-kata export --allow-running-daemon --output PATH
+ntsk export [--project NAME] [--project-id N] [--output PATH]
+ntsk export --allow-running-daemon --output PATH
 
-kata import --input PATH --target PATH_OR_POSTGRES_DSN [--force]
-kata import --merge --input PATH --target PATH_OR_POSTGRES_DSN
-kata import --source-format beads
+ntsk import --input PATH --target PATH_OR_POSTGRES_DSN [--force]
+ntsk import --merge --input PATH --target PATH_OR_POSTGRES_DSN
+ntsk import --source-format beads
 ```
 
 Export reads host-local storage directly. It refuses `--daemon` and configured
 remote server targets rather than silently exporting an unrelated local
 database; run it on the daemon host with the intended storage configuration.
 
-Without `--merge`, the kata-format `import` creates a fresh SQLite database at a
+Without `--merge`, the ntsk-format `import` creates a fresh SQLite database at a
 target path or a fresh Postgres `kata` schema at a Postgres DSN. An initialized
-target requires `--force`, which atomically replaces kata-owned state.
+target requires `--force`, which atomically replaces ntsk-owned state.
 
 `--merge` instead adds exactly one non-system project snapshot to an existing
 SQLite or Postgres target. It remaps numeric database IDs while preserving
@@ -857,9 +859,9 @@ Beads](../guide/migrating-from-beads.md).
 ## Remote and identity tokens
 
 ```sh
-kata tokens create --actor <actor> [--name <name>]
-kata tokens list
-kata tokens revoke <id>
+ntsk tokens create --actor <actor> [--name <name>]
+ntsk tokens list
+ntsk tokens revoke <id>
 ```
 
 Identity tokens are used when a remote/shared daemon has
@@ -868,42 +870,42 @@ Identity tokens are used when a remote/shared daemon has
 ## Federation
 
 ```sh
-kata federation identity
-kata federation enable --project <project>
-kata federation enroll --project <project> --spoke-instance <uid> --hub-url <url> \
+ntsk federation identity
+ntsk federation enable --project <project>
+ntsk federation enroll --project <project> --spoke-instance <uid> --hub-url <url> \
   --actor <actor> [--allow-insecure]
-kata federation join --project <project> --hub-url <url> --hub-project-id <id> \
+ntsk federation join --project <project> --hub-url <url> --hub-project-id <id> \
   --token <token> --actor <actor> [--push]
-kata federation join --project <existing-project> --hub-url <url> \
+ntsk federation join --project <existing-project> --hub-url <url> \
   --hub-project-id <id> --token <token> --actor <actor> --push --adopt-existing
-kata federation rebind <spoke-project> --hub <catalog-name>
-kata federation rebind --all --hub <catalog-name>
-kata federation status
-kata federation enrollments list
-kata federation revoke <enrollment-id>
-kata federation lease acquire <issue-ref> [--ttl 30m]
-kata federation lease release <issue-ref>
-kata federation quarantine list
-kata federation quarantine show <id>
-kata federation quarantine retry <id> --confirm "RETRY FEDERATION BATCH <id>" --reason <text>
-kata federation quarantine skip <id> --confirm "SKIP FEDERATION BATCH <id>" --reason <text>
+ntsk federation rebind <spoke-project> --hub <catalog-name>
+ntsk federation rebind --all --hub <catalog-name>
+ntsk federation status
+ntsk federation enrollments list
+ntsk federation revoke <enrollment-id>
+ntsk federation lease acquire <issue-ref> [--ttl 30m]
+ntsk federation lease release <issue-ref>
+ntsk federation quarantine list
+ntsk federation quarantine show <id>
+ntsk federation quarantine retry <id> --confirm "RETRY FEDERATION BATCH <id>" --reason <text>
+ntsk federation quarantine skip <id> --confirm "SKIP FEDERATION BATCH <id>" --reason <text>
 ```
 
-`kata federation enroll --project <project> --hub-url <url>` sends the
+`ntsk federation enroll --project <project> --hub-url <url>` sends the
 enrollment API call to `<url>` using normal daemon API auth
-(`KATA_AUTH_TOKEN` or `[auth].token`). It creates `<project>` on that hub if it
+(`NTSK_AUTH_TOKEN` or `[auth].token`). It creates `<project>` on that hub if it
 does not already exist, then enables federation and creates the enrollment. The
 CLI should otherwise remain pointed at the spoke daemon so the printed join
 command can include `--adopt-existing` when the spoke project already exists.
-Use `kata federation enroll --adopt-existing` when adopting a differently named
+Use `ntsk federation enroll --adopt-existing` when adopting a differently named
 spoke project, then edit the printed join command's `--project` value.
 
 `--adopt-existing` is a current-state cutover. It removes the spoke project's
 pre-adoption event history from the live event stream and queues fresh snapshots
-for federation. Run `kata --project <project> export --output <path>.jsonl`
+for federation. Run `ntsk --project <project> export --output <path>.jsonl`
 first if you need to retain that local event timeline.
 
-Before enrolling a project, `kata projects rewrite-author <project>
+Before enrolling a project, `ntsk projects rewrite-author <project>
 --from <old-author> --to <new-author>` rewrites exact matches in the current
 issue author, issue owner, comment author, and link author fields. It is
 project-scoped, idempotent, and intended for current-state identity hygiene
@@ -911,7 +913,7 @@ before federation snapshots are emitted; it is not a historical event redaction
 tool.
 
 After changing a hub's named `[[daemon]]` entry to a new HTTPS address, use
-`kata federation rebind` to move an existing spoke without reenrollment or
+`ntsk federation rebind` to move an existing spoke without reenrollment or
 cursor reset. `--daemon` continues to select the spoke daemon receiving the
 mutation; `--hub` names the replacement hub catalog entry owned by that spoke
 daemon. `--all` processes every local spoke in project-ID order, reports every
@@ -920,13 +922,13 @@ are rejected.
 
 Federation is an operator workflow. Most users never need these commands.
 Issue edits on push-enabled federated spokes remain local-first; use
-`kata federation lease acquire` only when you want exclusive coordination on an
+`ntsk federation lease acquire` only when you want exclusive coordination on an
 issue. A live lease held by another actor blocks non-comment mutations until it
 is released or expires.
 
-`kata federation quarantine list` reports every active quarantine with its
+`ntsk federation quarantine list` reports every active quarantine with its
 project, direction, event range, creation time, and retained error. Use
-`kata federation quarantine show <id>` for the complete event UID list before
+`ntsk federation quarantine show <id>` for the complete event UID list before
 retrying or skipping. Retry preserves the push cursor and resends the same
 events; skip advances past the range and means those events will not reach the
 hub. Do not repair quarantine state by editing SQLite directly.
@@ -937,7 +939,7 @@ Issue refs accept a bare short ID, a qualified short ID, or a full ULID:
 
 ```text
 abc4
-kata#abc4
+ntsk#abc4
 01HZNQ7VFPK1XGD8R5MABCD4EX
 ```
 

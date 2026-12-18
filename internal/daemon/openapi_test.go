@@ -639,7 +639,7 @@ func TestSchemaSharedByRequestAndResponseStaysStrict(t *testing.T) {
 }
 
 // TestClientDocumentLeavesResponseAdditionalPropertiesUnset pins the client
-// generator flavor (kata openapi --version 3.0): response schemas leave
+// generator flavor (ntsk openapi --version 3.0): response schemas leave
 // additionalProperties unset. Absence carries the same permissive semantics
 // as the published 3.1 document's explicit true, but the Go client generator
 // (oapi-codegen-dd) models optional object-typed properties as value types

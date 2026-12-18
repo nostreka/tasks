@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 var (
@@ -103,7 +103,7 @@ type HubClient struct {
 
 // NewHubClient resolves only the selected catalog entry's authentication
 // policy. In particular, an empty token_env is an authentication error and
-// never falls back to KATA_AUTH_TOKEN or [auth].token.
+// never falls back to NTSK_AUTH_TOKEN or [auth].token.
 func NewHubClient(
 	ctx context.Context, catalog config.CatalogDaemonConfig,
 ) (*HubClient, error) {

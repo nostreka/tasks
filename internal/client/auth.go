@@ -5,14 +5,14 @@ import (
 	"os"
 	"strings"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 // resolveAuthToken returns the auth token a client should attach to
 // outgoing requests. Resolution mirrors the daemon side:
 //
-//  1. KATA_AUTH_TOKEN env (highest priority).
-//  2. [auth].token in <KATA_HOME>/config.toml.
+//  1. NTSK_AUTH_TOKEN env (highest priority).
+//  2. [auth].token in <NTSK_HOME>/config.toml.
 //  3. Empty (no header injected).
 //
 // Errors reading the TOML are not surfaced: a misformatted file should
@@ -27,7 +27,7 @@ func resolveAuthToken() string {
 
 func resolveAuthConfig() config.AuthConfig {
 	envToken := authTokenEnvOverride()
-	envTrust := config.EnvTruthy("KATA_TRUST_PRIVATE_NETWORK")
+	envTrust := config.EnvTruthy("NTSK_TRUST_PRIVATE_NETWORK")
 	auth, err := config.ReadAuthConfig()
 	if err != nil {
 		return config.AuthConfig{Token: envToken, TrustPrivateNetwork: envTrust}
@@ -36,7 +36,7 @@ func resolveAuthConfig() config.AuthConfig {
 }
 
 func authTokenEnvOverride() string {
-	return strings.TrimSpace(os.Getenv("KATA_AUTH_TOKEN"))
+	return strings.TrimSpace(os.Getenv("NTSK_AUTH_TOKEN"))
 }
 
 // bearerPolicyFor builds the target-validation policy for a client.

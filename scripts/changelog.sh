@@ -105,10 +105,10 @@ git_log --date=short --pretty=format:'%ad%x09%h%x09%s' >"$log_file"
 git_diff_stat >"$diff_file"
 
 {
-  printf 'Write concise Markdown release notes for kata %s.\n\n' "$version"
+  printf 'Write concise Markdown release notes for ntsk %s.\n\n' "$version"
   printf 'IMPORTANT: Do not use tools, run shell commands, search, or read files.\n'
   printf 'All required information is provided below. Analyze the commit log and diff summary only.\n\n'
-  printf 'kata is a local-first issue tracker with a daemon, CLI, TUI, federation, and documentation.\n'
+  printf 'ntsk is a local-first issue tracker with a daemon, CLI, TUI, federation, and documentation.\n'
   printf 'Use user-facing language and avoid private workspace or repository names.\n'
   printf 'Group changes into these Markdown sections when applicable:\n'
   printf '%s\n' '- ### New Features'

@@ -13,7 +13,7 @@ import (
 
 func TestWriteFederationCredentialPartialTempWriteLeavesOldFileUnchanged(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
+	t.Setenv("NTSK_HOME", home)
 	const (
 		localUID = "01HZNQ7VFPK1XGD8R5MABCD4EA"
 		otherUID = "01HZNQ7VFPK1XGD8R5MABCD4EY"
@@ -32,7 +32,7 @@ func TestWriteFederationCredentialPartialTempWriteLeavesOldFileUnchanged(t *test
 	require.NoError(t, WriteFederationCredential(otherUID, other))
 	path, err := FederationCredentialsPath()
 	require.NoError(t, err)
-	before, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+	before, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 	require.NoError(t, err)
 
 	originalWriter := writeFederationCredentialsTempFile
@@ -49,7 +49,7 @@ func TestWriteFederationCredentialPartialTempWriteLeavesOldFileUnchanged(t *test
 	err = WriteFederationCredential(localUID, changed)
 	require.ErrorContains(t, err, "injected partial temporary write failure")
 
-	after, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+	after, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 	require.NoError(t, err)
 	assert.Equal(t, before, after)
 	credentials, err := ReadFederationCredentials()
@@ -61,7 +61,7 @@ func TestWriteFederationCredentialPartialTempWriteLeavesOldFileUnchanged(t *test
 
 func TestWriteFederationCredentialRenameFailureLeavesOldFileUnchanged(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
+	t.Setenv("NTSK_HOME", home)
 	const projectUID = "01HZNQ7VFPK1XGD8R5MABCD4EA"
 	original := FederationCredential{
 		HubURL: "https://hub.example", HubProjectID: 42,
@@ -71,7 +71,7 @@ func TestWriteFederationCredentialRenameFailureLeavesOldFileUnchanged(t *testing
 	require.NoError(t, WriteFederationCredential(projectUID, original))
 	path, err := FederationCredentialsPath()
 	require.NoError(t, err)
-	before, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+	before, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 	require.NoError(t, err)
 
 	originalRename := renameFederationCredentialsFile
@@ -85,7 +85,7 @@ func TestWriteFederationCredentialRenameFailureLeavesOldFileUnchanged(t *testing
 	err = WriteFederationCredential(projectUID, changed)
 	require.ErrorContains(t, err, "injected credential rename failure")
 
-	after, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+	after, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 	require.NoError(t, err)
 	assert.Equal(t, before, after)
 	credentials, err := ReadFederationCredentials()
@@ -126,7 +126,7 @@ func TestReplaceFederationCredentialSupportsManualAndManagedCredentials(t *testi
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("KATA_HOME", t.TempDir())
+			t.Setenv("NTSK_HOME", t.TempDir())
 			const projectUID = "01HZNQ7VFPK1XGD8R5MABCD4EX"
 			replacement := tc.current
 			replacement.HubURL = "https://hub.example"
@@ -147,7 +147,7 @@ func TestReplaceFederationCredentialSupportsManualAndManagedCredentials(t *testi
 
 func TestReplaceFederationCredentialExactTargetDoesNotRewriteFile(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
+	t.Setenv("NTSK_HOME", home)
 	const projectUID = "01HZNQ7VFPK1XGD8R5MABCD4EX"
 	target := FederationCredential{
 		HubURL: "https://hub.example", HubProjectID: 42,
@@ -156,7 +156,7 @@ func TestReplaceFederationCredentialExactTargetDoesNotRewriteFile(t *testing.T) 
 	require.NoError(t, WriteFederationCredential(projectUID, target))
 	path, err := FederationCredentialsPath()
 	require.NoError(t, err)
-	before, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+	before, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 	require.NoError(t, err)
 
 	writes := 0
@@ -185,7 +185,7 @@ func TestReplaceFederationCredentialExactTargetDoesNotRewriteFile(t *testing.T) 
 	require.NoError(t, err)
 	assert.Zero(t, writes)
 	assert.Zero(t, renames)
-	after, readErr := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+	after, readErr := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 	require.NoError(t, readErr)
 	assert.Equal(t, before, after)
 }
@@ -215,19 +215,19 @@ func TestReplaceFederationCredentialRejectsMissingOrChangedSource(t *testing.T) 
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()
-			t.Setenv("KATA_HOME", home)
+			t.Setenv("NTSK_HOME", home)
 			if tc.stored != nil {
 				require.NoError(t, WriteFederationCredential(projectUID, *tc.stored))
 			}
 			path := filepath.Join(home, "credentials.toml")
-			before, _ := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+			before, _ := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 
 			err := ReplaceFederationCredential(FederationCredentialReplacement{
 				ProjectUID: tc.projectUID, Expected: current, Replacement: target,
 			})
 
 			require.ErrorIs(t, err, ErrFederationCredentialConflict)
-			after, _ := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+			after, _ := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 			assert.Equal(t, before, after)
 		})
 	}
@@ -263,7 +263,7 @@ func TestReplaceFederationCredentialWriteFailuresLeaveSourceUnchanged(t *testing
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()
-			t.Setenv("KATA_HOME", home)
+			t.Setenv("NTSK_HOME", home)
 			const projectUID = "01HZNQ7VFPK1XGD8R5MABCD4EX"
 			current := FederationCredential{
 				HubURL: "http://192.0.2.10:7777", HubProjectID: 42,
@@ -276,7 +276,7 @@ func TestReplaceFederationCredentialWriteFailuresLeaveSourceUnchanged(t *testing
 			require.NoError(t, WriteFederationCredential(projectUID, current))
 			path, err := FederationCredentialsPath()
 			require.NoError(t, err)
-			before, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+			before, err := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 			require.NoError(t, err)
 			tc.inject(t)
 
@@ -285,7 +285,7 @@ func TestReplaceFederationCredentialWriteFailuresLeaveSourceUnchanged(t *testing
 			})
 
 			require.Error(t, err)
-			after, readErr := os.ReadFile(path) //nolint:gosec // path is the test's isolated KATA_HOME.
+			after, readErr := os.ReadFile(path) //nolint:gosec // path is the test's isolated NTSK_HOME.
 			require.NoError(t, readErr)
 			assert.Equal(t, before, after)
 			credentials, readErr := ReadFederationCredentials()
@@ -297,7 +297,7 @@ func TestReplaceFederationCredentialWriteFailuresLeaveSourceUnchanged(t *testing
 }
 
 func TestDefaultFederationCredentialStoreSupportsExactReplacement(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	const projectUID = "01HZNQ7VFPK1XGD8R5MABCD4EX"
 	current := FederationCredential{

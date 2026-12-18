@@ -17,16 +17,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/api"
+	clientpkg "github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/testenv"
+	katauid "github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/activity"
-	"go.kenn.io/kata/internal/api"
-	clientpkg "go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/testenv"
-	katauid "go.kenn.io/kata/internal/uid"
 )
 
 func TestSyncFederationOncePullsAndAdvancesCursor(t *testing.T) {
@@ -124,7 +124,7 @@ func TestClientOptsForCredentialPreservesAllowInsecureOptIn(t *testing.T) {
 func TestFederationRunnerUsesBindingEndpointWithStaleCredentialMetadata(t *testing.T) {
 	ctx := context.Background()
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", spoke.Home)
+	t.Setenv("NTSK_HOME", spoke.Home)
 	project, err := spoke.DB.CreateProject(ctx, "spoke-project")
 	require.NoError(t, err)
 
@@ -165,7 +165,7 @@ func TestFederationRunnerMakesParentDrainAvailableToPulledEventSink(t *testing.T
 	ctx := context.Background()
 	hub := testenv.New(t)
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", spoke.Home)
+	t.Setenv("NTSK_HOME", spoke.Home)
 	hubProject, err := hub.DB.CreateProject(ctx, "hub")
 	require.NoError(t, err)
 	_, _, err = hub.DB.CreateIssue(ctx, db.CreateIssueParams{
@@ -275,7 +275,7 @@ func TestSyncFederationOnceDuplicateOnlyPullMaterializesStaleProjection(t *testi
 		Token:        created.Token,
 	}
 	var delivered []db.Event
-	t.Setenv("KATA_TEST_FEDERATION_FAILPOINTS", "during_spoke_pull_apply_before_materialize=unexpected")
+	t.Setenv("NTSK_TEST_FEDERATION_FAILPOINTS", "during_spoke_pull_apply_before_materialize=unexpected")
 	require.Error(t, SyncFederationOnceWithPulledEvents(ctx, spoke.DB, staleBinding, creds, clientpkg.Opts{}, func(_ int64, events []db.Event) {
 		delivered = append(delivered, events...)
 	}))
@@ -283,7 +283,7 @@ func TestSyncFederationOnceDuplicateOnlyPullMaterializesStaleProjection(t *testi
 	_, err = spoke.DB.IssueByUID(ctx, hubIssue.UID, db.IncludeDeletedYes)
 	require.ErrorIs(t, err, db.ErrNotFound)
 
-	t.Setenv("KATA_TEST_FEDERATION_FAILPOINTS", "")
+	t.Setenv("NTSK_TEST_FEDERATION_FAILPOINTS", "")
 	require.NoError(t, SyncFederationOnceWithPulledEvents(ctx, spoke.DB, staleBinding, creds, clientpkg.Opts{}, func(_ int64, events []db.Event) {
 		delivered = append(delivered, events...)
 	}))
@@ -1805,7 +1805,7 @@ func TestSyncFederationOnceResetRetryDeliversReplayedLocalOriginEvent(t *testing
 	t.Cleanup(hub.Close)
 	creds := config.FederationCredential{HubURL: hub.URL, HubProjectID: 42, Token: "token"}
 	var delivered []db.Event
-	t.Setenv("KATA_TEST_FEDERATION_FAILPOINTS", "during_spoke_pull_apply_before_materialize=unexpected")
+	t.Setenv("NTSK_TEST_FEDERATION_FAILPOINTS", "during_spoke_pull_apply_before_materialize=unexpected")
 	require.Error(t, SyncFederationOnceWithPulledEvents(ctx, spoke.DB, binding, creds, clientpkg.Opts{}, func(_ int64, events []db.Event) {
 		delivered = append(delivered, events...)
 	}))
@@ -1813,7 +1813,7 @@ func TestSyncFederationOnceResetRetryDeliversReplayedLocalOriginEvent(t *testing
 	_, err = spoke.DB.IssueByUID(ctx, issue.UID, db.IncludeDeletedYes)
 	require.ErrorIs(t, err, db.ErrNotFound)
 
-	t.Setenv("KATA_TEST_FEDERATION_FAILPOINTS", "")
+	t.Setenv("NTSK_TEST_FEDERATION_FAILPOINTS", "")
 	binding, err = spoke.DB.FederationBindingByProject(ctx, project.ID)
 	require.NoError(t, err)
 	require.NoError(t, SyncFederationOnceWithPulledEvents(ctx, spoke.DB, binding, creds, clientpkg.Opts{}, func(_ int64, events []db.Event) {
@@ -1902,13 +1902,13 @@ func TestSyncFederationOnceResetRetryDeliversReplayedLocalProjectEvent(t *testin
 	t.Cleanup(hub.Close)
 	creds := config.FederationCredential{HubURL: hub.URL, HubProjectID: 42, Token: "token"}
 	var delivered []db.Event
-	t.Setenv("KATA_TEST_FEDERATION_FAILPOINTS", "during_spoke_pull_apply_before_materialize=unexpected")
+	t.Setenv("NTSK_TEST_FEDERATION_FAILPOINTS", "during_spoke_pull_apply_before_materialize=unexpected")
 	require.Error(t, SyncFederationOnceWithPulledEvents(ctx, spoke.DB, binding, creds, clientpkg.Opts{}, func(_ int64, events []db.Event) {
 		delivered = append(delivered, events...)
 	}))
 	assert.Empty(t, delivered)
 
-	t.Setenv("KATA_TEST_FEDERATION_FAILPOINTS", "")
+	t.Setenv("NTSK_TEST_FEDERATION_FAILPOINTS", "")
 	binding, err = spoke.DB.FederationBindingByProject(ctx, project.ID)
 	require.NoError(t, err)
 	require.NoError(t, SyncFederationOnceWithPulledEvents(ctx, spoke.DB, binding, creds, clientpkg.Opts{}, func(_ int64, events []db.Event) {
@@ -3205,7 +3205,7 @@ func TestFederationRunnerWaitsForCancellationAfterTerminalDrainDenial(t *testing
 func TestFederationRunnerNoBindingsNoNetwork(t *testing.T) {
 	store, _ := openDaemonclientTestDB(t)
 	runner := &Runner{DB: store}
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	requested := false
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		requested = true
@@ -3225,7 +3225,7 @@ func TestFederationRunnerNoBindingsNoNetwork(t *testing.T) {
 func TestFederationRunnerUsesClientTimeout(t *testing.T) {
 	ctx := context.Background()
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", spoke.Home)
+	t.Setenv("NTSK_HOME", spoke.Home)
 	project, err := spoke.DB.CreateProject(ctx, "spoke")
 	require.NoError(t, err)
 	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -3268,7 +3268,7 @@ func TestFederationRunnerUsesClientTimeout(t *testing.T) {
 func TestFederationRunnerSkipsArchivedSpokeBindings(t *testing.T) {
 	ctx := context.Background()
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	project, err := spoke.DB.CreateProject(ctx, "archived-spoke")
 	require.NoError(t, err)
 	_, err = spoke.DB.UpsertFederationBinding(ctx, db.FederationBinding{
@@ -3307,7 +3307,7 @@ func TestFederationRunnerRetriesAfterSyncError(t *testing.T) {
 	ctx := context.Background()
 	hub := testenv.New(t)
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	offlineHubURL := fastFailHubURL(t)
 	hubProject := createFederatedHubForPush(t, hub)
 	created, err := hub.DB.CreateFederationEnrollment(ctx, db.CreateFederationEnrollmentParams{ //nolint:gosec // test-only bearer token
@@ -3386,7 +3386,7 @@ func TestFederationRunnerRunOnceContinuesAfterBindingError(t *testing.T) {
 	ctx := context.Background()
 	hub := testenv.New(t)
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 
 	badProject, err := spoke.DB.CreateProject(ctx, "bad")
 	require.NoError(t, err)
@@ -3458,7 +3458,7 @@ func TestFederationRunnerRunOnceNoBindingsDoesNotCreateSyncStatus(t *testing.T) 
 func TestFederationRunnerRunOnceMalformedCredentialsRecordsEachSpokeError(t *testing.T) {
 	ctx := context.Background()
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", spoke.Home)
+	t.Setenv("NTSK_HOME", spoke.Home)
 	projectA, err := spoke.DB.CreateProject(ctx, "spoke-a")
 	require.NoError(t, err)
 	projectB, err := spoke.DB.CreateProject(ctx, "spoke-b")
@@ -3493,7 +3493,7 @@ func TestFederationRunnerRunOnceMalformedCredentialsRecordsEachSpokeError(t *tes
 func TestFederationRunnerRunOnceKeepsClaimRetryErrorWhenPullSucceeds(t *testing.T) {
 	ctx := context.Background()
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", spoke.Home)
+	t.Setenv("NTSK_HOME", spoke.Home)
 	project, issue, binding := createPendingClaimRetrySpoke(t, spoke.DB, "retry-error-preserved")
 	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -3529,7 +3529,7 @@ func TestPendingClaimRetryResolvesAfterHubReconnectWithFreshTimedTTL(t *testing.
 	ctx := context.Background()
 	hub := testenv.New(t)
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", spoke.Home)
+	t.Setenv("NTSK_HOME", spoke.Home)
 	hubProject := createFederatedHubForPush(t, hub)
 	hubIssue, _, err := hub.DB.CreateIssue(ctx, db.CreateIssueParams{
 		ProjectID: hubProject.ID,
@@ -3658,7 +3658,7 @@ func TestPendingClaimRetryUnknownCapabilitiesTransportFailureRetriesAfterReconne
 	ctx := context.Background()
 	hub := testenv.New(t)
 	spoke := testenv.New(t)
-	t.Setenv("KATA_HOME", spoke.Home)
+	t.Setenv("NTSK_HOME", spoke.Home)
 	hubProject, err := hub.DB.CreateProject(ctx, "hub")
 	require.NoError(t, err)
 	hubIssue, _, err := hub.DB.CreateIssue(ctx, db.CreateIssueParams{
@@ -3745,7 +3745,7 @@ func TestFederationClaimRetryCapabilityRules(t *testing.T) {
 	ctx := context.Background()
 	t.Run("known credential without claim rejects without claim request", func(t *testing.T) {
 		spoke := testenv.New(t)
-		t.Setenv("KATA_HOME", spoke.Home)
+		t.Setenv("NTSK_HOME", spoke.Home)
 		project, issue, binding := createPendingClaimRetrySpoke(t, spoke.DB, "known-no-claim")
 		claimRequests := 0
 		hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -3782,7 +3782,7 @@ func TestFederationClaimRetryCapabilityRules(t *testing.T) {
 
 	t.Run("older credential without capabilities attempts once and records 403", func(t *testing.T) {
 		spoke := testenv.New(t)
-		t.Setenv("KATA_HOME", spoke.Home)
+		t.Setenv("NTSK_HOME", spoke.Home)
 		project, issue, binding := createPendingClaimRetrySpoke(t, spoke.DB, "older-no-cap")
 		claimRequests := 0
 		hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -4524,9 +4524,9 @@ func shortIDForSyncTest(uid string) string {
 
 func openDaemonclientTestDB(t *testing.T) (*sqlitestore.Store, string) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	store, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = store.Close() })

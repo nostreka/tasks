@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/processtree"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/processtree"
 )
 
 // runRecord is the JSONL line shape for runs.jsonl. The dispatcher's
@@ -271,7 +271,7 @@ func runJob(ctx context.Context, shutdown <-chan struct{}, job HookJob, deps run
 	// risk inconsistent results if the underlying alias mutated.
 	// The frozen wrapper still reports aliasErr so buildAliasBlock can
 	// log it; buildEnv only sees the gated `useAlias` so a resolver
-	// that returns (snap, true, err) doesn't leak KATA_ALIAS_* env
+	// that returns (snap, true, err) doesn't leak NTSK_ALIAS_* env
 	// vars while the stdin payload omits the alias block.
 	asnap, hasAlias, aliasErr := deps.Alias(ctx, job.Event)
 	useAlias := hasAlias && aliasErr == nil
@@ -316,27 +316,27 @@ func exitCodeOf(err error) int {
 }
 
 // buildEnv composes the child process's environment from baseEnv ⊕
-// the hook's user-defined env ⊕ the KATA_* contract vars. Alias-related
+// the hook's user-defined env ⊕ the NTSK_* contract vars. Alias-related
 // env is fed by the caller (runJob) which resolved it once for both
 // the stdin payload and this env slice.
 func buildEnv(baseEnv, userEnv []string, evt db.Event, asnap AliasSnapshot, hasAlias bool) []string {
 	env := append([]string{}, baseEnv...)
 	env = append(env, userEnv...)
 	env = append(env,
-		"KATA_HOOK_VERSION=1",
-		"KATA_EVENT_ID="+strconv.FormatInt(evt.ID, 10),
-		"KATA_EVENT_TYPE="+evt.Type,
-		"KATA_ACTOR="+evt.Actor,
-		"KATA_CREATED_AT="+evt.CreatedAt.UTC().Format(time.RFC3339Nano),
-		"KATA_PROJECT_ID="+strconv.FormatInt(evt.ProjectID, 10),
-		"KATA_PROJECT_NAME="+evt.ProjectName,
+		"NTSK_HOOK_VERSION=1",
+		"NTSK_EVENT_ID="+strconv.FormatInt(evt.ID, 10),
+		"NTSK_EVENT_TYPE="+evt.Type,
+		"NTSK_ACTOR="+evt.Actor,
+		"NTSK_CREATED_AT="+evt.CreatedAt.UTC().Format(time.RFC3339Nano),
+		"NTSK_PROJECT_ID="+strconv.FormatInt(evt.ProjectID, 10),
+		"NTSK_PROJECT_NAME="+evt.ProjectName,
 	)
 	if evt.IssueUID != nil {
-		env = append(env, "KATA_ISSUE_UID="+*evt.IssueUID)
+		env = append(env, "NTSK_ISSUE_UID="+*evt.IssueUID)
 	}
 	if hasAlias {
 		env = append(env,
-			"KATA_ALIAS_IDENTITY="+asnap.Identity,
+			"NTSK_ALIAS_IDENTITY="+asnap.Identity,
 		)
 	}
 	return env

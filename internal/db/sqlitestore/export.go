@@ -8,7 +8,7 @@ import (
 	"iter"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // streamRows runs query against readQ and yields each row scanned via scan.

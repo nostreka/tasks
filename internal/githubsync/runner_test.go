@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/activity"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
 )
 
 func TestRunnerFirstSyncFetchesAllImportsCommentsEmitsEventsAndAdvancesCursor(t *testing.T) {
@@ -1176,8 +1176,8 @@ func withWaitableDrainAdmission(admission activity.WaitableAdmission) runnerOpti
 func newRunnerHarness(t *testing.T, opts ...runnerOption) *runnerHarness {
 	t.Helper()
 	ctx := context.Background()
-	t.Setenv("KATA_HOME", t.TempDir())
-	storePath := filepath.Join(t.TempDir(), "kata.db")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	storePath := filepath.Join(t.TempDir(), "tasks.db")
 	sqliteStore, err := sqlitestore.Open(ctx, storePath)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = sqliteStore.Close() })

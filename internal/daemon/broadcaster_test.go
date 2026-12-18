@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
 	"github.com/stretchr/testify/assert"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
 )
 
 func TestBroadcaster_SubscribeAndUnsubLifecycle(t *testing.T) {

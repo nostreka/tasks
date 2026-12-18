@@ -4,7 +4,6 @@ package e2e
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,20 +20,18 @@ func TestMakeBuildBakesGitDescribeVersion(t *testing.T) {
 	}
 	requireCommand(t, "git")
 	requireCommand(t, "make")
-	requireCommand(t, "bun")
 
 	root := repoRoot(t)
-	expected := strings.TrimSpace(commandOutput(t, root, "git", "describe", "--tags", "--always", "--dirty"))
+	expected := strings.TrimSpace(commandOutput(t, root, "git", "describe", "--always", "--dirty"))
 	expectedCommit := strings.TrimSpace(commandOutput(t, root, "git", "rev-parse", "--short=7", "HEAD"))
 	expectedBuilt := strings.TrimSpace(commandOutput(t, root, "git", "show", "-s", "--format=%cI", "HEAD"))
 	require.NotEmpty(t, expected)
 	require.NotEmpty(t, expectedCommit)
 	require.NotEmpty(t, expectedBuilt)
 
-	bin := filepath.Join(root, "kata")
-	preserveExistingFile(t, bin)
+	bin := filepath.Join(t.TempDir(), "ntsk")
 
-	_ = commandOutput(t, root, "make", "build")
+	_ = commandOutput(t, root, "make", "build", "OUTPUT="+bin)
 
 	out := commandOutput(t, root, bin, "--json", "version")
 	var got struct {
@@ -56,16 +53,15 @@ func TestMakeInstallBakesGitDescribeVersion(t *testing.T) {
 	}
 	requireCommand(t, "git")
 	requireCommand(t, "make")
-	requireCommand(t, "bun")
 
 	root := repoRoot(t)
-	expected := strings.TrimSpace(commandOutput(t, root, "git", "describe", "--tags", "--always", "--dirty"))
+	expected := strings.TrimSpace(commandOutput(t, root, "git", "describe", "--always", "--dirty"))
 	require.NotEmpty(t, expected)
 
 	gobin := t.TempDir()
 	_ = commandOutputEnv(t, root, append(os.Environ(), "GOBIN="+gobin), "make", "install")
 
-	out := commandOutput(t, root, filepath.Join(gobin, "kata"), "--json", "version")
+	out := commandOutput(t, root, filepath.Join(gobin, "ntsk"), "--json", "version")
 	var got struct {
 		Version      string `json:"version"`
 		Distribution string `json:"distribution"`
@@ -124,21 +120,4 @@ func commandOutputEnv(t *testing.T, workdir string, env []string, name string, a
 	out, err := cmd.CombinedOutput()
 	require.NoErrorf(t, err, "%s %s failed:\n%s", name, strings.Join(args, " "), string(out))
 	return string(out)
-}
-
-func preserveExistingFile(t *testing.T, path string) {
-	t.Helper()
-	backup := ""
-	if _, err := os.Stat(path); err == nil {
-		backup = filepath.Join(t.TempDir(), filepath.Base(path))
-		require.NoError(t, os.Rename(path, backup))
-	} else if !errors.Is(err, os.ErrNotExist) {
-		require.NoError(t, err)
-	}
-	t.Cleanup(func() {
-		_ = os.Remove(path)
-		if backup != "" {
-			_ = os.Rename(backup, path)
-		}
-	})
 }

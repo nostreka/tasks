@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // ImportReplay performs the entire JSONL import as one atomic transaction.

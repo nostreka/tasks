@@ -9,7 +9,7 @@ import (
 
 func TestValidateReleaseDistributionRejectsCompilationStub(t *testing.T) {
 	stub := fstest.MapFS{
-		"index.html": &fstest.MapFile{Data: []byte("Kata UI assets are not built")},
+		"index.html": &fstest.MapFile{Data: []byte("Tasks UI assets are not built")},
 	}
 	assert.Error(t, validateReleaseDistribution(stub))
 }

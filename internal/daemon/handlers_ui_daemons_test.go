@@ -10,12 +10,12 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
 )
 
 func TestWebDaemonRosterIsSanitizedAndReportsHealth(t *testing.T) {
@@ -96,7 +96,7 @@ func TestWebDaemonRosterReportsTargetsWithoutWebUIContract(t *testing.T) {
 	require.NoError(t, json.NewDecoder(response.Body).Decode(&roster))
 	require.Len(t, roster.Daemons, 2)
 	assert.Equal(t, "upgrade_required", roster.Daemons[1].Health)
-	assert.Equal(t, "daemon does not support the Kata web UI", roster.Daemons[1].Hint)
+	assert.Equal(t, "daemon does not support the Tasks web UI", roster.Daemons[1].Hint)
 }
 
 func TestWebDaemonRosterRejectsPreviousSnapshotContract(t *testing.T) {

@@ -22,9 +22,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/processtree"
-	protocol "go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/processtree"
+	protocol "github.com/nostreka/tasks/pkg/connector"
 )
 
 const (

@@ -11,10 +11,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/storeopen"
-	"go.kenn.io/kata/internal/testenv"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/storeopen"
+	"github.com/nostreka/tasks/internal/testenv"
 )
 
 func TestResolveArtifactRejectsPathEscape(t *testing.T) {
@@ -345,8 +345,8 @@ func TestFailedPostgresImportRemovesFreshSchema(t *testing.T) {
 	}
 	dsn, cleanup := testenv.NewPostgresContainer(t, t.Context())
 	t.Cleanup(cleanup)
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_POSTGRES_SCHEMA", "mcp_restore_cleanup")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_POSTGRES_SCHEMA", "mcp_restore_cleanup")
 
 	root := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(root, "invalid.jsonl"), []byte("not-json\n"), 0o600))
@@ -370,10 +370,10 @@ func TestPostgresImportRejectsInitializedTargetWithoutMutation(t *testing.T) {
 	}
 	dsn, cleanup := testenv.NewPostgresContainer(t, t.Context())
 	t.Cleanup(cleanup)
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_POSTGRES_SCHEMA", "mcp_restore_initialized")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_POSTGRES_SCHEMA", "mcp_restore_initialized")
 
-	// Initialize the target so it is a real, non-fresh Kata database that
+	// Initialize the target so it is a real, non-fresh Tasks database that
 	// is not the active source.
 	initialized, err := storeopen.Open(t.Context(), dsn)
 	require.NoError(t, err)
@@ -393,7 +393,7 @@ func TestPostgresImportRejectsInitializedTargetWithoutMutation(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, admin.Close()) })
 
 	_, err = admin.Import(t.Context(), ImportOptions{Artifact: "backup.jsonl", Target: "restore"})
-	require.ErrorContains(t, err, "already contains a Kata schema")
+	require.ErrorContains(t, err, "already contains a Tasks schema")
 	after, err := storeopen.PeekSchemaVersion(t.Context(), dsn)
 	require.NoError(t, err)
 	require.Equal(t, version, after, "the preflight rejection must not touch the initialized schema")
@@ -405,8 +405,8 @@ func TestPostgresImportRefusesActiveDatabaseByIdentity(t *testing.T) {
 	}
 	dsn, cleanup := testenv.NewPostgresContainer(t, t.Context())
 	t.Cleanup(cleanup)
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_POSTGRES_SCHEMA", "mcp_restore_identity")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_POSTGRES_SCHEMA", "mcp_restore_identity")
 
 	alias, swappable := swapPostgresHost(t, dsn)
 	if !swappable {

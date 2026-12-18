@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 )
 
 func TestFederationRebindPreflightUsesEnrollmentTokenAndPreservesPath(t *testing.T) {
@@ -19,7 +19,7 @@ func TestFederationRebindPreflightUsesEnrollmentTokenAndPreservesPath(t *testing
 		adminToken      = "catalog-admin-secret"
 		globalToken     = "spoke-daemon-secret"
 	)
-	t.Setenv("KATA_AUTH_TOKEN", globalToken)
+	t.Setenv("NTSK_AUTH_TOKEN", globalToken)
 	var requestPath, authorization string
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requestPath = r.URL.EscapedPath()

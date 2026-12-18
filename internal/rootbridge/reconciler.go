@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	connectorclient "go.kenn.io/kata/internal/connector"
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
-	"go.kenn.io/kata/pkg/connector"
+	connectorclient "github.com/nostreka/tasks/internal/connector"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 const (

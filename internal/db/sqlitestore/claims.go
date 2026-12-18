@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 
-	katauid "go.kenn.io/kata/internal/uid"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 type claimStore interface {

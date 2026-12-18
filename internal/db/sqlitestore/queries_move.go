@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/shortid"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/shortid"
 )
 
 // MoveIssueProject moves an issue from one project to another within the same

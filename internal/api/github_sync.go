@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // EnableIssueSyncRequest enables durable external issue sync for one project.

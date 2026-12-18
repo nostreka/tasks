@@ -13,11 +13,11 @@ multi-tenant server.
 Start the daemon on a literal non-public IP address:
 
 ```sh
-KATA_AUTH_TOKEN=change-me KATA_TRUST_PRIVATE_NETWORK=1 \
-  kata daemon start --foreground --listen 100.64.0.5:7777
+NTSK_AUTH_TOKEN=change-me NTSK_TRUST_PRIVATE_NETWORK=1 \
+  ntsk daemon start --foreground --listen 100.64.0.5:7777
 ```
 
-Or configure it persistently in `<KATA_HOME>/config.toml`:
+Or configure it persistently in `<NTSK_HOME>/config.toml`:
 
 ```toml
 listen = "100.64.0.5:7777"
@@ -44,15 +44,15 @@ normal bearer token.
 Capture and inspect CPU and heap profiles with standard Go tools:
 
 ```sh
-curl -H "Authorization: Bearer $KATA_AUTH_TOKEN" \
+curl -H "Authorization: Bearer $NTSK_AUTH_TOKEN" \
   'http://100.64.0.5:7777/debug/pprof/profile?seconds=30' \
-  -o kata.cpu.pprof
-go tool pprof kata.cpu.pprof
+  -o ntsk.cpu.pprof
+go tool pprof ntsk.cpu.pprof
 
-curl -H "Authorization: Bearer $KATA_AUTH_TOKEN" \
+curl -H "Authorization: Bearer $NTSK_AUTH_TOKEN" \
   'http://100.64.0.5:7777/debug/pprof/heap' \
-  -o kata.heap.pprof
-go tool pprof kata.heap.pprof
+  -o ntsk.heap.pprof
+go tool pprof ntsk.heap.pprof
 ```
 
 The index also links the goroutine, allocation, mutex-contention, blocking,
@@ -64,9 +64,9 @@ thread-creation, command-line, symbol, and execution-trace endpoints. Capture
 Point clients at the daemon:
 
 ```sh
-export KATA_SERVER=http://100.64.0.5:7777
-export KATA_AUTH_TOKEN=change-me
-kata list
+export NTSK_SERVER=http://100.64.0.5:7777
+export NTSK_AUTH_TOKEN=change-me
+ntsk list
 ```
 
 For a per-workspace, gitignored setting:
@@ -78,17 +78,17 @@ version = 1
 url = "http://100.64.0.5:7777"
 ```
 
-`KATA_SERVER` wins over `.kata.local.toml` unless a command passes
+`NTSK_SERVER` wins over `.ntsk.local.toml` unless a command passes
 `--daemon <name>`.
 If none of those are set, clients next honor `active_daemon` in
-`<KATA_HOME>/config.toml`; otherwise they use local daemon discovery or
+`<NTSK_HOME>/config.toml`; otherwise they use local daemon discovery or
 auto-start.
 
 To inspect the endpoint selected by those rules, including its transport and
 canonical request URL, run:
 
 ```sh
-kata daemon locate --json
+ntsk daemon locate --json
 ```
 
 The command probes configured remotes without printing or resolving their
@@ -99,14 +99,14 @@ socket address form.
 
 ## Browser access
 
-Plain `kata ui` always starts or discovers the local browser gateway; it does
-not use `KATA_SERVER`. The gateway initially selects `active_daemon` when one
+Plain `ntsk ui` always starts or discovers the local browser gateway; it does
+not use `NTSK_SERVER`. The gateway initially selects `active_daemon` when one
 is configured.
 
 To open a remote daemon directly, add it as a named `[[daemon]]` entry and run
-`kata ui --daemon <name>`. If the remote is configured only through
-`KATA_SERVER`, open its canonical `/kata` route in a browser instead, for
-example `https://daemon.example/kata`. A remote browser route shows an
+`ntsk ui --daemon <name>`. If the remote is configured only through
+`NTSK_SERVER`, open its canonical `/kata` route in a browser instead, for
+example `https://daemon.example/ntsk`. A remote browser route shows an
 in-document token login; the token is exchanged for a browser session in
 memory and is never put in the URL or browser storage. Identity-token mode
 keeps the token actor authoritative. Static-token deployments use the daemon's
@@ -116,7 +116,7 @@ For an HTTPS reverse proxy, set `[web].public_origin` to the exact browser
 origin and route the UI, assets, `/api/v1/ui/*`, ordinary `/api/v1/*`, and the
 event stream to the same daemon. Do not rewrite the browser application to a
 different API origin or infer the public origin from forwarded headers.
-When that browser listener is also a configured trusted-proxy listener, Kata
+When that browser listener is also a configured trusted-proxy listener, Tasks
 exchanges the proxy-asserted actor for a browser session automatically; it does
 not ask the user for a daemon token.
 
@@ -144,9 +144,9 @@ for plaintext bearer auth. Use HTTPS through a reverse proxy or an SSH tunnel
 for those shapes.
 
 For private overlay hostnames where HTTPS is intentionally not used, clients can
-opt out per target with `KATA_ALLOW_INSECURE=1` or
+opt out per target with `NTSK_ALLOW_INSECURE=1` or
 `[server].allow_insecure = true`. Federation hub enrollment tokens use their
-own credential store, so spokes opt in with `kata federation join
+own credential store, so spokes opt in with `ntsk federation join
 --allow-insecure`.
 
 ```toml
@@ -175,11 +175,11 @@ allow_unauthenticated_private_network_writes = true
 or:
 
 ```sh
-KATA_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES=1 \
-  kata daemon start --listen 100.64.0.5:7777
+NTSK_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES=1 \
+  ntsk daemon start --listen 100.64.0.5:7777
 ```
 
-This moves kata's local no-token trust model onto the configured private IP:
+This moves ntsk's local no-token trust model onto the configured private IP:
 mutations and the event stream are accepted without a bearer token, and write
 actors come from the client request body just as they do on loopback and Unix
 sockets. Any device that can reach the bound address can assert any actor string,
@@ -201,10 +201,10 @@ For stable per-user attribution, mint DB-backed tokens and enable identity
 mode:
 
 ```sh
-export KATA_AUTH_TOKEN=bootstrap-admin-token
-kata tokens create --actor wesm --name laptop
-kata tokens list
-kata tokens revoke 1
+export NTSK_AUTH_TOKEN=bootstrap-admin-token
+ntsk tokens create --actor wesm --name laptop
+ntsk tokens list
+ntsk tokens revoke 1
 ```
 
 Then configure:
@@ -234,11 +234,11 @@ allow_identity_connector_administration = true
 ```
 
 The environment equivalent is
-`KATA_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION=1`. The identity-mode bootstrap
+`NTSK_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION=1`. The identity-mode bootstrap
 token, browser sessions, and trusted-proxy principals still cannot administer
 connectors.
 
-The `kata federation enroll` CLI workflow also uses normal direct-client auth
+The `ntsk federation enroll` CLI workflow also uses normal direct-client auth
 when it talks to the hub. Run it with a DB-backed personal token; the generated
 enrollment token printed by that command is separate and is only for spoke
 transport. The enrollment is bound to the token actor in identity mode, and
@@ -251,19 +251,19 @@ from ordinary project lists, stats, event feeds, and federation.
 
 ## Web or OAuth frontends
 
-A web app can sit in front of kata without daemon-side OAuth. The web app
-should authenticate the browser user, map that identity to a kata actor handle,
-and call the daemon with a server-side kata bearer token. The browser should
+A web app can sit in front of ntsk without daemon-side OAuth. The web app
+should authenticate the browser user, map that identity to an ntsk actor handle,
+and call the daemon with a server-side ntsk bearer token. The browser should
 hold only the web app session, never the daemon token.
 
 Because the daemon stores only token hashes, a web app cannot retrieve an
-existing plaintext kata token later. It must vault plaintext tokens server-side
+existing plaintext ntsk token later. It must vault plaintext tokens server-side
 or mint and revoke tokens as part of its own session lifecycle.
 
 ## Trusted-proxy actor header
 
 When a reverse proxy already authenticates users — through SSO, OAuth, or mutual
-TLS — it can assert the kata actor on each request through a configured header,
+TLS — it can assert the ntsk actor on each request through a configured header,
 and the daemon credits that actor instead of any client-supplied value. This is a
 third attribution pattern alongside identity tokens (where the daemon is the auth
 boundary, for direct clients holding personal tokens) and the web-frontend
@@ -276,11 +276,11 @@ naming the header and the listeners on which it is honored:
 ```toml
 [auth.proxy]
 trusted_actor_header = "X-Kata-Actor"
-trusted_proxy_listeners = ["unix:///run/kata/proxy.sock"]
+trusted_proxy_listeners = ["unix:///run/ntsk/proxy.sock"]
 ```
 
-The environment overrides are `KATA_TRUSTED_ACTOR_HEADER` and
-`KATA_TRUSTED_PROXY_LISTENERS` (comma-separated). An empty or unset env var means
+The environment overrides are `NTSK_TRUSTED_ACTOR_HEADER` and
+`NTSK_TRUSTED_PROXY_LISTENERS` (comma-separated). An empty or unset env var means
 "no override," so a mode enabled in `config.toml` cannot be silently turned off
 by an empty environment variable; disabling it requires editing the config.
 
@@ -296,7 +296,7 @@ After merging environment and config:
 ### Listener addresses
 
 Listener entries must be **literal** bind addresses that match the daemon's
-`listen` value — a Unix socket path (`unix:///run/kata/proxy.sock`) or a specific
+`listen` value — a Unix socket path (`unix:///run/ntsk/proxy.sock`) or a specific
 `host:port` (`100.64.0.5:7777`). Wildcard binds (`0.0.0.0:7777`, `:7777`) are
 never valid entries: an accepted connection reports the specific interface it
 arrived on, so a wildcard would never match. A trusted listener should be a Unix
@@ -338,7 +338,7 @@ not permission**: it does not add per-operation or per-actor authorization.
 For unauthenticated experiments:
 
 ```sh
-kata daemon start --foreground --listen 100.64.0.5:7777 --insecure-readonly
+ntsk daemon start --foreground --listen 100.64.0.5:7777 --insecure-readonly
 ```
 
 This permits GET requests only. Mutations and the event stream still require
@@ -349,11 +349,11 @@ Clients of a plaintext private-network daemon must opt into the same trust the
 server does, even when no token is configured:
 
 ```sh
-export KATA_SERVER=http://100.64.0.5:7777
-export KATA_TRUST_PRIVATE_NETWORK=1
+export NTSK_SERVER=http://100.64.0.5:7777
+export NTSK_TRUST_PRIVATE_NETWORK=1
 ```
 
-kata validates the bearer target whenever it builds a client, so a plaintext
+ntsk validates the bearer target whenever it builds a client, so a plaintext
 non-loopback endpoint is refused up front rather than failing later as an opaque
 error. The opt-in states that the private network is the access boundary;
 without it, use HTTPS, a loopback address, or an SSH tunnel.
@@ -367,6 +367,6 @@ Remote daemon mode is not a full authorization system. There is no project ACL
 model, role model, impersonation scope, OAuth provider, or browser-safe daemon
 token flow in the daemon itself. A reverse proxy can still own user
 authentication and assert the actor (see
-[Trusted-proxy actor header](#trusted-proxy-actor-header)), but kata models
+[Trusted-proxy actor header](#trusted-proxy-actor-header)), but ntsk models
 identity, not per-actor permissions. Use it for trusted private deployments where
 single-copy state and attribution are enough.

@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 const commentSelect = `SELECT id, uid, issue_id, author, body, created_at FROM comments`

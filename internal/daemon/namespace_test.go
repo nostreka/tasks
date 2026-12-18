@@ -4,21 +4,21 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
 )
 
-// setupMockEnv creates a temp dir and points $KATA_HOME and $KATA_DB at it
+// setupMockEnv creates a temp dir and points $NTSK_HOME and $NTSK_DB at it
 // for the test's lifetime. Returns the temp dir so callers can construct
 // dbhash-derived paths or layer additional env vars on top before calling
 // daemon.NewNamespace().
 func setupMockEnv(t *testing.T) string {
 	t.Helper()
 	tmp := t.TempDir()
-	t.Setenv("KATA_HOME", tmp)
-	t.Setenv("KATA_DB", filepath.Join(tmp, "kata.db"))
+	t.Setenv("NTSK_HOME", tmp)
+	t.Setenv("NTSK_DB", filepath.Join(tmp, "tasks.db"))
 	return tmp
 }
 
@@ -27,7 +27,7 @@ func TestNamespace_DataDirIsKataHomeRuntime(t *testing.T) {
 
 	ns, err := daemon.NewNamespace()
 	require.NoError(t, err)
-	hash := config.DBHash(filepath.Join(tmp, "kata.db"))
+	hash := config.DBHash(filepath.Join(tmp, "tasks.db"))
 	assert.Equal(t, filepath.Join(tmp, "runtime", hash), ns.DataDir)
 	assert.Equal(t, hash, ns.DBHash)
 }
@@ -39,17 +39,17 @@ func TestNamespace_SocketDirHonorsXDGRuntimeDir(t *testing.T) {
 
 	ns, err := daemon.NewNamespace()
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(xdg, "kata", ns.DBHash), ns.SocketDir)
+	assert.Equal(t, filepath.Join(xdg, "ntsk", ns.DBHash), ns.SocketDir)
 }
 
 func TestNamespaceSeparatesPostgresSchemas(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "postgres://user@db.example/kata?sslmode=verify-full")
-	t.Setenv("KATA_POSTGRES_SCHEMA", "alpha")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "postgres://user@db.example/kata?sslmode=verify-full")
+	t.Setenv("NTSK_POSTGRES_SCHEMA", "alpha")
 	alpha, err := daemon.NewNamespace()
 	require.NoError(t, err)
 
-	t.Setenv("KATA_POSTGRES_SCHEMA", "beta")
+	t.Setenv("NTSK_POSTGRES_SCHEMA", "beta")
 	beta, err := daemon.NewNamespace()
 	require.NoError(t, err)
 
@@ -65,6 +65,6 @@ func TestNamespace_SocketDirFallsBackToTmpDir(t *testing.T) {
 
 	ns, err := daemon.NewNamespace()
 	require.NoError(t, err)
-	assert.Contains(t, ns.SocketDir, "kata-")
+	assert.Contains(t, ns.SocketDir, "ntsk-")
 	assert.Contains(t, ns.SocketDir, ns.DBHash)
 }

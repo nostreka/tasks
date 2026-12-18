@@ -18,19 +18,19 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/nostreka/tasks/internal/daemon"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/daemon"
 	kitdaemon "go.kenn.io/kit/daemon"
 )
 
 func TestEnsureRunningRestartsWhenDaemonVersionDiffers(t *testing.T) {
-	t.Setenv("KATA_SKIP_DAEMON_VERSION_CHECK", "")
+	t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "")
 	tmp := setupKataEnv(t)
 
 	_, addr := startMockDaemonPing(t, map[string]any{
 		"ok":      true,
-		"service": "kata",
+		"service": "ntsk",
 		"version": "old-version",
 		"pid":     os.Getpid(),
 	})
@@ -46,7 +46,7 @@ func TestEnsureRunningRestartsWhenDaemonVersionDiffers(t *testing.T) {
 }
 
 func TestEnsureRunningRestartsWhenDaemonVersionUnknown(t *testing.T) {
-	t.Setenv("KATA_SKIP_DAEMON_VERSION_CHECK", "")
+	t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "")
 	tmp := setupKataEnv(t)
 
 	_, addr := startMockDaemonPing(t, map[string]any{"ok": true})
@@ -62,8 +62,8 @@ func TestEnsureRunningRestartsWhenDaemonVersionUnknown(t *testing.T) {
 }
 
 func TestEnsureLocalRunningIgnoresRemoteOverride(t *testing.T) {
-	t.Setenv("KATA_SERVER", "http://100.64.0.5:7777")
-	t.Setenv("KATA_TRUST_PRIVATE_NETWORK", "1")
+	t.Setenv("NTSK_SERVER", "http://100.64.0.5:7777")
+	t.Setenv("NTSK_TRUST_PRIVATE_NETWORK", "1")
 	setupKataEnv(t)
 	restore := patchEnsureHooks(t, currentVersionForEnsure(), "http://local-daemon")
 
@@ -76,7 +76,7 @@ func TestEnsureLocalRunningIgnoresRemoteOverride(t *testing.T) {
 
 func TestEnsureRunningTargetMarksEnvironmentRemote(t *testing.T) {
 	srv := pingingServer(t)
-	t.Setenv("KATA_SERVER", srv.URL)
+	t.Setenv("NTSK_SERVER", srv.URL)
 
 	target, err := EnsureRunningTarget(t.Context())
 
@@ -87,13 +87,13 @@ func TestEnsureRunningTargetMarksEnvironmentRemote(t *testing.T) {
 
 func TestEnsureRunningTargetMarksWorkspaceConfigRemote(t *testing.T) {
 	srv := pingingServer(t)
-	t.Setenv("KATA_SERVER", "")
+	t.Setenv("NTSK_SERVER", "")
 	workspace := t.TempDir()
 	t.Chdir(workspace)
-	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".kata.toml"),
+	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".ntsk.toml"),
 		[]byte("version = 1\n\n[project]\nidentity = \"example.test/spoke-project\"\nname = \"spoke-project\"\n"),
 		0o600))
-	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".kata.local.toml"),
+	require.NoError(t, os.WriteFile(filepath.Join(workspace, ".ntsk.local.toml"),
 		[]byte("version = 1\n\n[server]\nurl = \""+srv.URL+"\"\n"),
 		0o600))
 
@@ -105,7 +105,7 @@ func TestEnsureRunningTargetMarksWorkspaceConfigRemote(t *testing.T) {
 }
 
 func TestEnsureRunningTargetMarksLocalDiscovery(t *testing.T) {
-	t.Setenv("KATA_SERVER", "")
+	t.Setenv("NTSK_SERVER", "")
 	setupKataEnv(t)
 	restore := patchEnsureHooks(t, currentVersionForEnsure(), "http://local-daemon")
 
@@ -118,10 +118,10 @@ func TestEnsureRunningTargetMarksLocalDiscovery(t *testing.T) {
 }
 
 func TestEnsureRunningTargetRetainsSelectedLocalEndpoint(t *testing.T) {
-	t.Setenv("KATA_SERVER", "")
+	t.Setenv("NTSK_SERVER", "")
 	home := setupKataEnv(t)
 	_, addr := startMockDaemonPing(t, map[string]any{
-		"ok": true, "service": "kata", "version": currentVersionForEnsure(),
+		"ok": true, "service": "ntsk", "version": currentVersionForEnsure(),
 	})
 	require.NoError(t, writeRuntimeRecord(t, home, addr))
 
@@ -144,21 +144,21 @@ func TestDiscoverForEnsureThreeOutcomes(t *testing.T) {
 		{
 			name: "live and compatible",
 			pingPayload: map[string]any{
-				"ok": true, "service": "kata", "version": "test-version", "pid": os.Getpid(),
+				"ok": true, "service": "ntsk", "version": "test-version", "pid": os.Getpid(),
 			},
 			want: daemonScanCompatible,
 		},
 		{
 			name: "live but stale build",
 			pingPayload: map[string]any{
-				"ok": true, "service": "kata", "version": "old-version", "pid": os.Getpid(),
+				"ok": true, "service": "ntsk", "version": "old-version", "pid": os.Getpid(),
 			},
 			want: daemonScanStale,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("KATA_SKIP_DAEMON_VERSION_CHECK", "")
+			t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "")
 			tmp := setupKataEnv(t)
 			origVersion := currentVersionForEnsure
 			currentVersionForEnsure = func() string { return "test-version" }
@@ -233,7 +233,7 @@ func TestAutoStartUsesKitDetachedStarter(t *testing.T) {
 	require.NoError(t, err)
 	_, addr := startMockDaemonPing(t, map[string]any{
 		"ok":      true,
-		"service": "kata",
+		"service": "ntsk",
 		"version": currentVersionForEnsure(),
 		"pid":     os.Getpid(),
 	})
@@ -365,7 +365,7 @@ func TestAutoStartReportsPersistentUnreachableDaemonAfterReadinessDeadline(t *te
 	})
 
 	synctest.Test(t, func(t *testing.T) {
-		probeErr := fmt.Errorf("%w: daemon pid 123 at unix:///tmp/kata.sock", ErrLocalDaemonUnreachable)
+		probeErr := fmt.Errorf("%w: daemon pid 123 at unix:///tmp/ntsk.sock", ErrLocalDaemonUnreachable)
 		discoverDaemonForAutoStart = func(context.Context, string) (ensureDiscovery, error) {
 			return ensureDiscovery{}, probeErr
 		}
@@ -400,7 +400,7 @@ func TestNewHTTPClientWithoutAuthSkipsDeadRuntimeRecords(t *testing.T) {
 		t.Skip("Unix sockets are unsupported on Windows")
 	}
 	tmp := setupKataEnv(t)
-	socket := filepath.Join(t.TempDir(), "kata.sock")
+	socket := filepath.Join(t.TempDir(), "ntsk.sock")
 	ln, err := net.Listen("unix", socket)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
@@ -410,7 +410,7 @@ func TestNewHTTPClientWithoutAuthSkipsDeadRuntimeRecords(t *testing.T) {
 				http.NotFound(w, r)
 				return
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "service": "kata"})
+			_ = json.NewEncoder(w).Encode(map[string]any{"ok": true, "service": "ntsk"})
 		}),
 		ReadHeaderTimeout: time.Second,
 	}
@@ -419,7 +419,7 @@ func TestNewHTTPClientWithoutAuthSkipsDeadRuntimeRecords(t *testing.T) {
 
 	// A dead PID pointing at a socket path that does not exist, plus the
 	// live record. Construction must reach the live one.
-	require.NoError(t, writeRuntimeRecordForPID(t, tmp, deadPID(t), "unix:///nonexistent/kata.sock"))
+	require.NoError(t, writeRuntimeRecordForPID(t, tmp, deadPID(t), "unix:///nonexistent/ntsk.sock"))
 	require.NoError(t, writeRuntimeRecordForPID(t, tmp, os.Getpid(), "unix://"+socket))
 
 	c, err := newHTTPClientWithoutAuth(context.Background(), UnixBase, Opts{Timeout: 2 * time.Second})
@@ -439,12 +439,12 @@ func TestNewHTTPClientWithoutAuthSkipsLiveTCPRuntimeBeforeUnix(t *testing.T) {
 	}
 	tmp := setupKataEnv(t)
 	_, tcpAddress := startMockDaemonPing(t, map[string]any{
-		"ok": true, "service": "kata", "version": currentVersionForEnsure(),
+		"ok": true, "service": "ntsk", "version": currentVersionForEnsure(),
 	})
 	tcpProcess, _ := startLongLivedTestProcess(t)
 	require.NoError(t, writeRuntimeRecordForPID(t, tmp, tcpProcess.Process.Pid, tcpAddress))
 
-	socket := filepath.Join(t.TempDir(), "kata.sock")
+	socket := filepath.Join(t.TempDir(), "ntsk.sock")
 	ln, err := net.Listen("unix", socket)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
@@ -453,7 +453,7 @@ func TestNewHTTPClientWithoutAuthSkipsLiveTCPRuntimeBeforeUnix(t *testing.T) {
 			switch r.URL.Path {
 			case "/api/v1/ping":
 				_ = json.NewEncoder(w).Encode(map[string]any{
-					"ok": true, "service": "kata", "version": currentVersionForEnsure(),
+					"ok": true, "service": "ntsk", "version": currentVersionForEnsure(),
 				})
 			case "/ready":
 				w.WriteHeader(http.StatusNoContent)
@@ -482,7 +482,7 @@ func TestNewHTTPClientWithoutAuthSkipsLiveTCPRuntimeBeforeUnix(t *testing.T) {
 func deadPID(t *testing.T) int {
 	t.Helper()
 	cmd := exec.Command(os.Args[0], "-test.run=TestEnsureSleepHelperProcess", "--") //nolint:gosec // test helper starts this test binary
-	cmd.Env = append(os.Environ(), "KATA_ENSURE_SLEEP_HELPER=1")
+	cmd.Env = append(os.Environ(), "NTSK_ENSURE_SLEEP_HELPER=1")
 	stdin, err := cmd.StdinPipe()
 	require.NoError(t, err)
 	require.NoError(t, cmd.Start())
@@ -495,7 +495,7 @@ func deadPID(t *testing.T) int {
 func startLongLivedTestProcess(t *testing.T) (*exec.Cmd, <-chan error) {
 	t.Helper()
 	cmd := exec.Command(os.Args[0], "-test.run=TestEnsureSleepHelperProcess", "--") //nolint:gosec // test helper starts this test binary
-	cmd.Env = append(os.Environ(), "KATA_ENSURE_SLEEP_HELPER=1")
+	cmd.Env = append(os.Environ(), "NTSK_ENSURE_SLEEP_HELPER=1")
 	stdin, err := cmd.StdinPipe()
 	require.NoError(t, err)
 	require.NoError(t, cmd.Start())
@@ -518,7 +518,7 @@ func startLongLivedTestProcess(t *testing.T) (*exec.Cmd, <-chan error) {
 }
 
 func TestEnsureSleepHelperProcess(_ *testing.T) {
-	if os.Getenv("KATA_ENSURE_SLEEP_HELPER") != "1" {
+	if os.Getenv("NTSK_ENSURE_SLEEP_HELPER") != "1" {
 		return
 	}
 	_, _ = io.Copy(io.Discard, os.Stdin)
@@ -526,11 +526,11 @@ func TestEnsureSleepHelperProcess(_ *testing.T) {
 }
 
 func TestStopRunningDaemonsSignalsVerifiedIncompatibleRuntime(t *testing.T) {
-	t.Setenv("KATA_SKIP_DAEMON_VERSION_CHECK", "")
+	t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "")
 	tmp := setupKataEnv(t)
 	_, addr := startMockDaemonPing(t, map[string]any{
 		"ok":      true,
-		"service": "kata",
+		"service": "ntsk",
 		"version": "old-version",
 		"pid":     os.Getpid(),
 	})
@@ -554,12 +554,12 @@ func TestStopRunningDaemonsSignalsVerifiedIncompatibleRuntime(t *testing.T) {
 }
 
 func TestStopRunningDaemonsReportsUnreachableDaemonRemainingAfterSignal(t *testing.T) {
-	t.Setenv("KATA_SKIP_DAEMON_VERSION_CHECK", "")
+	t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "")
 	tmp := setupKataEnv(t)
 	child, _ := startLongLivedTestProcess(t)
 	_, addr := startMockDaemonPing(t, map[string]any{
 		"ok":      true,
-		"service": "kata",
+		"service": "ntsk",
 		"version": "old-version",
 		"pid":     child.Process.Pid,
 	})
@@ -582,11 +582,11 @@ func TestStopRunningDaemonsReportsUnreachableDaemonRemainingAfterSignal(t *testi
 }
 
 func TestStopRunningDaemonsReturnsSignalError(t *testing.T) {
-	t.Setenv("KATA_SKIP_DAEMON_VERSION_CHECK", "")
+	t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "")
 	tmp := setupKataEnv(t)
 	_, addr := startMockDaemonPing(t, map[string]any{
 		"ok":      true,
-		"service": "kata",
+		"service": "ntsk",
 		"version": "old-version",
 		"pid":     os.Getpid(),
 	})
@@ -607,11 +607,11 @@ func TestStopRunningDaemonsReturnsSignalError(t *testing.T) {
 }
 
 func TestStopRunningDaemonsErrorsOnUnverifiableIncompatibleRuntime(t *testing.T) {
-	t.Setenv("KATA_SKIP_DAEMON_VERSION_CHECK", "")
+	t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "")
 	tmp := setupKataEnv(t)
 	_, addr := startMockDaemonPing(t, map[string]any{
 		"ok":      true,
-		"service": "kata",
+		"service": "ntsk",
 		"version": "old-version",
 	})
 	require.NoError(t, writeRuntimeRecordForPID(t, tmp, os.Getpid(), addr))
@@ -644,12 +644,12 @@ func TestEnsureRunningReportsLiveUnreachableDaemonWithoutAutoStart(t *testing.T)
 }
 
 func TestEnsureRunningPrioritizesUnreachableDaemonOverIncompatibleDaemon(t *testing.T) {
-	t.Setenv("KATA_SKIP_DAEMON_VERSION_CHECK", "")
+	t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "")
 	tmp := setupKataEnv(t)
 	child, _ := startLongLivedTestProcess(t)
 	_, addr := startMockDaemonPing(t, map[string]any{
 		"ok":      true,
-		"service": "kata",
+		"service": "ntsk",
 		"version": "old-version",
 		"pid":     child.Process.Pid,
 	})
@@ -724,7 +724,7 @@ func startCountingPing(t *testing.T, hits *atomic.Int32) (url, addr string) {
 		}
 		hits.Add(1)
 		_ = json.NewEncoder(w).Encode(map[string]any{
-			"ok": true, "service": "kata", "version": "test-version", "pid": os.Getpid(),
+			"ok": true, "service": "ntsk", "version": "test-version", "pid": os.Getpid(),
 		})
 	}))
 	t.Cleanup(server.Close)
@@ -779,13 +779,13 @@ func TestEnsureRunningAutoStartsWhenRuntimePIDIsDead(t *testing.T) {
 	assert.Equal(t, 1, restore.startCalls)
 }
 
-// setupKataEnv points KATA_HOME and KATA_DB at a fresh temp dir so the test
+// setupKataEnv points NTSK_HOME and NTSK_DB at a fresh temp dir so the test
 // runs in isolation from any developer-local state. Returns the temp dir.
 func setupKataEnv(t *testing.T) string {
 	t.Helper()
 	tmp := t.TempDir()
-	t.Setenv("KATA_HOME", tmp)
-	t.Setenv("KATA_DB", filepath.Join(tmp, "kata.db"))
+	t.Setenv("NTSK_HOME", tmp)
+	t.Setenv("NTSK_DB", filepath.Join(tmp, "tasks.db"))
 	return tmp
 }
 
@@ -832,7 +832,7 @@ func writeRuntimeRecordForPID(t *testing.T, home string, pid int, addr string) e
 	_, err = (kitdaemon.RuntimeStore{Dir: ns.DataDir}).Write(kitdaemon.RuntimeRecord{
 		PID:       pid,
 		Address:   addr,
-		Metadata:  map[string]string{"db_path": filepath.Join(home, "kata.db")},
+		Metadata:  map[string]string{"db_path": filepath.Join(home, "tasks.db")},
 		StartedAt: time.Now().UTC(),
 	})
 	return err

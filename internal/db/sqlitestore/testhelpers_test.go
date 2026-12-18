@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/uid"
 )
 
 // openTestDB opens a fresh database in a temporary directory and registers
@@ -26,8 +26,8 @@ func openTestDB(t *testing.T) *sqlitestore.Store {
 // useful for tests that need to reopen the database or pre-seed it.
 func openTestDBWithPath(t *testing.T) (*sqlitestore.Store, string) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
-	path := filepath.Join(t.TempDir(), "kata.db")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	d, err := sqlitestore.Open(context.Background(), path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = d.Close() })

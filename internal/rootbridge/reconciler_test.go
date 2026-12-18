@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/config"
+	connectorclient "github.com/nostreka/tasks/internal/connector"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/pkg/connector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
-	connectorclient "go.kenn.io/kata/internal/connector"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/pkg/connector"
 )
 
 func TestReconcileInboundRootUsesNativeEventAndPreservesAttention(t *testing.T) {
@@ -1648,8 +1648,8 @@ func newPublishingReconcileHarness(t *testing.T) *reconcileHarness {
 
 func newReconcileHarnessWithOptions(t *testing.T, initialClaim string, publishComments bool) *reconcileHarness {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
-	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "kata.db"))
+	t.Setenv("NTSK_HOME", t.TempDir())
+	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 	project, err := store.CreateProject(t.Context(), "example-project")

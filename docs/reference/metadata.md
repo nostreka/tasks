@@ -4,7 +4,7 @@ last_edited: 2026-08-12
 
 # Metadata
 
-Every kata issue (and every project) carries a free-form JSON `metadata` object.
+Every ntsk issue (and every project) carries a free-form JSON `metadata` object.
 Consumers use it to attach their own structured data — schedules, orchestration
 state, or anything else — without coordinating a schema release with the daemon.
 A small set of reserved keys carry daemon-side semantics; every other key is
@@ -71,10 +71,10 @@ taken only when the daemon starts to attach real semantics to the key.
 
 ## CLI usage
 
-### `kata meta set`
+### `ntsk meta set`
 
 ```sh
-kata meta set <ref> <key> <value>
+ntsk meta set <ref> <key> <value>
 ```
 
 Stores `<value>` as a JSON string by default. Use `--json-value` to store raw
@@ -83,77 +83,77 @@ concurrency; it accepts either the bare revision (`7`) or the ETag form
 (`rev-7`).
 
 ```sh
-kata meta set abc4 work.branch "agent/task-slug"
-kata schedule abc4 "2026-09-01T09:30"
-kata deadline abc4 "2026-09-01T17:00"
-kata meta set abc4 someday true --json-value
-kata meta set abc4 work.attention needs-human --if-match rev-7
+ntsk meta set abc4 work.branch "agent/task-slug"
+ntsk schedule abc4 "2026-09-01T09:30"
+ntsk deadline abc4 "2026-09-01T17:00"
+ntsk meta set abc4 someday true --json-value
+ntsk meta set abc4 work.attention needs-human --if-match rev-7
 ```
 
-### `kata meta unset`
+### `ntsk meta unset`
 
 ```sh
-kata meta unset <ref> <key>
+ntsk meta unset <ref> <key>
 ```
 
-Use `kata schedule <ref> <date-or-time>` as the first-class form for setting
-`scheduled_on`, and `kata deadline <ref> <date-or-time>` for `deadline_on`.
-Pass `-` to either command to clear its value. The generic `kata meta set` and
-`kata meta unset` forms remain available for both keys.
+Use `ntsk schedule <ref> <date-or-time>` as the first-class form for setting
+`scheduled_on`, and `ntsk deadline <ref> <date-or-time>` for `deadline_on`.
+Pass `-` to either command to clear its value. The generic `ntsk meta set` and
+`ntsk meta unset` forms remain available for both keys.
 
 Sends a `null` merge patch, clearing the key. Accepts `--if-match <rev>` for
-optimistic concurrency, same as `kata meta set`.
+optimistic concurrency, same as `ntsk meta set`.
 
 ```sh
-kata meta unset abc4 work.attention_msg
-kata meta unset abc4 work.attention_msg --if-match rev-7
+ntsk meta unset abc4 work.attention_msg
+ntsk meta unset abc4 work.attention_msg --if-match rev-7
 ```
 
-### `kata meta get`
+### `ntsk meta get`
 
 ```sh
-kata meta get <ref> [key]
+ntsk meta get <ref> [key]
 ```
 
 Prints the whole metadata object, or one key when `[key]` is given. It honors the
 global `--json` and `--agent` output modes.
 
 ```sh
-kata meta get abc4
-kata meta get abc4 work.attention --agent
+ntsk meta get abc4
+ntsk meta get abc4 work.attention --agent
 ```
 
-### `kata create --meta`
+### `ntsk create --meta`
 
 Bind metadata at creation instead of create-then-patch:
 
 ```sh
-kata create "wire up the widget" --meta work.branch=agent/task-slug
+ntsk create "wire up the widget" --meta work.branch=agent/task-slug
 ```
 
 `--meta` is repeatable and takes **string values only** (`key=value`). For
-non-string or reserved-typed values, create the issue and then `kata meta set`
+non-string or reserved-typed values, create the issue and then `ntsk meta set`
 with `--json-value`.
 
-### `kata list --meta`
+### `ntsk list --meta`
 
 Filter the selected project's list by metadata:
 
 ```sh
-kata list --meta work.attention           # issues that have the key at all
-kata list --meta work.attention=needs-human  # issues where it equals this string
+ntsk list --meta work.attention           # issues that have the key at all
+ntsk list --meta work.attention=needs-human  # issues where it equals this string
 ```
 
 `--meta` is repeatable. A bare `key` matches on **presence**; `key=value` matches
 on **equality against a string value**. Multiple `--meta` filters are ANDed
-together. The filter is project-scoped because `kata list` is project-scoped; for
+together. The filter is project-scoped because `ntsk list` is project-scoped; for
 cross-project dashboards, poll each project or consume the event stream.
 
 ## Orchestration conventions (`work.*` keys)
 
 `work.*` is a documented convention layered on top of the generic metadata model
 — a coordination contract between the tools that launch coding agents and the
-tools that watch them. kata itself does not validate these keys; it only stores
+tools that watch them. ntsk itself does not validate these keys; it only stores
 and serves them. The convention is what makes them useful. See
 [Agent orchestration](../operations/agent-orchestration.md) for the operational
 recipe.
@@ -161,9 +161,9 @@ recipe.
 ### The keys
 
 - **`work.branch`** (string) — the git branch doing the work. Set by the
-  launcher. kata never validates it against a repository: kata does not learn
+  launcher. ntsk never validates it against a repository: ntsk does not learn
   git, so any string is accepted and a stale value is a coordination problem for
-  the consumer, not an error kata can detect.
+  the consumer, not an error ntsk can detect.
 - **`work.attention`** (`ok | needs-human | stuck`) — the working-agent side's
   live signal about whether a human is wanted:
     - `ok` — proceeding, no human needed.
@@ -204,7 +204,7 @@ and its launcher-installed hooks are legitimate writers of the attention pair.
 
 ### Disambiguation: `work.attention` vs blocks/blocked-by
 
-`work.attention` and kata's dependency links (`--blocks` / `--blocked-by`) are
+`work.attention` and ntsk's dependency links (`--blocks` / `--blocked-by`) are
 different axes and should not be confused:
 
 - **Dependency links** model *issue ordering*: issue X cannot start until issue Y
@@ -212,6 +212,6 @@ different axes and should not be confused:
 - **`work.attention`** is an agent's *live, transient* state on a single issue.
 
 The enum says `stuck`, not `blocked`, precisely to avoid this collision:
-`blocked` already means "has an open blocked-by dependency" in kata, so reusing
+`blocked` already means "has an open blocked-by dependency" in ntsk, so reusing
 it for the attention axis would conflate a structural relationship with a
 moment-to-moment agent signal.

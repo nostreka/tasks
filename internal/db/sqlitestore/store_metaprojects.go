@@ -9,8 +9,8 @@ import (
 	"iter"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 const metaprojectSelect = `SELECT id, uid, name, body, metadata, author, revision,

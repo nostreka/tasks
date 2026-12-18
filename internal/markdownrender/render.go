@@ -11,7 +11,7 @@ import (
 	"charm.land/glamour/v2"
 	glamansi "charm.land/glamour/v2/ansi"
 	"github.com/charmbracelet/x/ansi"
-	"go.kenn.io/kata/internal/textsafe"
+	"github.com/nostreka/tasks/internal/textsafe"
 )
 
 // Options configures terminal Markdown rendering.

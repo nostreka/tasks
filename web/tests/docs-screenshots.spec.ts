@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { expect, test } from './fixtures'
 
-const outputRoot = process.env.KATA_DOCS_SCREENSHOT_DIR
+const outputRoot = process.env.NTSK_DOCS_SCREENSHOT_DIR
 
 test.skip(!outputRoot, 'documentation screenshots run only through the screenshot generator')
 
@@ -19,7 +19,7 @@ test('captures stable Web UI documentation states from synthetic issues', async 
   kata,
 }) => {
   test.setTimeout(60_000)
-  if (!outputRoot) throw new Error('KATA_DOCS_SCREENSHOT_DIR is required')
+  if (!outputRoot) throw new Error('NTSK_DOCS_SCREENSHOT_DIR is required')
   const outputDir = join(outputRoot, 'web-ui')
   await mkdir(outputDir, { recursive: true })
 

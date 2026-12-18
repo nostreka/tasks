@@ -7,18 +7,18 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
 	sqlite3 "modernc.org/sqlite/lib"
 )
 
 func newLeaseRetryStore(t *testing.T) (*Store, db.Project, db.Issue) {
 	t.Helper()
 	ctx := context.Background()
-	t.Setenv("KATA_HOME", t.TempDir())
-	d, err := Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	t.Setenv("NTSK_HOME", t.TempDir())
+	d, err := Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = d.Close() })
 

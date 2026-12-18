@@ -1,4 +1,4 @@
-kata — keybindings
+ntsk — keybindings
 
 Global                             Detail                                     Forms
 ?         help                     tab            next tab                    ctrl+o         save or apply

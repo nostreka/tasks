@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // EnsureSystemProject creates the hidden project used to anchor daemon-global

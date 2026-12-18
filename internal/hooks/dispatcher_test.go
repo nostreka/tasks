@@ -14,8 +14,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/activity"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 const dispatcherTestGraceWindow = 250 * time.Millisecond

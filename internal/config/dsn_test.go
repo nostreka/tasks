@@ -3,15 +3,15 @@ package config_test
 import (
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 )
 
 func TestCanonicalDSNIdentityBarePathUnchanged(t *testing.T) {
-	got, err := config.CanonicalDSNIdentity("/home/u/.kata/kata.db")
+	got, err := config.CanonicalDSNIdentity("/home/u/.kata/tasks.db")
 	require.NoError(t, err)
-	assert.Equal(t, "/home/u/.kata/kata.db", got)
+	assert.Equal(t, "/home/u/.kata/tasks.db", got)
 }
 
 func TestCanonicalDSNIdentityPostgresStripsCredentialsAndParams(t *testing.T) {
@@ -59,7 +59,7 @@ func TestRedactDSNRemovesPassword(t *testing.T) {
 }
 
 func TestRedactDSNBarePathUnchanged(t *testing.T) {
-	assert.Equal(t, "/home/u/.kata/kata.db", config.RedactDSN("/home/u/.kata/kata.db"))
+	assert.Equal(t, "/home/u/.kata/tasks.db", config.RedactDSN("/home/u/.kata/tasks.db"))
 }
 
 func TestRedactDSNRedactsSchemeLessKeywordPassword(t *testing.T) {

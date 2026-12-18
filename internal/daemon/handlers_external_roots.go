@@ -10,11 +10,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
-	connectorclient "go.kenn.io/kata/internal/connector"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/rootbridge"
-	"go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/internal/api"
+	connectorclient "github.com/nostreka/tasks/internal/connector"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/rootbridge"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 var externalRootOperationIDs = map[string]bool{

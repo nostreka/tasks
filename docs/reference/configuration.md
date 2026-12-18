@@ -4,57 +4,57 @@ last_edited: 2026-08-29
 
 # Configuration
 
-kata configuration is split between environment variables, committed workspace
+ntsk configuration is split between environment variables, committed workspace
 bindings, local per-machine overrides, and daemon config.
 
 ## Environment variables
 
 | Variable | Meaning |
 | --- | --- |
-| `KATA_HOME` | Data directory. Defaults to `~/.kata`. |
-| `KATA_DSN` | Explicit database DSN. Accepts a bare SQLite path, `sqlite://...`, `postgres://...`, or `postgresql://...`. |
-| `KATA_DB` | Legacy explicit SQLite database path. Used when `KATA_DSN` is unset. |
-| `KATA_POSTGRES_SCHEMA` | Dedicated Postgres schema. Defaults to `kata`. |
-| `KATA_POSTGRES_SCHEMA_MODE` | Postgres startup policy: `bootstrap` or `validate`. Defaults to `bootstrap`. |
-| `KATA_POSTGRES_SCHEMA_OWNER` | Trusted owner role for the selected schema. Required in `validate` mode. |
-| `KATA_POSTGRES_ALLOW_INSECURE` | Set to `1` only to permit a non-loopback Postgres connection without server-identity-verified TLS. |
-| `KATA_AUTHOR` | Default actor for mutations. |
-| `KATA_SERVER` | Remote daemon URL. Skips local discovery and auto-start. |
-| `KATA_AUTH_TOKEN` | Bearer token for daemon API auth. |
-| `KATA_TRUST_PRIVATE_NETWORK` | Set to `1` to permit trusted plaintext bearer use on private non-loopback HTTP. Without it (or `allow_insecure`), a plaintext non-loopback target fails when the client is built, before any request is sent. |
-| `KATA_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES` | Set to `1` to permit tokenless writes and event streams on a literal private-IP daemon bind. |
-| `KATA_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION` | Set to `1` to let database-backed identity tokens administer connectors and external-root bridges. Off by default. |
-| `KATA_ALLOW_INSECURE` | Set to `1` or `true` to allow a configured remote daemon hostname over plain HTTP. Federation uses `kata federation enroll --allow-insecure` and `kata federation join --allow-insecure` instead because enrollment credentials are stored separately. |
-| `KATA_TELEMETRY_ENABLED` | Set to `0` to disable anonymous PostHog telemetry. |
-| `KATA_HTTP_TIMEOUT` | Timeout for configured-remote connectivity probes and non-streaming CLI requests, such as `30s` or `2m`. Defaults to `5s`; raise it for bulk imports. It also overrides the federation sync client's separate 60-second request budget. Larger values increase how long an unreachable remote can delay a command or sync attempt. |
-| `KATA_AUTOSTART_IDLE_TIMEOUT` | Overrides `autostart_idle_timeout`. Empty or `0` disables idle shutdown; positive values must be at least `10s`. |
-| `KATA_GITHUB_TOKEN` | Default explicit token source for GitHub sync when no matching `[[github_sync.app]]` credential is configured. It is scoped to `github.com` unless `[github_sync].token_host` names a different host. `[github_sync].token_env` can name a different env var. |
-| `KATA_GITHUB_SYNC_ALLOWED_HOSTS` | Comma-separated exact GitHub Enterprise hostnames trusted for GitHub sync and git-remote inference. `github.com` is always trusted. |
-| `KATA_FEDERATION_PULL_INTERVAL_MS` | Federation runner poll interval for tests or latency-sensitive private deployments. |
+| `NTSK_HOME` | Data directory. Defaults to `~/.ntsk`. |
+| `NTSK_DSN` | Explicit database DSN. Accepts a bare SQLite path, `sqlite://...`, `postgres://...`, or `postgresql://...`. |
+| `NTSK_DB` | Legacy explicit SQLite database path. Used when `NTSK_DSN` is unset. |
+| `NTSK_POSTGRES_SCHEMA` | Dedicated Postgres schema. Defaults to `kata`. |
+| `NTSK_POSTGRES_SCHEMA_MODE` | Postgres startup policy: `bootstrap` or `validate`. Defaults to `bootstrap`. |
+| `NTSK_POSTGRES_SCHEMA_OWNER` | Trusted owner role for the selected schema. Required in `validate` mode. |
+| `NTSK_POSTGRES_ALLOW_INSECURE` | Set to `1` only to permit a non-loopback Postgres connection without server-identity-verified TLS. |
+| `NTSK_AUTHOR` | Default actor for mutations. |
+| `NTSK_SERVER` | Remote daemon URL. Skips local discovery and auto-start. |
+| `NTSK_AUTH_TOKEN` | Bearer token for daemon API auth. |
+| `NTSK_TRUST_PRIVATE_NETWORK` | Set to `1` to permit trusted plaintext bearer use on private non-loopback HTTP. Without it (or `allow_insecure`), a plaintext non-loopback target fails when the client is built, before any request is sent. |
+| `NTSK_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES` | Set to `1` to permit tokenless writes and event streams on a literal private-IP daemon bind. |
+| `NTSK_ALLOW_IDENTITY_CONNECTOR_ADMINISTRATION` | Set to `1` to let database-backed identity tokens administer connectors and external-root bridges. Off by default. |
+| `NTSK_ALLOW_INSECURE` | Set to `1` or `true` to allow a configured remote daemon hostname over plain HTTP. Federation uses `ntsk federation enroll --allow-insecure` and `ntsk federation join --allow-insecure` instead because enrollment credentials are stored separately. |
+| `NTSK_TELEMETRY_ENABLED` | Off by default. See [Telemetry](#telemetry). |
+| `NTSK_HTTP_TIMEOUT` | Timeout for configured-remote connectivity probes and non-streaming CLI requests, such as `30s` or `2m`. Defaults to `5s`; raise it for bulk imports. It also overrides the federation sync client's separate 60-second request budget. Larger values increase how long an unreachable remote can delay a command or sync attempt. |
+| `NTSK_AUTOSTART_IDLE_TIMEOUT` | Overrides `autostart_idle_timeout`. Empty or `0` disables idle shutdown; positive values must be at least `10s`. |
+| `NTSK_GITHUB_TOKEN` | Default explicit token source for GitHub sync when no matching `[[github_sync.app]]` credential is configured. It is scoped to `github.com` unless `[github_sync].token_host` names a different host. `[github_sync].token_env` can name a different env var. |
+| `NTSK_GITHUB_SYNC_ALLOWED_HOSTS` | Comma-separated exact GitHub Enterprise hostnames trusted for GitHub sync and git-remote inference. `github.com` is always trusted. |
+| `NTSK_FEDERATION_PULL_INTERVAL_MS` | Federation runner poll interval for tests or latency-sensitive private deployments. |
 | `PORT` | Hosted-mode listener port when no explicit listener is configured and the daemon is not an auto-start child. |
 | `XDG_RUNTIME_DIR` | Runtime socket parent on Unix when applicable. |
 
 ## Database selection
 
-kata resolves its database in this order:
+ntsk resolves its database in this order:
 
-1. `KATA_DSN`
-2. `KATA_DB`
-3. `[storage].dsn` in `<KATA_HOME>/config.toml`
-4. `<KATA_HOME>/kata.db`
+1. `NTSK_DSN`
+2. `NTSK_DB`
+3. `[storage].dsn` in `<NTSK_HOME>/config.toml`
+4. `<NTSK_HOME>/tasks.db`
 
 Bare paths and `sqlite://` DSNs select SQLite. `postgres://` and
 `postgresql://` DSNs select Postgres. A standalone Postgres open owns the
 dedicated `kata` schema, prepares it under an advisory lock, and never uses
-`public` for kata tables. `KATA_DB` stays ahead of `[storage].dsn` so existing
+`public` for ntsk tables. `NTSK_DB` stays ahead of `[storage].dsn` so existing
 shells and scripts keep using their explicit database path after the
 config-file key is introduced.
 
 For example:
 
 ```sh
-export KATA_DSN='postgres://kata:password@db.example/kata?sslmode=verify-full&sslrootcert=system'
-kata daemon start
+export NTSK_DSN='postgres://ntsk:password@db.example/ntsk?sslmode=verify-full&sslrootcert=system'
+ntsk daemon start
 ```
 
 Production deployments should prepare the schema with a privileged role and
@@ -62,7 +62,7 @@ run the daemon with a separate DML-only role:
 
 ```toml
 [storage]
-dsn = "postgres://kata_runtime@db.example/kata?sslmode=verify-full&sslrootcert=system"
+dsn = "postgres://kata_runtime@db.example/ntsk?sslmode=verify-full&sslrootcert=system"
 
 [storage.postgres]
 schema = "kata"
@@ -83,18 +83,18 @@ server identity verification. This includes fallback hosts generated by the
 DSN. `sslmode=disable`, `allow`, `prefer`, `require`, and `verify-ca` do not meet
 that remote requirement by themselves. Use `sslmode=verify-full` with system
 roots or an explicit CA. The `allow_insecure` setting and
-`KATA_POSTGRES_ALLOW_INSECURE=1` are deliberate lab-only exceptions; they apply
+`NTSK_POSTGRES_ALLOW_INSECURE=1` are deliberate lab-only exceptions; they apply
 to the whole Postgres connection configuration and can expose database
 credentials and all stored data to a network-positioned attacker.
 
-`KATA_DSN` and `[storage].dsn` are shape-validated before use. Unknown schemes
+`NTSK_DSN` and `[storage].dsn` are shape-validated before use. Unknown schemes
 are rejected, and common Postgres-only query parameters on a bare path or
 `sqlite://` DSN are treated as likely formatting mistakes. Validation is local:
 it does not dial Postgres or stat SQLite paths.
 
 ## Workspace binding
 
-`.kata.toml` is committed with the project:
+`.ntsk.toml` is committed with the project:
 
 ```toml
 version = 1
@@ -107,7 +107,7 @@ It should stay secret-free.
 
 ## Local override
 
-`.kata.local.toml` is gitignored. Use it for machine-specific daemon routing:
+`.ntsk.local.toml` is gitignored. Use it for machine-specific daemon routing:
 
 ```toml
 version = 1
@@ -116,18 +116,18 @@ version = 1
 url = "http://100.64.0.5:7777"
 ```
 
-`KATA_SERVER` wins over the local file unless a command passes
+`NTSK_SERVER` wins over the local file unless a command passes
 `--daemon <name>`.
 
 Daemon target resolution order is:
 
 1. `--daemon <name>`
-2. `KATA_SERVER`
-3. `.kata.local.toml` `[server].url`
-4. `active_daemon` in `<KATA_HOME>/config.toml`
+2. `NTSK_SERVER`
+3. `.ntsk.local.toml` `[server].url`
+4. `active_daemon` in `<NTSK_HOME>/config.toml`
 5. local daemon discovery or auto-start
 
-Committed `.kata.toml` files bind the project name only; do not put daemon
+Committed `.ntsk.toml` files bind the project name only; do not put daemon
 routing or tokens there.
 
 For trusted private-network hostnames that cannot be represented as literal
@@ -143,10 +143,10 @@ allow_insecure = true
 
 ## Client display preferences
 
-`[display]` belongs to the client reading `<KATA_HOME>/config.toml`. It is not
+`[display]` belongs to the client reading `<NTSK_HOME>/config.toml`. It is not
 sent to a remote daemon and does not change daemon rendering or API responses.
 
-`kata show --render` uses built-in Glamour rendering when no override is set.
+`ntsk show --render` uses built-in Glamour rendering when no override is set.
 To use an external stdin/stdout renderer instead:
 
 ```toml
@@ -154,7 +154,7 @@ To use an external stdin/stdout renderer instead:
 markdown_renderer = ["leaf"]
 ```
 
-The value is an argv array. kata passes it verbatim without a shell, appended
+The value is an argv array. ntsk passes it verbatim without a shell, appended
 flags, width injection, or environment changes. For example:
 
 ```toml
@@ -162,17 +162,17 @@ flags, width injection, or environment changes. For example:
 markdown_renderer = ["glow", "-", "-s", "dark", "-w", "80"]
 ```
 
-kata starts the configured program once per non-empty Markdown field. Each
-invocation has a 10-second timeout. After it expires, kata spends up to 2
+ntsk starts the configured program once per non-empty Markdown field. Each
+invocation has a 10-second timeout. After it expires, ntsk spends up to 2
 seconds on platform-specific termination: Unix signals and then force-kills the
 renderer process group, while Windows waits through the grace period and then
-force-kills only the renderer process. kata then bounds any remaining process
+force-kills only the renderer process. ntsk then bounds any remaining process
 or captured-pipe wait by a separate 2-second interval. A timed-out call can
 therefore take about 14 seconds to return. Because the child's stdout is
 captured, users are responsible for renderer-specific color and width flags or
-inherited environment variables such as `CLICOLOR_FORCE`. After capture, kata
+inherited environment variables such as `CLICOLOR_FORCE`. After capture, ntsk
 normalizes the output and ANSI-safely hard-wraps it to the terminal width for a
-description or the remaining field width for a comment. kata treats output
+description or the remaining field width for a comment. ntsk treats output
 with or without a final newline the same, while preserving internal blank
 lines. Renderer stderr is discarded because a program may echo the Markdown
 input there; run the configured argv directly to diagnose renderer-specific
@@ -181,13 +181,13 @@ failures.
 The common daemon-config path recognizes `[display]` without decoding or
 semantically validating it, so unknown display keys and invalid display values
 do not break daemon startup. A TOML syntax error anywhere in `config.toml` still
-prevents common config parsing. kata validates this client section only when
+prevents common config parsing. ntsk validates this client section only when
 `show --render` is active on a terminal, so display-only semantic mistakes do
 not break plain output or redirected output.
 
 ## Daemon config
 
-`<KATA_HOME>/config.toml` can configure storage, listener, auth behavior, and
+`<NTSK_HOME>/config.toml` can configure storage, listener, auth behavior, and
 named daemon targets:
 
 ```toml
@@ -198,10 +198,10 @@ timezone = "America/Los_Angeles"
 [[daemon]]
 name = "shared"
 url = "http://100.64.0.5:7777"
-token_env = "KATA_SHARED_TOKEN"
+token_env = "NTSK_SHARED_TOKEN"
 
 [storage]
-dsn = "/var/lib/kata/kata.db"
+dsn = "/var/lib/ntsk/tasks.db"
 
 [auth]
 token = "change-me"
@@ -212,7 +212,7 @@ listen = "127.0.0.1:27777"
 public_origin = "https://daemon.example"
 
 [github_sync]
-token_env = "KATA_GITHUB_TOKEN"
+token_env = "NTSK_GITHUB_TOKEN"
 token_host = "github.com"
 
 [[github_sync.app]]
@@ -220,7 +220,7 @@ host = "github.com"
 owner = "example-org"
 app_id = 12345
 installation_id = 67890
-private_key_path = "/var/lib/kata/github-app.pem"
+private_key_path = "/var/lib/ntsk/github-app.pem"
 ```
 
 Idle shutdown is intended for the default owner-local daemon rather than the
@@ -230,9 +230,9 @@ shared-daemon configuration above. Its minimal configuration is:
 autostart_idle_timeout = "15m"
 ```
 
-The `kata daemon start --listen <host:port>` flag wins over the config file.
-Plain `kata daemon start` starts the daemon in the background and returns after
-startup is confirmed; use `kata daemon start --foreground` for service-manager
+The `ntsk daemon start --listen <host:port>` flag wins over the config file.
+Plain `ntsk daemon start` starts the daemon in the background and returns after
+startup is confirmed; use `ntsk daemon start --foreground` for service-manager
 and hosted deployments. Auto-started daemons also read the config-file listener
 value.
 An empty `[storage].dsn` means "no storage override"; env vars or the default
@@ -242,14 +242,14 @@ database path still apply.
 after a period without client activity. It is off by default. The setting is
 ignored for explicit daemon starts and for daemons exposed through non-loopback
 listeners, a public web origin, trusted-proxy configuration, or shared-listener
-host aliases. `kata daemon start` replaces a running idle-eligible auto-started
-daemon with an explicit one so it stays resident, and `kata daemon restart`
+host aliases. `ntsk daemon start` replaces a running idle-eligible auto-started
+daemon with an explicit one so it stays resident, and `ntsk daemon restart`
 always starts an explicit daemon. The daemon writes one
-`kata daemon: idle shutdown after ...` line to its log when it exits for this
+`ntsk daemon: idle shutdown after ...` line to its log when it exits for this
 reason. Active requests and already-admitted finite background work
 receive a bounded drain before process exit, so exit can occur after the
 configured interval. Ordinary health probes do not renew the timeout. A running
-`kata mcp serve` process discovers the effective timeout from `/health` and
+`ntsk mcp serve` process discovers the effective timeout from `/health` and
 sends marked `GET /api/v1/ping` keepalives after applicable listener policy
 checks in both stdio and streamable-HTTP modes so the bridge remains usable for
 its full lifetime. Use an explicit daemon service when
@@ -258,13 +258,13 @@ scheduled without a client present.
 
 The optional top-level `timezone` is the IANA timezone for date-only and local
 date-time `scheduled_on` values that do not have an issue-level `timezone`. If
-both are unset, Kata uses UTC. RFC 3339 `scheduled_on` values ending in `Z` are
+both are unset, Tasks uses UTC. RFC 3339 `scheduled_on` values ending in `Z` are
 UTC instants and do not use this setting.
 
 The web UI's daemon selector lists these `[[daemon]]` entries. A plain
-`kata ui` starts or discovers the local browser gateway and initially selects
+`ntsk ui` starts or discovers the local browser gateway and initially selects
 `active_daemon`; changing the selection keeps configured tokens on the daemon
-side. Use `kata ui --daemon <name>` only when opening one named target directly
+side. Use `ntsk ui --daemon <name>` only when opening one named target directly
 is preferred. Identity-authenticated tabs can read remote gateway targets, but
 must open the target directly for writes because the gateway does not delegate
 browser identities. Request-actor tabs remain writable only when the target
@@ -272,16 +272,16 @@ advertises the same request-actor policy; the gateway rechecks that target's
 authenticated capabilities immediately before every mutation.
 
 `[web].listen` selects the browser listener when the normal daemon transport
-cannot also serve HTTP. If omitted, Kata binds `127.0.0.1:0`, lets the operating
+cannot also serve HTTP. If omitted, Tasks binds `127.0.0.1:0`, lets the operating
 system assign an available port, and publishes the resolved URL through
-`kata daemon status`. Configuring `[web].listen` with port `0` has the same
+`ntsk daemon status`. Configuring `[web].listen` with port `0` has the same
 behavior; set a nonzero port when a fixed browser origin is required. The
 top-level `listen` remains the daemon API listener and is shared with the
 browser when it is TCP (including Windows and hosted mode).
 
 On a direct-loopback origin, a fresh browser tab transparently receives a
 local-web session. A static daemon token does not disable this owner-local path.
-Kata disables it when the listener or public origin is non-loopback, a forwarding
+Tasks disables it when the listener or public origin is non-loopback, a forwarding
 header is present, or identity or trusted-proxy authentication is configured.
 Authenticated browser requests still require both the HttpOnly cookie and
 tab-local session header.
@@ -291,8 +291,8 @@ proxy-asserted actor for that tab-scoped session instead of showing token login.
 
 `[web].public_origin` declares the exact HTTP or HTTPS origin visible to the
 browser when a same-origin TLS terminator or development proxy sits in front of
-Kata. It must contain only scheme and authority: no credentials, path, query,
-or fragment. Kata never derives this security boundary from forwarded request
+Tasks. It must contain only scheme and authority: no credentials, path, query,
+or fragment. Tasks never derives this security boundary from forwarded request
 headers. The proxy must preserve streaming for `/api/v1/events/stream` and
 route the SPA, assets, session endpoints, and data API to the same daemon.
 
@@ -307,7 +307,7 @@ allowed_hosts = ["daemon.example:7777"]
 ```
 
 Entries contain only `host` or `host:port`, with no scheme, path, credentials,
-query, or fragment. `KATA_WEB_ALLOWED_HOSTS` supplies a comma-separated
+query, or fragment. `NTSK_WEB_ALLOWED_HOSTS` supplies a comma-separated
 environment override for ephemeral deployments. Unlisted Host values are
 rejected before API or browser route handling, even when a request presents a
 bearer header; this prevents credentials from turning DNS rebinding into an
@@ -316,12 +316,12 @@ authority bypass.
 `[github_sync]` controls daemon-side GitHub credentials. The recommended shared
 daemon path is `[[github_sync.app]]`, matched exactly by normalized `(host,
 owner)`. The GitHub App needs only Metadata read and Issues read permissions.
-If no App matches a binding, kata reads the environment variable named by
-`[github_sync].token_env` (default `KATA_GITHUB_TOKEN`) only when the binding
+If no App matches a binding, ntsk reads the environment variable named by
+`[github_sync].token_env` (default `NTSK_GITHUB_TOKEN`) only when the binding
 host matches `[github_sync].token_host` (default `github.com`). If no host-bound
-env token matches, kata falls back to `gh auth token --hostname <host>` for
+env token matches, ntsk falls back to `gh auth token --hostname <host>` for
 local/single-user deployments. GitHub Enterprise hosts still must be listed in
-`KATA_GITHUB_SYNC_ALLOWED_HOSTS`, and Enterprise env-token deployments should
+`NTSK_GITHUB_SYNC_ALLOWED_HOSTS`, and Enterprise env-token deployments should
 set both `token_env` and `token_host`.
 
 For a single-user private network where the private IP itself is the access
@@ -352,19 +352,19 @@ Each `[[connector]]` table configures one external-root connector process for
 ```toml
 [[connector]]
 id = "notes"
-command = "/usr/local/bin/kata-connector-notes"
+command = "/usr/local/bin/ntsk-connector-notes"
 args = ["--workspace-mode"]
 timeout_seconds = 30
 
 [connector.env]
-NOTES_TOKEN = "KATA_NOTES_TOKEN"
+NOTES_TOKEN = "NTSK_NOTES_TOKEN"
 
 [connector.settings]
 workspace = "example-workspace"
 ```
 
-`id` is the lowercase instance name used by `kata connector` and
-`kata bridge --connector`; it must be unique. `command` is the absolute path of
+`id` is the lowercase instance name used by `ntsk connector` and
+`ntsk bridge --connector`; it must be unique. `command` is the absolute path of
 the connector executable and `args` its fixed arguments. `timeout_seconds`
 bounds each connector call (omit it for the default). `connector.env` maps
 child environment variable names to daemon environment variable names; only
@@ -374,7 +374,7 @@ configuration passed to the connector on every call. The daemon validates this
 structure at startup and refuses to start on an invalid `[[connector]]` table,
 but it does not run the executable or read the mapped environment sources
 until a connector call needs them; connector health is observed through
-`kata connector status`. The bridge reconciliation workers always run, so
+`ntsk connector status`. The bridge reconciliation workers always run, so
 durable bindings are still handled when their connector is removed from
 configuration.
 
@@ -387,7 +387,7 @@ mapping local project names to projects on remote daemon-catalog targets:
 [[daemon]]
 name = "team-hub"
 url = "https://hub.example"
-token_env = "KATA_TEAM_HUB_TOKEN"
+token_env = "NTSK_TEAM_HUB_TOKEN"
 
 [[federation.project]]
 hub = "team-hub"
@@ -413,11 +413,11 @@ identity token, that token's actor overrides the mapping's requested `actor`.
 Credential-file updates use a same-directory, failure-atomic replacement so a
 failed write cannot truncate the last readable credential set.
 
-If the named hub project is deleted and recreated, its UID changes. kata
+If the named hub project is deleted and recreated, its UID changes. ntsk
 reports a conflict and does not silently enroll the replacement. The category
 is `configuration_conflict` before adoption and `binding_conflict` after the
 local project is bound.
-Run `kata federation leave <spoke-project>` to clear the old managed
+Run `ntsk federation leave <spoke-project>` to clear the old managed
 reservation, verify the mapping, and restart the daemon to enroll again.
 
 Mappings are loaded once when the daemon starts. Restart the daemon after
@@ -433,7 +433,7 @@ rebound window, including after a restart. Resolve that expected migration
 state explicitly:
 
 ```sh
-kata federation rebind spoke-project --hub team-hub
+ntsk federation rebind spoke-project --hub team-hub
 ```
 
 The selected spoke daemon resolves `team-hub` from its own startup config. It
@@ -452,7 +452,7 @@ Removing a mapping and restarting stops managing it; it does not detach the
 existing replica or revoke its hub enrollment. Teardown is always explicit:
 
 ```sh
-kata federation leave spoke-project
+ntsk federation leave spoke-project
 ```
 
 Explicit leave also removes exact config-managed credential reservations left
@@ -491,10 +491,10 @@ require_token_identity = true
 Create per-user tokens before requiring token identity:
 
 ```sh
-export KATA_AUTH_TOKEN=bootstrap-admin-token
-kata tokens create --actor wesm --name laptop
-kata tokens list
-kata tokens revoke 1
+export NTSK_AUTH_TOKEN=bootstrap-admin-token
+ntsk tokens create --actor wesm --name laptop
+ntsk tokens list
+ntsk tokens revoke 1
 ```
 
 `tokens create` prints plaintext once. The daemon stores only a SHA-256 hash.
@@ -522,11 +522,11 @@ connectors.
 
 ## Close throttle
 
-kata refuses structurally dangerous close patterns. The parent-completeness
+ntsk refuses structurally dangerous close patterns. The parent-completeness
 guard always refuses closing an issue while it has open children. Normal CLI
 and API close paths also require close evidence and a substantive message.
 
-By default, kata does not throttle sibling close bursts. Operators who want
+By default, ntsk does not throttle sibling close bursts. Operators who want
 stricter pacing can enable two additional guards daemon-wide:
 
 - sibling-burst: closing more than three sibling issues within the configured
@@ -561,7 +561,7 @@ This section is the field reference; see the
 [Semantic search guide](../guide/semantic-search.md) for setup and behavior.
 
 Semantic (vector) search is opt-in. With no `[search.embeddings]` section,
-`kata search` behaves exactly as before — lexical FTS only — and the daemon
+`ntsk search` behaves exactly as before — lexical FTS only — and the daemon
 makes no embedding network calls. Adding the section enables hybrid search: the
 daemon embeds each issue's title and body through an OpenAI-compatible
 `/embeddings` endpoint and fuses vector results with the lexical leg.
@@ -590,7 +590,7 @@ HTTP to other private IPs needs `trust_private_network = true`.
 Some providers cap the total input tokens across one embedding request as well
 as the number of inputs. Set `model_context_tokens` to the model's per-input
 context limit and `max_batch_tokens` to the provider's aggregate request limit
-when that applies. Kata passes both limits to kit, which conservatively treats
+when that applies. Tasks passes both limits to kit, which conservatively treats
 every input as capable of filling the model context and reduces `batch_size` as
 needed. This avoids repeatable oversized-request errors from providers that
 truncate each input before enforcing their aggregate limit.
@@ -598,7 +598,7 @@ truncate each input before enforcing their aggregate limit.
 Both settings are optional and default to zero. Existing deployments therefore
 keep count-only batching. When either setting is used, both must be positive and
 `max_batch_tokens` must fit at least one `model_context_tokens` input; kit checks
-this during daemon startup before Kata processes documents.
+this during daemon startup before Tasks processes documents.
 
 Privacy: configuring an endpoint sends issue titles and bodies to it on every
 embed. That is the consent boundary — the operator who writes this section
@@ -608,7 +608,7 @@ local derived state and **do not federate**: each daemon embeds only what it
 stores, and no vectors are sent to or pulled from federated hubs.
 
 The daemon keeps the index fresh on its own: a background reconciler embeds new
-and edited issues within seconds, and `kata` reports its state under
+and edited issues within seconds, and `ntsk` reports its state under
 `embeddings` in the `/health` response (`configured`, `last_success_at`,
 `last_error_status`, `embedded`, `skipped`, and `backlog`). During a backfill it also
 reports `started_at` and `last_progress_at`, then adds a smoothed
@@ -621,15 +621,15 @@ truncated vector, so long issues get full semantic coverage instead of losing
 everything past a fixed length cutoff.
 
 With SQLite, embeddings live in a sidecar database the daemon creates next to
-the main database (`kata.vectors.db` for the default `kata.db`). With
-PostgreSQL, they live in `halfvec` tables in the selected Kata schema when the
+the main database (`tasks.vectors.db` for the default `tasks.db`). With
+PostgreSQL, they live in `halfvec` tables in the selected Tasks schema when the
 optional pgvector extension is installed. See
 [PostgreSQL operations](../operations/postgres.md) for extension and role
 requirements. Core PostgreSQL storage works without pgvector. Both forms are
 derived state and are rebuilt by re-embedding;
 portable JSONL exports do not include vectors.
 
-Upgrading to a kata version that changes embedding storage re-embeds every
+Upgrading to an ntsk version that changes embedding storage re-embeds every
 issue from scratch on the first daemon start after the upgrade. The rebuilt
 index starts serving immediately, so search returns partial semantic results
 while the backfill drains; the `embeddings` backlog in `/health` reports the
@@ -651,29 +651,9 @@ the new model cannot be scored against the old generation's vectors — so
 
 ## Telemetry
 
-kata sends limited anonymous telemetry to PostHog when the daemon starts, and
-then emits an in-process `daemon_active` heartbeat once per UTC day while the
-daemon keeps running. Restarting the daemon may send another heartbeat; kata
-does not store heartbeat state in the database.
-
-The events are `daemon_started` and `daemon_active` with `project_count`,
-`application=kata`, build version, commit, OS/arch, source, and the database's
-stable anonymous `instance_uid` as the distinct ID. They do not send project
-names, issue refs, issue content, comments, labels, paths, or actor names. GeoIP
-collection is disabled and PostHog person-profile processing is explicitly
-turned off. Use distinct `daemon_active` counts for active-install reporting;
-`daemon_started` is only for startup-volume diagnostics.
-
-Disable telemetry with:
-
-```sh
-export KATA_TELEMETRY_ENABLED=0
-```
-
-Release archives and package-manager builds use this same telemetry policy.
-Installing through Homebrew, a `.deb`, an `.rpm`, or another package manager
-does not implicitly opt out; set `KATA_TELEMETRY_ENABLED=0` before the daemon
-starts to disable the events.
+Nostreka builds disable PostHog at compile time. In a custom build without
+`kit_posthog_disabled`, telemetry remains off unless `NTSK_TELEMETRY_ENABLED=1`
+is set. Opting in sends daemon usage events to the upstream PostHog project.
 
 ## Federation credentials
 
@@ -682,7 +662,7 @@ stores only token hashes. A spoke stores the plaintext enrollment token in its
 local federation credentials file so it can call hub federation transport
 routes.
 
-Do not put federation enrollment tokens in `.kata.toml`.
+Do not put federation enrollment tokens in `.ntsk.toml`.
 
 ## Hosted mode
 

@@ -1,4 +1,4 @@
-// Package config resolves the kata data directory, database path, and
+// Package config resolves the ntsk data directory, database path, and
 // per-database runtime namespace from environment variables.
 package config
 
@@ -12,25 +12,25 @@ import (
 	"strings"
 )
 
-// KataHome returns the resolved data directory honoring $KATA_HOME, falling back
-// to $HOME/.kata. The directory is not created here; callers materialize it.
+// KataHome returns the resolved data directory honoring $NTSK_HOME, falling back
+// to $HOME/.ntsk. The directory is not created here; callers materialize it.
 func KataHome() (string, error) {
-	if v := os.Getenv("KATA_HOME"); v != "" {
+	if v := os.Getenv("NTSK_HOME"); v != "" {
 		return v, nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("resolve user home: %w", err)
 	}
-	return filepath.Join(home, ".kata"), nil
+	return filepath.Join(home, ".ntsk"), nil
 }
 
 // KataDB returns the effective database DSN. It now delegates to KataDSN so
-// existing callers pick up the full precedence chain (KATA_DSN env >
-// [storage].dsn in config.toml > legacy KATA_DB env > default
-// <KataHome>/kata.db). The returned value is whatever the user supplied: a
-// bare filesystem path (default and KATA_DB cases) or a sqlite/postgres DSN
-// (KATA_DSN / [storage].dsn cases).
+// existing callers pick up the full precedence chain (NTSK_DSN env >
+// [storage].dsn in config.toml > legacy NTSK_DB env > default
+// <KataHome>/tasks.db). The returned value is whatever the user supplied: a
+// bare filesystem path (default and NTSK_DB cases) or a sqlite/postgres DSN
+// (NTSK_DSN / [storage].dsn cases).
 //
 // Kept under the old name so call sites and external scripts that spell it
 // the older way continue to resolve through the same path; new code should
@@ -44,8 +44,8 @@ func KataDB() (string, error) { return KataDSN(context.Background()) }
 // host, port, database, or fallback routing differences.
 //
 // A sqlite:// DSN is reduced to the same filesystem path that storeopen
-// opens before hashing, so /path/kata.db and sqlite:///path/kata.db share a
-// runtime namespace and `kata daemon` running-daemon checks. Without this
+// opens before hashing, so /path/tasks.db and sqlite:///path/tasks.db share a
+// runtime namespace and `ntsk daemon` running-daemon checks. Without this
 // normalization the two forms produce different hashes and the second one
 // could start a duplicate daemon against the same database.
 func DBHash(dbPath string) string {
@@ -72,7 +72,7 @@ func DBHash(dbPath string) string {
 }
 
 // StorageHash identifies one logical storage target. PostgreSQL schemas are
-// independent databases from Kata's point of view even when they share a DSN,
+// independent databases from Tasks's point of view even when they share a DSN,
 // so their runtime sockets and control files must not collide.
 func StorageHash(dsn, postgresSchema string) string {
 	if !strings.HasPrefix(dsn, "postgres://") && !strings.HasPrefix(dsn, "postgresql://") {
@@ -118,7 +118,7 @@ func HookConfigPath() (string, error) {
 
 // DaemonConfigPath returns <KataHome>/config.toml — the optional
 // daemon-side settings file. Today only `listen = "..."` is honored
-// (used by `kata daemon start` when --listen is not passed). The file
+// (used by `ntsk daemon start` when --listen is not passed). The file
 // is not created here.
 func DaemonConfigPath() (string, error) {
 	home, err := KataHome()
@@ -139,7 +139,7 @@ func FederationCredentialsPath() (string, error) {
 	return filepath.Join(home, "credentials.toml"), nil
 }
 
-// HookRootDir returns <KataHome>/hooks/<dbhash>. Per-DB so multiple kata
+// HookRootDir returns <KataHome>/hooks/<dbhash>. Per-DB so multiple ntsk
 // databases on the same host don't share output streams. Rejects any
 // dbhash that is not a 12-char lower-hex string so a malformed value
 // can't escape the hook root via "..", separators, or padding.

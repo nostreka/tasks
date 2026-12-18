@@ -8,7 +8,7 @@ import (
 	"math"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 func (s *Store) prepareProjectMergeTx(

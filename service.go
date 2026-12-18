@@ -1,10 +1,10 @@
-// Package kata exposes Kata as a listener-free application service.
+// Package kata exposes Tasks as a listener-free application service.
 //
 // A Service owns its configured storage handle and core background workers.
 // Callers mount Handler in their own HTTP server, run background work with Run,
 // and release owned resources with Close. The package does not open a network
 // listener, install signal handlers, or manage its caller's process lifecycle.
-package kata
+package tasks
 
 import (
 	"context"
@@ -16,14 +16,14 @@ import (
 	"sync"
 	"time"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/pgstore"
-	"go.kenn.io/kata/internal/db/storeopen"
-	"go.kenn.io/kata/internal/federation"
-	"go.kenn.io/kata/internal/githubsync"
-	"go.kenn.io/kata/internal/hooks"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/pgstore"
+	"github.com/nostreka/tasks/internal/db/storeopen"
+	"github.com/nostreka/tasks/internal/federation"
+	"github.com/nostreka/tasks/internal/githubsync"
+	"github.com/nostreka/tasks/internal/hooks"
 )
 
 // PostgresSchemaMode controls how a PostgreSQL-backed service treats its
@@ -31,7 +31,7 @@ import (
 type PostgresSchemaMode string
 
 const (
-	// PostgresSchemaBootstrap installs missing Kata migrations before serving.
+	// PostgresSchemaBootstrap installs missing Tasks migrations before serving.
 	PostgresSchemaBootstrap PostgresSchemaMode = "bootstrap"
 	// PostgresSchemaValidate requires an already-installed, compatible schema
 	// and performs no schema installation.
@@ -56,7 +56,7 @@ const (
 )
 
 // PostgresConfig selects an isolated PostgreSQL schema and startup policy.
-// Empty fields use Kata's standalone defaults.
+// Empty fields use Tasks's standalone defaults.
 type PostgresConfig struct {
 	Schema                 string
 	SchemaMode             PostgresSchemaMode
@@ -64,13 +64,13 @@ type PostgresConfig struct {
 	AllowInsecureTransport bool
 }
 
-// AuthConfig defines Kata-owned authentication for a mounted Service. Select
+// AuthConfig defines Tasks-owned authentication for a mounted Service. Select
 // exactly one of Token, TrustCallerAuthentication, or Config.Access.
 type AuthConfig struct {
-	// Token protects Kata's ordinary HTTP surface. Federation transport and
+	// Token protects Tasks's ordinary HTTP surface. Federation transport and
 	// claim actions retain their own scoped credential checks.
 	Token string
-	// TrustCallerAuthentication disables Kata's bearer check because the
+	// TrustCallerAuthentication disables Tasks's bearer check because the
 	// caller guarantees that Handler is mounted behind its own authentication
 	// boundary. Never mount that handler directly on an untrusted listener.
 	TrustCallerAuthentication bool
@@ -78,7 +78,7 @@ type AuthConfig struct {
 
 // GitHubSyncConfig supplies credentials used by GitHub issue synchronization.
 // TokenEnv names an environment variable containing a token; token values are
-// never stored in Config. Empty fields use Kata's standalone defaults.
+// never stored in Config. Empty fields use Tasks's standalone defaults.
 type GitHubSyncConfig struct {
 	TokenEnv  string
 	TokenHost string
@@ -107,9 +107,9 @@ type Config struct {
 	// Access selects host-supplied in-process authentication and authorization.
 	// It is mutually exclusive with Auth.
 	Access AccessController
-	// FederationAccess optionally adds host-owned authorization after Kata has
+	// FederationAccess optionally adds host-owned authorization after Tasks has
 	// authenticated a project-scoped federation credential. It does not replace
-	// Kata's credential authentication.
+	// Tasks's credential authentication.
 	FederationAccess FederationAccessController
 	// WorkerTransactionFence revalidates host authority from inside every
 	// background-worker writable storage transaction. It is required when
@@ -130,7 +130,7 @@ type serviceDeps struct {
 	gitHubSyncFetcherFactory func(config.GitHubSyncConfig) githubsync.Fetcher
 }
 
-// Service is a mountable Kata HTTP application and its owned lifecycle.
+// Service is a mountable Tasks HTTP application and its owned lifecycle.
 type Service struct {
 	store                  db.Storage
 	server                 *daemon.Server
@@ -441,7 +441,7 @@ func (a hostAccessControllerAdapter) Authorize(
 	}, nil
 }
 
-// Run executes Kata's federation, GitHub synchronization, and timed-claim
+// Run executes Tasks's federation, GitHub synchronization, and timed-claim
 // workers until ctx is canceled or Close is called. Run does not start a
 // listener and may be called only once at a time.
 func (s *Service) Run(ctx context.Context) error {
@@ -514,7 +514,7 @@ func (s *Service) Run(ctx context.Context) error {
 		Interval:    30 * time.Second,
 		Wake:        s.federationWake,
 		OnError: func(err error) {
-			s.logger.Error("kata federation worker", "err", err)
+			s.logger.Error("ntsk federation worker", "err", err)
 		},
 		OnPulledEvents: func(projectID int64, events []db.Event) {
 			s.publishWorkerEvents(projectID, events)

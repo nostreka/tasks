@@ -3,9 +3,9 @@ package daemon
 import (
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 )
 
 func TestAuthStartupGuard_NonLoopbackTCPWithoutToken_Refuses(t *testing.T) {

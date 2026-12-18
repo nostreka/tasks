@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-const port = Number.parseInt(process.env.KATA_WEB_DEV_PORT ?? '5173', 10)
+const port = Number.parseInt(process.env.NTSK_WEB_DEV_PORT ?? '5173', 10)
 const origin = `http://127.0.0.1:${port}`
 
 export default defineConfig({

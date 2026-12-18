@@ -9,7 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 // APISchemaVersion is the version stamped into the daemon's OpenAPI document
@@ -32,7 +32,7 @@ func OpenAPIDocument() *huma.OpenAPI {
 }
 
 // openAPIClientDocument builds the document flavor consumed by code
-// generators (`kata openapi --version 3.0`). Response schemas leave
+// generators (`ntsk openapi --version 3.0`). Response schemas leave
 // additionalProperties unset instead of the published document's explicit
 // true: absence carries the same permissive semantics, but the Go client
 // generator (oapi-codegen-dd) models optional object-typed properties as
@@ -253,7 +253,7 @@ func applyErrorEnvelopeResponses(doc *huma.OpenAPI) {
 
 	// These framework schemas are no longer referenced after every error
 	// response is rewritten. Do not leak unrelated Huma error components into
-	// Kata's committed API artifact.
+	// Tasks's committed API artifact.
 	delete(registry.Map(), "ErrorDetail")
 	delete(registry.Map(), "ErrorModel")
 }

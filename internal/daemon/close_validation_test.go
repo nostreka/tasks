@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 // Test messages are sized to meet the per-reason length floors in spec §3.4

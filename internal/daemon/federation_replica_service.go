@@ -7,9 +7,9 @@ import (
 	"strings"
 	"sync"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 var (
@@ -689,7 +689,7 @@ func revalidateManagedReservation(
 		return federationReplicaError(
 			ErrFederationReplicaReservationChanged,
 			"managed federation reservation changed while contacting the hub",
-			"retry reconciliation or run kata federation leave for the project",
+			"retry reconciliation or run ntsk federation leave for the project",
 		)
 	}
 	return nil
@@ -1289,7 +1289,7 @@ func ensureReplicaBinding(
 		return ensuredReplicaBinding{}, federationReplicaError(
 			errFederationReplicaProjectCollision,
 			fmt.Sprintf(
-				"an archived local project %q already has the hub project UID; restore it with `kata projects restore` first",
+				"an archived local project %q already has the hub project UID; restore it with `ntsk projects restore` first",
 				project.Name,
 			),
 			"",

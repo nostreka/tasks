@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.kenn.io/kata/internal/metadata"
+	"github.com/nostreka/tasks/internal/metadata"
 )
 
 // ApplyMetadataPatch merges patch keys into an existing metadata object.

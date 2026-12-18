@@ -17,15 +17,15 @@ import (
 	"github.com/klauspost/compress/gzhttp"
 	kitdaemon "go.kenn.io/kit/daemon"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/embedding"
-	"go.kenn.io/kata/internal/githubsync"
-	"go.kenn.io/kata/internal/hooks"
-	"go.kenn.io/kata/internal/rootbridge"
-	"go.kenn.io/kata/internal/vector"
-	kataweb "go.kenn.io/kata/internal/web"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/embedding"
+	"github.com/nostreka/tasks/internal/githubsync"
+	"github.com/nostreka/tasks/internal/hooks"
+	"github.com/nostreka/tasks/internal/rootbridge"
+	"github.com/nostreka/tasks/internal/vector"
+	kataweb "github.com/nostreka/tasks/internal/web"
 )
 
 // ServerConfig wires the daemon's runtime dependencies. DB and StartedAt are
@@ -114,7 +114,7 @@ type ServerConfig struct {
 	// by a mounting application. It is nil for the standalone daemon.
 	HostAccess HostAccessController
 
-	// HostFederationAccess optionally adds host-owned authorization after Kata
+	// HostFederationAccess optionally adds host-owned authorization after Tasks
 	// authenticates a project-scoped federation enrollment.
 	HostFederationAccess HostFederationAccessController
 
@@ -159,7 +159,7 @@ func (c ServerConfig) Publish() EventPublisher {
 }
 
 // CloseThrottlePolicy is the runtime form of [close.throttle] in
-// <KATA_HOME>/config.toml.
+// <NTSK_HOME>/config.toml.
 type CloseThrottlePolicy struct {
 	SiblingBurstEnabled bool
 	SiblingBurstWindow  time.Duration
@@ -232,8 +232,8 @@ func NewServer(cfg ServerConfig) *Server {
 	}
 
 	mux := http.NewServeMux()
-	humaConfig := huma.DefaultConfig("kata", APISchemaVersion)
-	humaConfig.OpenAPIPath = "" // Plan 1: no /openapi.json served at runtime; see `kata openapi` + OpenAPIDocument
+	humaConfig := huma.DefaultConfig("Tasks", APISchemaVersion)
+	humaConfig.OpenAPIPath = "" // Plan 1: no /openapi.json served at runtime; see `ntsk openapi` + OpenAPIDocument
 	humaConfig.DocsPath = ""
 	humaConfig.Transformers = append(humaConfig.Transformers, api.TransformHumaError)
 	// Drop DefaultConfig's SchemaLinkTransformer: it rebuilds response structs

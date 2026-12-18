@@ -31,11 +31,11 @@ func (p BearerPolicy) ConfigureClient(c *http.Client, baseURL, token string) err
 
 // ResolvedBearerTrustPrivateNetwork reports the operator's configured
 // private-network trust decision ([auth].trust_private_network, or
-// KATA_TRUST_PRIVATE_NETWORK when the config cannot be read).
+// NTSK_TRUST_PRIVATE_NETWORK when the config cannot be read).
 func ResolvedBearerTrustPrivateNetwork() bool {
 	auth, err := ReadAuthConfig()
 	if err != nil {
-		return EnvTruthy("KATA_TRUST_PRIVATE_NETWORK")
+		return EnvTruthy("NTSK_TRUST_PRIVATE_NETWORK")
 	}
 	return auth.TrustPrivateNetwork
 }
@@ -97,7 +97,7 @@ func (p BearerPolicy) CheckTargetURL(u *url.URL) error {
 		"the daemon does not terminate TLS, so the token would travel in cleartext; "+
 		"use a Unix socket or loopback address, tunnel via SSH, terminate TLS "+
 		"in a reverse proxy, or opt into the private network with "+
-		"KATA_TRUST_PRIVATE_NETWORK=1 ([auth].trust_private_network)", u.Redacted())
+		"NTSK_TRUST_PRIVATE_NETWORK=1 ([auth].trust_private_network)", u.Redacted())
 }
 
 // OriginForBaseURL validates baseURL under this policy and returns the

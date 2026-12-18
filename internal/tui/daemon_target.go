@@ -9,8 +9,8 @@ import (
 	"os"
 	"strings"
 
-	"go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 type daemonTarget struct {

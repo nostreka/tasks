@@ -15,14 +15,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/federation"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/activity"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/federation"
 )
 
 const (
@@ -3231,8 +3231,8 @@ func upsertSpokeBinding(
 func openReconcileStore(t *testing.T) *sqlitestore.Store {
 	t.Helper()
 	unsetReconcileAuthToken(t)
-	t.Setenv("KATA_HOME", t.TempDir())
-	store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "kata.db"))
+	t.Setenv("NTSK_HOME", t.TempDir())
+	store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 	return store
@@ -3240,13 +3240,13 @@ func openReconcileStore(t *testing.T) *sqlitestore.Store {
 
 func unsetReconcileAuthToken(t *testing.T) {
 	t.Helper()
-	value, existed := os.LookupEnv("KATA_AUTH_TOKEN")
-	require.NoError(t, os.Unsetenv("KATA_AUTH_TOKEN"))
+	value, existed := os.LookupEnv("NTSK_AUTH_TOKEN")
+	require.NoError(t, os.Unsetenv("NTSK_AUTH_TOKEN"))
 	t.Cleanup(func() {
 		if existed {
-			require.NoError(t, os.Setenv("KATA_AUTH_TOKEN", value))
+			require.NoError(t, os.Setenv("NTSK_AUTH_TOKEN", value))
 		} else {
-			require.NoError(t, os.Unsetenv("KATA_AUTH_TOKEN"))
+			require.NoError(t, os.Unsetenv("NTSK_AUTH_TOKEN"))
 		}
 	})
 }

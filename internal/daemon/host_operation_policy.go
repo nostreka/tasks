@@ -39,7 +39,7 @@ const (
 	hostOperationIntegrationAdministration HostOperationKind = "integration_administration"
 )
 
-// HostOperationPolicy carries Kata-owned route metadata through the public adapter.
+// HostOperationPolicy carries Tasks-owned route metadata through the public adapter.
 type HostOperationPolicy struct {
 	Kind       HostOperationKind
 	Capability HostCapability

@@ -12,15 +12,15 @@ describe('createDevChildEnvironment', () => {
         HOME: '/example/home',
         SystemRoot: 'C:\\Windows',
         TEMP: '/example/tmp',
-        KATA_DSN: 'postgres://daemon.example/kata',
-        KATA_DB: '/var/lib/kata.db',
-        KATA_SERVER: 'https://daemon.example',
-        KATA_WORKSPACE: '/srv/example-workspace',
-        KATA_CONFIG: '/srv/kata/config.toml',
-        KATA_AUTH_TOKEN: 'secret-value',
-        KATA_WEB_PUBLIC_ORIGIN: 'https://daemon.example',
-        KATA_TRUST_PRIVATE_NETWORK: '1',
-        KATA_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES: '1',
+        NTSK_DSN: 'postgres://daemon.example/kata',
+        NTSK_DB: '/var/lib/tasks.db',
+        NTSK_SERVER: 'https://daemon.example',
+        NTSK_WORKSPACE: '/srv/example-workspace',
+        NTSK_CONFIG: '/srv/kata/config.toml',
+        NTSK_AUTH_TOKEN: 'secret-value',
+        NTSK_WEB_PUBLIC_ORIGIN: 'https://daemon.example',
+        NTSK_TRUST_PRIVATE_NETWORK: '1',
+        NTSK_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES: '1',
         DATABASE_URL: 'postgres://daemon.example/production',
         HTTP_PROXY: 'http://proxy.example:8080',
         EXAMPLE_SERVICE_TOKEN: 'service-secret',
@@ -29,7 +29,7 @@ describe('createDevChildEnvironment', () => {
       {
         home: '/tmp/kata-web/home',
         workspace: '/tmp/kata-web/workspace',
-        database: '/tmp/kata-web/home/kata.db',
+        database: '/tmp/kata-web/home/tasks.db',
       },
     )
 
@@ -38,10 +38,10 @@ describe('createDevChildEnvironment', () => {
       HOME: '/example/home',
       SystemRoot: 'C:\\Windows',
       TEMP: '/example/tmp',
-      KATA_HOME: '/tmp/kata-web/home',
-      KATA_DB: '/tmp/kata-web/home/kata.db',
-      KATA_WORKSPACE: '/tmp/kata-web/workspace',
-      KATA_AUTHOR: 'user-a',
+      NTSK_HOME: '/tmp/kata-web/home',
+      NTSK_DB: '/tmp/kata-web/home/tasks.db',
+      NTSK_WORKSPACE: '/tmp/kata-web/workspace',
+      NTSK_AUTHOR: 'user-a',
     })
   })
 })
@@ -72,7 +72,7 @@ describe('developmentKataBuildArguments', () => {
       '-buildvcs=false',
       '-o',
       '/tmp/kata',
-      './cmd/kata',
+      './cmd/ntsk',
     ])
   })
 })

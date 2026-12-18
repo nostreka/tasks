@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# kata installer
-# Usage: curl -fsSL https://katatracker.com/install.sh | bash
+# ntsk installer
+# Usage: curl -fsSL https://raw.githubusercontent.com/nostreka/tasks/main/scripts/install.sh | bash
 
 set -euo pipefail
 
-REPO="kenn-io/kata"
-BINARY_NAME="kata"
-KATA_INSTALL_TMPDIR=""
+REPO="nostreka/tasks"
+BINARY_NAME="ntsk"
+NTSK_INSTALL_TMPDIR=""
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -114,9 +114,9 @@ extract_archive() {
     if command -v unzip >/dev/null 2>&1; then
       unzip -q "$archive_path" -d "$tmpdir"
     elif command -v powershell.exe >/dev/null 2>&1; then
-      KATA_ARCHIVE_PATH="$archive_path" KATA_EXTRACT_DIR="$tmpdir" powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath \$env:KATA_ARCHIVE_PATH -DestinationPath \$env:KATA_EXTRACT_DIR -Force"
+      NTSK_ARCHIVE_PATH="$archive_path" NTSK_EXTRACT_DIR="$tmpdir" powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath \$env:NTSK_ARCHIVE_PATH -DestinationPath \$env:NTSK_EXTRACT_DIR -Force"
     elif command -v powershell >/dev/null 2>&1; then
-      KATA_ARCHIVE_PATH="$archive_path" KATA_EXTRACT_DIR="$tmpdir" powershell -NoProfile -Command "Expand-Archive -LiteralPath \$env:KATA_ARCHIVE_PATH -DestinationPath \$env:KATA_EXTRACT_DIR -Force"
+      NTSK_ARCHIVE_PATH="$archive_path" NTSK_EXTRACT_DIR="$tmpdir" powershell -NoProfile -Command "Expand-Archive -LiteralPath \$env:NTSK_ARCHIVE_PATH -DestinationPath \$env:NTSK_EXTRACT_DIR -Force"
     else
       error "Neither unzip nor PowerShell found for extracting Windows archive"
     fi
@@ -153,7 +153,7 @@ verify_release_binary() {
     return 0
   fi
   if ! "$binary_path" _web-assets-check >/dev/null 2>&1; then
-    error "Downloaded release does not contain the validated Kata web UI"
+    error "Downloaded release does not contain the validated Tasks web UI"
   fi
 }
 
@@ -180,8 +180,8 @@ install_from_release() {
   local base_url="https://github.com/${REPO}/releases/download/${version}"
   local tmpdir
   tmpdir="$(mktemp -d)"
-  KATA_INSTALL_TMPDIR="$tmpdir"
-  trap 'rm -rf "$KATA_INSTALL_TMPDIR"' EXIT
+  NTSK_INSTALL_TMPDIR="$tmpdir"
+  trap 'rm -rf "$NTSK_INSTALL_TMPDIR"' EXIT
 
   local archive_path="$tmpdir/release.tar.gz"
   if [[ "$os" == "windows" ]]; then
@@ -203,7 +203,7 @@ install_from_release() {
 }
 
 main() {
-  info "Installing kata..."
+  info "Installing ntsk..."
   echo
 
   local os
@@ -230,13 +230,13 @@ main() {
   fi
 
   echo "Check the install:"
-  echo "  kata version"
-  echo "  kata update --check"
+  echo "  ntsk version"
+  echo "  ntsk update --check"
   echo
   echo "Get started:"
   echo "  cd your-repo"
-  echo "  kata init"
-  echo "  kata tui"
+  echo "  ntsk init"
+  echo "  ntsk tui"
 }
 
 if [[ "${BASH_SOURCE[0]-}" == "${0}" || -z "${BASH_SOURCE[0]-}" ]]; then

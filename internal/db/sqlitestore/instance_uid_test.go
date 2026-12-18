@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/uid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/uid"
 )
 
 // TestOpenSeedsInstanceUID covers the §8.2 invariant: a fresh db.Open writes
@@ -29,7 +29,7 @@ func TestOpenSeedsInstanceUID(t *testing.T) {
 // never changes" rule: a second db.Open on the same path returns the same UID.
 func TestInstanceUIDStableAcrossReopen(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	first, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
 	original := first.InstanceUID()

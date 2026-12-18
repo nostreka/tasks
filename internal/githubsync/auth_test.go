@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 func TestCredentialResolverPrefersAppOverEnvAndGH(t *testing.T) {
@@ -370,7 +370,7 @@ func TestOriginGuardBlocksWrongTargetBeforeNextTransport(t *testing.T) {
 
 func allowGitHubEnterpriseHost(t *testing.T, host string) {
 	t.Helper()
-	t.Setenv("KATA_GITHUB_SYNC_ALLOWED_HOSTS", host)
+	t.Setenv("NTSK_GITHUB_SYNC_ALLOWED_HOSTS", host)
 }
 
 func parentGraphQLAuthBody(t testing.TB, owner, repo string) string {

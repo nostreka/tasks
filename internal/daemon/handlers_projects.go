@@ -9,9 +9,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // activeProjectByID resolves a project by rowid for surface API handlers
@@ -323,10 +323,10 @@ func registerProjectsHandlers(humaAPI huma.API, cfg ServerConfig) {
 		case errors.Is(err, db.ErrProjectNotArchived):
 			return nil, api.NewError(409, "project_not_archived",
 				"project is not archived",
-				"run `kata projects remove "+project.Name+"` first", nil)
+				"run `ntsk projects remove "+project.Name+"` first", nil)
 		}
 		if fedErr, ok := errors.AsType[*db.ProjectFederatedError](err); ok {
-			hint := "run `kata federation leave " + project.Name + "` first"
+			hint := "run `ntsk federation leave " + project.Name + "` first"
 			if fedErr.Role == db.FederationRoleHub {
 				hint = "remove federation before purging (hub teardown is not yet supported)"
 			}
@@ -336,7 +336,7 @@ func registerProjectsHandlers(humaAPI huma.API, cfg ServerConfig) {
 		if errors.Is(err, db.ErrExternalRootContentOwned) {
 			return nil, api.NewError(409, "external_root_content_owned",
 				"the project contains an active external root binding",
-				"run `kata bridge unbind <issue-ref>` for every bound issue before purging the project", nil)
+				"run `ntsk bridge unbind <issue-ref>` for every bound issue before purging the project", nil)
 		}
 		if err != nil {
 			return nil, internalAPIError(err)
@@ -545,8 +545,8 @@ func resolveProject(ctx context.Context, store db.Storage, alias *api.AliasInput
 	}
 
 	return nil, api.NewError(404, "project_not_initialized",
-		"no .kata.toml ancestor and no git ancestor",
-		`run "kata init" inside a workspace`, nil)
+		"no .ntsk.toml ancestor and no git ancestor",
+		`run "ntsk init" inside a workspace`, nil)
 }
 
 // resolveByAliasInput handles the alias-aware path-free resolve flow.
@@ -576,7 +576,7 @@ func resolveByAliasInput(ctx context.Context, store db.Storage, in *api.AliasInp
 		if project.DeletedAt != nil {
 			return nil, api.NewError(404, "project_not_initialized",
 				"alias "+info.Identity+" points at an archived project",
-				`run "kata init" to bind this workspace to an active project`, nil)
+				`run "ntsk init" to bind this workspace to an active project`, nil)
 		}
 		return &api.ProjectResolveBody{
 			Project: dbProjectToOut(project),
@@ -593,7 +593,7 @@ func resolveByAliasInput(ctx context.Context, store db.Storage, in *api.AliasInp
 	if name == "" {
 		return nil, api.NewError(404, "project_not_initialized",
 			"alias "+info.Identity+" is not registered",
-			`run "kata init" in this workspace`, nil)
+			`run "ntsk init" in this workspace`, nil)
 	}
 	if err := config.ValidateProjectName(name); err != nil {
 		return nil, api.NewError(400, "validation", err.Error(), "", nil)
@@ -602,7 +602,7 @@ func resolveByAliasInput(ctx context.Context, store db.Storage, in *api.AliasInp
 	if errors.Is(err, db.ErrNotFound) {
 		return nil, api.NewError(404, "project_not_initialized",
 			"project "+name+" is not registered",
-			`run "kata init" in this workspace`, nil)
+			`run "ntsk init" in this workspace`, nil)
 	}
 	if err != nil {
 		return nil, internalAPIError(err)
@@ -633,7 +633,7 @@ func resolveByName(ctx context.Context, store db.Storage, name string) (*api.Pro
 	if errors.Is(err, db.ErrNotFound) {
 		return nil, api.NewError(404, "project_not_initialized",
 			"project "+name+" is not registered",
-			`run "kata init" in this workspace`, nil)
+			`run "ntsk init" in this workspace`, nil)
 	}
 	if err != nil {
 		return nil, internalAPIError(err)
@@ -641,9 +641,9 @@ func resolveByName(ctx context.Context, store db.Storage, name string) (*api.Pro
 	return &api.ProjectResolveBody{Project: dbProjectToOut(project)}, nil
 }
 
-// resolveByKataToml returns (body, true, nil) when a .kata.toml binding
+// resolveByKataToml returns (body, true, nil) when a .ntsk.toml binding
 // exists at the workspace root and resolves to a project. Returns
-// (nil, false, nil) when there is no .kata.toml. Surfaces parse errors.
+// (nil, false, nil) when there is no .ntsk.toml. Surfaces parse errors.
 func resolveByKataToml(ctx context.Context, store db.Storage, disc config.DiscoveredPaths) (*api.ProjectResolveBody, bool, error) {
 	if disc.WorkspaceRoot == "" {
 		return nil, false, nil
@@ -671,8 +671,8 @@ func resolveByKataToml(ctx context.Context, store db.Storage, disc config.Discov
 	project, err := store.ProjectByName(ctx, cfgFile.Project.Name)
 	if errors.Is(err, db.ErrNotFound) {
 		return nil, false, api.NewError(404, "project_not_initialized",
-			"project "+cfgFile.Project.Name+" is bound by .kata.toml but not registered",
-			`run "kata init" in this workspace`, nil)
+			"project "+cfgFile.Project.Name+" is bound by .ntsk.toml but not registered",
+			`run "ntsk init" in this workspace`, nil)
 	}
 	if err != nil {
 		return nil, false, internalAPIError(err)
@@ -724,8 +724,8 @@ func resolveByAlias(ctx context.Context, store db.Storage, disc config.Discovere
 	alias, err := store.AliasByIdentity(ctx, info.Identity)
 	if errors.Is(err, db.ErrNotFound) {
 		return nil, api.NewError(404, "project_not_initialized",
-			"no kata project is attached to this workspace",
-			`run "kata init" in this workspace`, nil)
+			"no Tasks project is attached to this workspace",
+			`run "ntsk init" in this workspace`, nil)
 	}
 	if err != nil {
 		return nil, internalAPIError(err)
@@ -903,7 +903,7 @@ func initByName(
 	return body, mutation, created, nil
 }
 
-// readWorkspaceConfig reads .kata.toml only when a workspace root was actually
+// readWorkspaceConfig reads .ntsk.toml only when a workspace root was actually
 // discovered; passing "" to ReadProjectConfig would resolve to the daemon's
 // cwd. Parse errors surface as 400; "missing" returns nil.
 func readWorkspaceConfig(disc config.DiscoveredPaths) (*config.ProjectConfig, error) {
@@ -948,8 +948,8 @@ func upsertProject(ctx context.Context, store db.Storage, name, actor string) (d
 	}
 	if archived, archErr := store.ProjectByNameIncludingArchived(ctx, name); archErr == nil && archived.DeletedAt != nil {
 		return db.Project{}, nil, false, api.NewError(409, "project_archived",
-			"project with this name was archived via `kata projects remove`",
-			`run "kata projects restore `+name+`" or pick a different name`,
+			"project with this name was archived via `ntsk projects remove`",
+			`run "ntsk projects restore `+name+`" or pick a different name`,
 			map[string]any{"name": name, "deleted_at": archived.DeletedAt})
 	}
 	created, event, err := store.CreateProjectAndEvent(ctx, name, actor)

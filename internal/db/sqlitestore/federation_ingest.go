@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 type preparedFederationIngestEvent struct {

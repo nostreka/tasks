@@ -10,7 +10,7 @@ import (
 )
 
 func TestOpenUsesFastSQLitePragmasWhenTestHarnessRequestsIt(t *testing.T) {
-	t.Setenv("KATA_TEST_FAST_SQLITE", "1")
+	t.Setenv("NTSK_TEST_FAST_SQLITE", "1")
 
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "vectors.db")

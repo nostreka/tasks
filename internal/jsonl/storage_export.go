@@ -7,7 +7,7 @@ import (
 	"iter"
 	"strconv"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // exportSnapshotter is implemented by both stores so they

@@ -5,20 +5,20 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
+	"github.com/nostreka/tasks/internal/textsafe"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/textsafe"
 )
 
 func TestRenderLinesSanitizesStoredControlSequences(t *testing.T) {
 	lines, err := RenderLines(
-		"## Steps\n\n- run `kata show`\x1b]2;unsafe\x07",
+		"## Steps\n\n- run `ntsk show`\x1b]2;unsafe\x07",
 		Options{Width: 40},
 	)
 	require.NoError(t, err)
 	got := strings.Join(lines, "\n")
 	assert.Contains(t, textsafe.StripANSI(got), "Steps")
-	assert.Contains(t, textsafe.StripANSI(got), "kata show")
+	assert.Contains(t, textsafe.StripANSI(got), "ntsk show")
 	assert.NotContains(t, got, "unsafe")
 	assert.NotContains(t, got, "## Steps")
 }

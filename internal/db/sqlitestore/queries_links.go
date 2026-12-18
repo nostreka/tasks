@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // CreateLink inserts a links row. Distinct error types let the caller emit
@@ -310,7 +310,7 @@ func relationshipChunkPlaceholders(chunk []int64) (string, []any) {
 
 // LinksByIssue returns every link involving issueID (either endpoint), ordered
 // by id ASC. Used to build the show-issue response and to back the
-// list-then-delete flow used by `kata edit --remove-*`.
+// list-then-delete flow used by `ntsk edit --remove-*`.
 func (d *Store) LinksByIssue(ctx context.Context, issueID int64) ([]db.Link, error) {
 	rows, err := d.QueryContext(ctx,
 		linkSelect+` WHERE from_issue_id = ? OR to_issue_id = ? ORDER BY id ASC`,

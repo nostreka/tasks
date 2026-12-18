@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"go.kenn.io/kata/internal/metadata"
-	"go.kenn.io/kata/internal/similarity"
+	"github.com/nostreka/tasks/internal/metadata"
+	"github.com/nostreka/tasks/internal/similarity"
 )
 
 // Fingerprint returns the lowercase hex SHA-256 of the canonical concatenation

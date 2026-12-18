@@ -4,20 +4,20 @@ last_edited: 2026-08-27
 
 # Connector author contract
 
-Kata external-root connectors are executables that implement the versioned
+Tasks external-root connectors are executables that implement the versioned
 `kata.connector.v1` JSON protocol. Provider-specific credentials and APIs stay
 inside the connector.
 
 This page is the contract for connector authors: the wire protocol, the public
 Go SDK, and the conformance kit. Operators configure connector instances with
-`[[connector]]` tables in `<KATA_HOME>/config.toml` (see the
+`[[connector]]` tables in `<NTSK_HOME>/config.toml` (see the
 [configuration reference](configuration.md)) and manage bindings with the
-`kata connector` and `kata bridge` commands (see the
+`ntsk connector` and `ntsk bridge` commands (see the
 [CLI reference](cli.md#external-root-bridges)).
 
 ## Process and framing
 
-Kata starts one fresh connector process for each RPC. It writes exactly one JSON
+Tasks starts one fresh connector process for each RPC. It writes exactly one JSON
 request to standard input, closes the request stream, and expects exactly one
 JSON response on standard output. Extra JSON, malformed responses, mismatched
 request IDs, an unsupported protocol version, or output beyond the bounded
@@ -74,14 +74,14 @@ All handlers implement these methods:
 
 `publish_comment` is advertised with the `publish_comment` capability. The
 field methods are advertised with `fields`. Compare-and-set field writes are
-advertised separately with `conditional_fields`. Kata rejects a conditional
+advertised separately with `conditional_fields`. Tasks rejects a conditional
 write when the connector does not advertise that capability; it does not retry
 the write without its preconditions. A connector may return a structured
 unsupported error for optional methods whose capability it does not advertise.
 
 Root keys, account identities, connector IDs, actor IDs, comment IDs, field IDs,
-and schema revisions are opaque stable identities. Do not encode Kata issue
-UIDs, refs, project IDs, binding IDs, branches, or other Kata-owned identity
+and schema revisions are opaque stable identities. Do not encode Tasks issue
+UIDs, refs, project IDs, binding IDs, branches, or other Tasks-owned identity
 inside provider metadata. Field descriptor IDs and schema revisions must
 already be canonical: surrounding whitespace is invalid.
 
@@ -148,7 +148,7 @@ subsequent unchanged reads.
 ## Current boundaries
 
 - The external root owns title and body while a binding is active.
-- Kata planning-field mappings are limited to `scheduled_on` and `deadline_on`
+- Tasks planning-field mappings are limited to `scheduled_on` and `deadline_on`
   in protocol v1.
-- Kata uses one process per RPC for isolation and bounded cleanup.
+- Tasks uses one process per RPC for isolation and bounded cleanup.
 - The browser UI has no bridge indicator yet.

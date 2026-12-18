@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	katauid "go.kenn.io/kata/internal/uid"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 const (

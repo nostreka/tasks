@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"fmt"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
 )
 
 // knownOrphanClasses is the ordered list of child tables whose

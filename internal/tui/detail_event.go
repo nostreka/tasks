@@ -53,7 +53,7 @@ var eventDescribers = map[string]eventDescriber{
 }
 
 // linksChangedDesc renders the aggregated issue.links_changed event from
-// the PATCH path (`kata edit`) into a one-line summary that surfaces every
+// the PATCH path (`ntsk edit`) into a one-line summary that surfaces every
 // add/remove direction. Each segment reads as "<verb> <type>:#<short_id>",
 // so a single edit that swaps a parent and adds a related might render
 // as "links: parent #abc4→#def4, +related #f00d".

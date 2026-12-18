@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/shortid"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/shortid"
 )
 
 // resolveIssueRef parses an URL path component {ref} (short_id, qualified

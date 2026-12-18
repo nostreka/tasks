@@ -12,7 +12,7 @@ import (
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 
-	kataclient "go.kenn.io/kata/pkg/client"
+	kataclient "github.com/nostreka/tasks/pkg/client"
 )
 
 type externalRootRequest struct {
@@ -23,18 +23,18 @@ type externalRootRequest struct {
 }
 
 var externalRootToolNames = []string{
-	"kata.bridge_bind",
-	"kata.bridge_pause",
-	"kata.bridge_reconcile",
-	"kata.bridge_resolve_comment",
-	"kata.bridge_resolve_field",
-	"kata.bridge_resume",
-	"kata.bridge_show",
-	"kata.bridge_unbind",
-	"kata.connector_field_map",
-	"kata.connector_field_unmap",
-	"kata.connector_fields",
-	"kata.connectors",
+	"tasks.bridge_bind",
+	"tasks.bridge_pause",
+	"tasks.bridge_reconcile",
+	"tasks.bridge_resolve_comment",
+	"tasks.bridge_resolve_field",
+	"tasks.bridge_resume",
+	"tasks.bridge_show",
+	"tasks.bridge_unbind",
+	"tasks.connector_field_map",
+	"tasks.connector_field_unmap",
+	"tasks.connector_fields",
+	"tasks.connectors",
 }
 
 func TestExternalRootSectionPublishesTypedTools(t *testing.T) {
@@ -45,7 +45,7 @@ func TestExternalRootSectionPublishesTypedTools(t *testing.T) {
 
 	for range 2 {
 		result, err := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-			Name: "kata.load_external_roots", Arguments: map[string]any{},
+			Name: "tasks.load_external_roots", Arguments: map[string]any{},
 		})
 		require.NoError(t, err)
 		require.False(t, result.IsError)
@@ -74,19 +74,19 @@ func TestExternalRootInputSchemasBoundEnumsAndCommentModes(t *testing.T) {
 		byName[tool.Name] = tool
 	}
 
-	mapProperties := schemaObject(t, byName["kata.connector_field_map"].InputSchema)["properties"].(map[string]any)
+	mapProperties := schemaObject(t, byName["tasks.connector_field_map"].InputSchema)["properties"].(map[string]any)
 	require.ElementsMatch(t, []any{"scheduled_on", "deadline_on"}, mapProperties["kata_field"].(map[string]any)["enum"])
 	require.EqualValues(t, 256, mapProperties["external_field"].(map[string]any)["maxLength"])
-	resolveProperties := schemaObject(t, byName["kata.bridge_resolve_field"].InputSchema)["properties"].(map[string]any)
+	resolveProperties := schemaObject(t, byName["tasks.bridge_resolve_field"].InputSchema)["properties"].(map[string]any)
 	require.ElementsMatch(t, []any{"kata", "external"}, resolveProperties["use"].(map[string]any)["enum"])
-	require.Len(t, schemaObject(t, byName["kata.bridge_resolve_comment"].InputSchema)["allOf"], 1)
+	require.Len(t, schemaObject(t, byName["tasks.bridge_resolve_comment"].InputSchema)["allOf"], 1)
 
 	for _, arguments := range []map[string]any{
 		{"ref": "spoke-project#abc4", "action": "adopt"},
 		{"ref": "spoke-project#abc4", "action": "retry", "external_comment_id": "unexpected"},
 	} {
 		called, callErr := session.CallTool(t.Context(), &sdkmcp.CallToolParams{
-			Name: "kata.bridge_resolve_comment", Arguments: arguments,
+			Name: "tasks.bridge_resolve_comment", Arguments: arguments,
 		})
 		require.NoError(t, callErr)
 		require.True(t, called.IsError)
@@ -133,18 +133,18 @@ func TestConnectorToolsUseTypedDaemonRoutes(t *testing.T) {
 		Client: client, Scope: NewAllScope(), Actor: "example-agent", Version: "test-version",
 	})
 
-	listed := callWorkflowTool(t, session, "kata.connectors", map[string]any{})
+	listed := callWorkflowTool(t, session, "tasks.connectors", map[string]any{})
 	require.Len(t, listed["connectors"], 1)
-	status := callWorkflowTool(t, session, "kata.connectors", map[string]any{"instance": " example-connector "})
+	status := callWorkflowTool(t, session, "tasks.connectors", map[string]any{"instance": " example-connector "})
 	require.Len(t, status["connectors"], 1)
-	fields := callWorkflowTool(t, session, "kata.connector_fields", map[string]any{"instance": "example-connector"})
+	fields := callWorkflowTool(t, session, "tasks.connector_fields", map[string]any{"instance": "example-connector"})
 	require.Equal(t, "example-connector", fields["instance"])
 	require.Len(t, fields["fields"], 1)
-	mapped := callWorkflowTool(t, session, "kata.connector_field_map", map[string]any{
+	mapped := callWorkflowTool(t, session, "tasks.connector_field_map", map[string]any{
 		"instance": "example-connector", "kata_field": "scheduled_on", "external_field": "start-date",
 	})
 	require.Equal(t, "example-connector", mapped["instance"])
-	unmapped := callWorkflowTool(t, session, "kata.connector_field_unmap", map[string]any{
+	unmapped := callWorkflowTool(t, session, "tasks.connector_field_unmap", map[string]any{
 		"instance": "example-connector", "kata_field": "scheduled_on",
 	})
 	require.Equal(t, "example-connector", unmapped["instance"])
@@ -196,13 +196,13 @@ func TestBridgeToolsUseScopedIssueRoutesAndServerActor(t *testing.T) {
 		name string
 		args map[string]any
 	}{
-		{name: "kata.bridge_show", args: map[string]any{"ref": "abc4"}},
-		{name: "kata.bridge_reconcile", args: map[string]any{"ref": "abc4"}},
-		{name: "kata.bridge_pause", args: map[string]any{"ref": "abc4", "reason": "operator pause"}},
-		{name: "kata.bridge_resume", args: map[string]any{"ref": "abc4"}},
-		{name: "kata.bridge_resolve_field", args: map[string]any{"ref": "abc4", "kata_field": "scheduled_on", "use": "external"}},
-		{name: "kata.bridge_resolve_comment", args: map[string]any{"ref": "abc4", "action": "adopt", "external_comment_id": "opaque ID/with spaces:%25"}},
-		{name: "kata.bridge_unbind", args: map[string]any{"ref": "abc4"}},
+		{name: "tasks.bridge_show", args: map[string]any{"ref": "abc4"}},
+		{name: "tasks.bridge_reconcile", args: map[string]any{"ref": "abc4"}},
+		{name: "tasks.bridge_pause", args: map[string]any{"ref": "abc4", "reason": "operator pause"}},
+		{name: "tasks.bridge_resume", args: map[string]any{"ref": "abc4"}},
+		{name: "tasks.bridge_resolve_field", args: map[string]any{"ref": "abc4", "kata_field": "scheduled_on", "use": "external"}},
+		{name: "tasks.bridge_resolve_comment", args: map[string]any{"ref": "abc4", "action": "adopt", "external_comment_id": "opaque ID/with spaces:%25"}},
+		{name: "tasks.bridge_unbind", args: map[string]any{"ref": "abc4"}},
 	} {
 		output := callWorkflowTool(t, session, call.name, call.args)
 		require.Equal(t, "spoke-project", output["project"].(map[string]any)["name"])
@@ -249,7 +249,7 @@ func TestBridgeUnbindResolvesArchivedProjectWithinStartupScope(t *testing.T) {
 		Client: client, Scope: scope, Actor: "example-agent", Version: "test-version",
 	})
 
-	output := callWorkflowTool(t, session, "kata.bridge_unbind", map[string]any{"ref": "abc4"})
+	output := callWorkflowTool(t, session, "tasks.bridge_unbind", map[string]any{"ref": "abc4"})
 	require.Equal(t, "archived-project", output["project"].(map[string]any)["name"])
 	require.Equal(t, []externalRootRequest{
 		{Method: http.MethodGet, Path: "/api/v1/projects", Query: "include=archived"},
@@ -431,7 +431,7 @@ func writeExternalRootJSON(t *testing.T, w http.ResponseWriter, value any) {
 func externalConnectorFixture() map[string]any {
 	return map[string]any{
 		"instance_id": "example-connector", "connector_id": "generic.connector", "display_name": "Generic connector",
-		"protocol": "kata.connector/v1", "capabilities": []string{"fields"}, "healthy": true,
+		"protocol": "tasks.connector/v1", "capabilities": []string{"fields"}, "healthy": true,
 	}
 }
 

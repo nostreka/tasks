@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 	kitdaemon "go.kenn.io/kit/daemon"
 )
 
@@ -46,12 +46,12 @@ func (b *safeBuffer) String() string {
 	return b.buf.String()
 }
 
-// TestE2E_Hooks_IssueCreatedTriggersHook spawns a real `kata daemon`
+// TestE2E_Hooks_IssueCreatedTriggersHook spawns a real `ntsk daemon`
 // subprocess, drops a hooks.toml that runs a tiny shell script writing
-// $KATA_EVENT_ID to a marker file, then verifies:
+// $NTSK_EVENT_ID to a marker file, then verifies:
 //   - the marker file appears (the hook actually executed)
 //   - runs.jsonl gained a line with result=ok
-//   - `kata daemon logs --hooks` surfaces the same record
+//   - `ntsk daemon logs --hooks` surfaces the same record
 //
 // Unlike TestSmoke_* (which uses an in-process httptest server), this
 // test exercises the real subprocess wiring: signal handling, runtime
@@ -75,7 +75,7 @@ func TestE2E_Hooks_IssueCreatedTriggersHook(t *testing.T) {
 	createIssueE2E(t, client, url, pid, daemonStderr)
 
 	eventID := waitForMarker(t, dirs.marker, daemonStderr)
-	require.NotEmpty(t, eventID, "KATA_EVENT_ID was empty in marker")
+	require.NotEmpty(t, eventID, "NTSK_EVENT_ID was empty in marker")
 
 	verifyRunsJSONL(t, dirs)
 	verifyDaemonLogsHooks(t, bin, env)
@@ -99,19 +99,19 @@ func newE2EDirs(t *testing.T) e2eDirs {
 	repoDir := t.TempDir()
 	require.NoError(t, runIn(repoDir, "git", "init", "--quiet"))
 	require.NoError(t, runIn(repoDir,
-		"git", "remote", "add", "origin", "https://github.com/wesm/kata-e2e.git"))
+		"git", "remote", "add", "origin", "https://github.com/wesm/ntsk-e2e.git"))
 	// Unix socket paths cap at 104 chars on macOS / 108 on Linux. The
 	// per-test t.TempDir() under macOS's /var/folders blows past that
-	// once /kata/<dbhash>/daemon.sock is appended, so XDG_RUNTIME_DIR
+	// once /ntsk/<dbhash>/daemon.sock is appended, so XDG_RUNTIME_DIR
 	// must be a short path. /tmp is short on both macOS and Linux,
 	// and the cleanup removes the dir when the test ends.
-	xdg, err := os.MkdirTemp("/tmp", "kata-e2e-xdg-")
+	xdg, err := os.MkdirTemp("/tmp", "ntsk-e2e-xdg-")
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = os.RemoveAll(xdg) })
 	return e2eDirs{
 		home:    home,
 		repoDir: repoDir,
-		dbPath:  filepath.Join(home, "kata.db"),
+		dbPath:  filepath.Join(home, "tasks.db"),
 		marker:  filepath.Join(home, "marker.txt"),
 		script:  filepath.Join(home, "hook.sh"),
 		xdgDir:  xdg,
@@ -120,23 +120,23 @@ func newE2EDirs(t *testing.T) e2eDirs {
 
 func (d e2eDirs) env() []string {
 	return append(os.Environ(),
-		"KATA_HOME="+d.home,
-		"KATA_DB="+d.dbPath,
+		"NTSK_HOME="+d.home,
+		"NTSK_DB="+d.dbPath,
 		"XDG_RUNTIME_DIR="+d.xdgDir,
-		"KATA_AUTH_TOKEN=",
-		"KATA_TRUST_PRIVATE_NETWORK=",
-		"KATA_SERVER=",
+		"NTSK_AUTH_TOKEN=",
+		"NTSK_TRUST_PRIVATE_NETWORK=",
+		"NTSK_SERVER=",
 	)
 }
 
-// writeHookScript drops a tiny shell hook that records $KATA_EVENT_ID
+// writeHookScript drops a tiny shell hook that records $NTSK_EVENT_ID
 // to the marker file, plus the hooks.toml that wires the script to
 // issue.created. The script is owner-rwx (0o700) so /bin/sh can run
 // it; gosec's G306 is suppressed because the executable bit is
 // required, not optional.
 func writeHookScript(t *testing.T, d e2eDirs) {
 	t.Helper()
-	body := "#!/bin/sh\nprintf '%s' \"$KATA_EVENT_ID\" > " + shellQuote(d.marker) + "\n"
+	body := "#!/bin/sh\nprintf '%s' \"$NTSK_EVENT_ID\" > " + shellQuote(d.marker) + "\n"
 	//nolint:gosec // G306: hook script needs the executable bit set so /bin/sh can run it.
 	require.NoError(t, os.WriteFile(d.script, []byte(body), 0o700))
 
@@ -155,20 +155,20 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// buildKataBinary compiles `cmd/kata` into a fresh temp dir and returns
+// buildKataBinary compiles `cmd/ntsk` into a fresh temp dir and returns
 // the absolute path. A separate temp dir keeps build artifacts out of
-// $KATA_HOME so the marker file and runs.jsonl can't collide.
+// $NTSK_HOME so the marker file and runs.jsonl can't collide.
 func buildKataBinary(t *testing.T) string {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "kata")
-	build := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-o", bin, "go.kenn.io/kata/cmd/kata") //nolint:gosec // G204: fixed args, test-only
+	bin := filepath.Join(t.TempDir(), "ntsk")
+	build := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-o", bin, "github.com/nostreka/tasks/cmd/ntsk") //nolint:gosec // G204: fixed args, test-only
 	var stderr bytes.Buffer
 	build.Stderr = &stderr
-	require.NoErrorf(t, build.Run(), "go build kata: %s", stderr.String())
+	require.NoErrorf(t, build.Run(), "go build ntsk: %s", stderr.String())
 	return bin
 }
 
-// startDaemon spawns `kata daemon start --foreground` in its own process group and
+// startDaemon spawns `ntsk daemon start --foreground` in its own process group and
 // registers a t.Cleanup that SIGTERMs (then SIGKILLs after 2s) so a
 // stuck daemon never leaks across tests. The captured stderr buffer is
 // returned so failure paths can include daemon logs in their messages.
@@ -285,7 +285,7 @@ func pingDaemon(client *http.Client) bool {
 }
 
 // newUnixTransport builds an *http.Transport whose DialContext targets
-// a Unix socket. Mirrors cmd/kata/client.go's helper of the same name.
+// a Unix socket. Mirrors cmd/ntsk/client.go's helper of the same name.
 func newUnixTransport(path string) *http.Transport {
 	return &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
@@ -382,7 +382,7 @@ func verifyRunsJSONL(t *testing.T, d e2eDirs) {
 	require.Equal(t, "ok", rec["result"], "first run record should be result=ok: %v", rec)
 }
 
-// verifyDaemonLogsHooks runs `kata daemon logs --hooks` as a subprocess
+// verifyDaemonLogsHooks runs `ntsk daemon logs --hooks` as a subprocess
 // and checks that it surfaces the run record. This proves the
 // file-direct read path (orderedRunsFiles) works without daemon
 // roundtrips, which is the design intent of `daemon logs --hooks`.

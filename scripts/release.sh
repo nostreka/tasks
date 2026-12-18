@@ -103,4 +103,4 @@ git push origin "$tag"
 
 printf '\n'
 printf 'Release %s created and pushed successfully.\n' "$tag"
-printf 'GitHub Actions will build and publish the release.\n'
+printf 'This repository has no release workflow.\n'

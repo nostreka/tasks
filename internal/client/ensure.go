@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/version"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/version"
 	kitdaemon "go.kenn.io/kit/daemon"
 )
 
@@ -73,8 +73,8 @@ type RunningDaemon struct {
 }
 
 const (
-	daemonServiceName       = "kata"
-	skipDaemonVersionEnvVar = "KATA_SKIP_DAEMON_VERSION_CHECK"
+	daemonServiceName       = "ntsk"
+	skipDaemonVersionEnvVar = "NTSK_SKIP_DAEMON_VERSION_CHECK"
 	daemonStartupWait       = 30 * time.Second
 )
 
@@ -98,7 +98,7 @@ var (
 // Test callers can short-circuit discovery by stashing a base URL on ctx
 // under BaseURLKey{}.
 //
-// .kata.local.toml discovery walks upward from CWD. Commands that
+// .ntsk.local.toml discovery walks upward from CWD. Commands that
 // target a specific workspace via --workspace should call
 // EnsureRunningInWorkspace instead so the walk anchors to the
 // targeted workspace.
@@ -115,7 +115,7 @@ func EnsureRunningTarget(ctx context.Context) (RunningDaemon, error) {
 
 // EnsureRunningTargetInWorkspace is the workspace-aware form of
 // EnsureRunningTarget. It preserves endpoint-source metadata while anchoring
-// .kata.local.toml discovery to workspaceStart.
+// .ntsk.local.toml discovery to workspaceStart.
 func EnsureRunningTargetInWorkspace(
 	ctx context.Context, workspaceStart string,
 ) (RunningDaemon, error) {
@@ -124,10 +124,10 @@ func EnsureRunningTargetInWorkspace(
 
 // EnsureRunningInWorkspace is the workspace-aware variant of
 // EnsureRunning. workspaceStart is the absolute path to begin the
-// .kata.local.toml walk from; pass "" to fall back to CWD. Empty is
+// .ntsk.local.toml walk from; pass "" to fall back to CWD. Empty is
 // the right value when no --workspace flag is in play; non-empty is
-// required so that running `kata --workspace /repo create ...` from
-// outside the repo still picks up /repo/.kata.local.toml's [server]
+// required so that running `ntsk --workspace /repo create ...` from
+// outside the repo still picks up /repo/.ntsk.local.toml's [server]
 // override instead of falling through to local auto-start.
 func EnsureRunningInWorkspace(ctx context.Context, workspaceStart string) (string, error) {
 	resolved, err := EnsureResolvedInWorkspace(ctx, workspaceStart)
@@ -155,7 +155,7 @@ func LocateRunningTargetInWorkspace(ctx context.Context, workspaceStart string) 
 }
 
 // EnsureLocalRunning returns a live local daemon's base URL, ignoring
-// KATA_SERVER and .kata.local.toml remote overrides. Named "local" TUI
+// NTSK_SERVER and .ntsk.local.toml remote overrides. Named "local" TUI
 // daemon entries use this so selecting local never silently resolves to
 // a configured shared daemon.
 func EnsureLocalRunning(ctx context.Context) (string, error) {
@@ -316,12 +316,12 @@ func autoStart(ctx context.Context, dataDir string) (RunningDaemon, error) {
 	if err := checkDaemonStateForEnsure(dataDir); err != nil {
 		if errors.Is(err, os.ErrPermission) {
 			return RunningDaemon{}, fmt.Errorf(
-				"auto-start daemon: cannot write Kata state directory %s: %w; "+
+				"auto-start daemon: cannot write Tasks state directory %s: %w; "+
 					"check filesystem permissions or sandbox access and retry",
 				dataDir, err,
 			)
 		}
-		return RunningDaemon{}, fmt.Errorf("auto-start daemon: cannot write Kata state directory %s: %w", dataDir, err)
+		return RunningDaemon{}, fmt.Errorf("auto-start daemon: cannot write Tasks state directory %s: %w", dataDir, err)
 	}
 	if logw := daemonLogWriter(dataDir); logw != nil {
 		defer func() { _ = logw.Close() }() // child keeps its own handle after Start
@@ -353,7 +353,7 @@ func autoStart(ctx context.Context, dataDir string) (RunningDaemon, error) {
 	if unreachable != nil {
 		return RunningDaemon{}, unreachable
 	}
-	return RunningDaemon{}, fmt.Errorf("daemon failed to start within %s; inspect kata daemon status and kata daemon logs", daemonStartupWait)
+	return RunningDaemon{}, fmt.Errorf("daemon failed to start within %s; inspect ntsk daemon status and ntsk daemon logs", daemonStartupWait)
 }
 
 func localRunningDaemon(baseURL, address string) RunningDaemon {

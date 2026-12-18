@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/metadata"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/metadata"
 )
 
 // ReadyIssues returns actionable open issues that have no active blocker.

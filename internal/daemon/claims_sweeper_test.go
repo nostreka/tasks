@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/testenv"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/testenv"
 )
 
 func TestTimedClaimSweeperExpiresOnlyHubClaimsAndFansOutEvents(t *testing.T) {
@@ -136,7 +136,7 @@ func TestTimedClaimSweeperSkipsArchivedHubBindings(t *testing.T) {
 func TestTimedClaimSweeperRunReportsPassErrorsToOnError(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "kata.db"))
+	store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	require.NoError(t, store.Close())
 	errCh := make(chan error, 1)

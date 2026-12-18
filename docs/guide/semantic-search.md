@@ -1,13 +1,13 @@
 # Semantic search
 
-By default `kata search` is lexical: it matches the words you type against issue
+By default `ntsk search` is lexical: it matches the words you type against issue
 titles, bodies, and comments. That misses issues that describe the same problem
 in different words — the case that matters most when an agent searches before
 creating a duplicate. Semantic search adds a vector (embedding) leg so a query
 like "auth redirect duplicates" can surface an issue titled "Login callback
 double-submits on Safari" even though they share no keywords.
 
-Semantic search is **opt-in**. With no embedding endpoint configured, `kata
+Semantic search is **opt-in**. With no embedding endpoint configured, `ntsk
 search` behaves exactly as before and the daemon makes no network calls. This
 page explains how to turn it on and how it behaves; for the exact config fields
 see [Configuration](../reference/configuration.md#semantic-search), and for the
@@ -28,8 +28,8 @@ Results are merged with reciprocal rank fusion, so an issue that ranks well in
 either leg surfaces, and an issue that ranks well in both rises to the top.
 
 Embeddings are produced by an **OpenAI-compatible `/embeddings` endpoint** that
-you point kata at. That can be a local runtime (Ollama, LM Studio, or a
-llama.cpp server) or a hosted provider (OpenAI, Voyage, and others) — kata only
+you point ntsk at. That can be a local runtime (Ollama, LM Studio, or a
+llama.cpp server) or a hosted provider (OpenAI, Voyage, and others) — ntsk only
 speaks the wire format and never bundles a model.
 
 ## Enabling it
@@ -41,7 +41,7 @@ speaks the wire format and never bundles a model.
    ollama pull nomic-embed-text
    ```
 
-2. Add a `[search.embeddings]` block to `<KATA_HOME>/config.toml`:
+2. Add a `[search.embeddings]` block to `<NTSK_HOME>/config.toml`:
 
    ```toml
    [search.embeddings]
@@ -59,14 +59,14 @@ speaks the wire format and never bundles a model.
    keep background embedding batches below that limit. Leave them unset for
    the existing count-only batching behavior.
 
-3. Restart the daemon (or start it — `kata` will pick up the config). It begins
+3. Restart the daemon (or start it — `ntsk` will pick up the config). It begins
    embedding existing issues in the background immediately.
 
 4. Confirm it is live and watch the backfill drain. The reconciler state is in
    the `embeddings` object of the JSON health response:
 
    ```sh
-   kata health --json   # see the "embeddings" object: backlog, last_success_at
+   ntsk health --json   # see the "embeddings" object: backlog, last_success_at
    ```
 
 That is the whole setup. New and edited issues are embedded automatically from
@@ -74,7 +74,7 @@ then on.
 
 ## Search modes
 
-`kata search` takes three mutually exclusive flags; with none of them it runs in
+`ntsk search` takes three mutually exclusive flags; with none of them it runs in
 **auto** mode:
 
 | Mode | Flag | Behavior |
@@ -108,7 +108,7 @@ vector (so the vector leg may rank it on the old text) until the reconciler
 re-embeds it; the lexical leg already reflects the new text in the same results.
 Either way the staleness is brief and bounded by reconciler lag.
 
-You can watch the reconciler in `kata health --json` under `embeddings`:
+You can watch the reconciler in `ntsk health --json` under `embeddings`:
 
 - `configured` — whether an endpoint is set;
 - `embedded` — how many issues are embedded at their current revision for the
@@ -159,12 +159,12 @@ stale `last_success_at` are the signal in that case.
 
 Each stored vector belongs to a generation keyed by a fingerprint of the
 model, dimensionality, and text recipe it was produced under. If you switch
-`model`, `dims`, or `fingerprint_salt`, kata builds a new generation in the
+`model`, `dims`, or `fingerprint_salt`, ntsk builds a new generation in the
 background. While that backfill runs, the vector leg is **unavailable** —
 queries embedded under the new model cannot be scored against the old
 generation's vectors, so auto mode serves labeled degraded lexical results
 and explicit `--hybrid`/`--semantic` requests return 503. Lexical search is
-unaffected throughout. When the new generation finishes filling, kata cuts
+unaffected throughout. When the new generation finishes filling, ntsk cuts
 over to it automatically, semantic results resume, and the old generation's
 storage is reclaimed. If you keep the same model name but its weights changed
 underneath you (for example a re-pulled Ollama tag), bump `fingerprint_salt`
@@ -180,11 +180,11 @@ API key is only ever sent to the configured `base_url` origin.
 Embeddings are local derived state and **do not federate**: each daemon embeds
 only what it stores, and no vectors are sent to or pulled from federated hubs.
 SQLite keeps them in a sidecar database; PostgreSQL keeps them in pgvector
-tables in its selected Kata schema when that optional extension is installed.
+tables in its selected Tasks schema when that optional extension is installed.
 They are not included in JSONL
 [backup/export](../operations/backup-restore.md) — a restore or a storage-format
 upgrade re-embeds from scratch rather than carrying vectors forward. Archives
-exported by older kata versions that still contain
+exported by older ntsk versions that still contain
 embedding records import cleanly: those records are skipped and the
 reconciler rebuilds the vectors.
 

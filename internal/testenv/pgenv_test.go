@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // register pgx driver as "pgx"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 // TestNewPostgresContainerReturnsUsableDSN proves the helper starts a
@@ -37,7 +37,7 @@ func TestExplicitPostgresServiceCreatesIsolatedDatabase(t *testing.T) {
 	ctx := context.Background()
 	baseDSN, baseCleanup := testenv.NewPostgresContainer(t, ctx)
 	t.Cleanup(baseCleanup)
-	t.Setenv("KATA_TEST_POSTGRES_DSN", baseDSN)
+	t.Setenv("NTSK_TEST_POSTGRES_DSN", baseDSN)
 
 	isolatedDSN, isolatedCleanup := testenv.NewPostgresContainer(t, ctx)
 	t.Cleanup(isolatedCleanup)

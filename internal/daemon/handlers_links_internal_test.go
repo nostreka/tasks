@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // chainParentStore fakes ParentOf over a synthetic parent chain

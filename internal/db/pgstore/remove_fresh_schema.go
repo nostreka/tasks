@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // RemoveFreshSchema removes the default schema only when it is still the exact

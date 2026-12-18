@@ -9,10 +9,10 @@ import (
 	"sort"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/metadata"
-	"go.kenn.io/kata/internal/shortid"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/metadata"
+	"github.com/nostreka/tasks/internal/shortid"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 const issueColumns = `i.id, i.uid, i.project_id, p.uid, i.short_id, i.title, i.body, i.status,

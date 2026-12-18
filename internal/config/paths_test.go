@@ -7,17 +7,17 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 )
 
-// setupTestHome creates an isolated KATA_HOME for the test and returns its
+// setupTestHome creates an isolated NTSK_HOME for the test and returns its
 // path. Using t.TempDir keeps parallel tests from colliding on a shared dir.
 func setupTestHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
+	t.Setenv("NTSK_HOME", home)
 	return home
 }
 
@@ -30,18 +30,18 @@ func TestKataHome_PrefersEnvOverDefault(t *testing.T) {
 }
 
 func TestKataHome_DefaultsToUserHomeDotKata(t *testing.T) {
-	t.Setenv("KATA_HOME", "")
+	t.Setenv("NTSK_HOME", "")
 	home, err := os.UserHomeDir()
 	require.NoError(t, err)
 
 	got, err := config.KataHome()
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(home, ".kata"), got)
+	assert.Equal(t, filepath.Join(home, ".ntsk"), got)
 }
 
 func TestKataDB_PrefersEnvOverHomeJoin(t *testing.T) {
 	home := setupTestHome(t)
-	t.Setenv("KATA_DB", filepath.Join(home, "custom.db"))
+	t.Setenv("NTSK_DB", filepath.Join(home, "custom.db"))
 
 	got, err := config.KataDB()
 	require.NoError(t, err)
@@ -50,29 +50,29 @@ func TestKataDB_PrefersEnvOverHomeJoin(t *testing.T) {
 
 func TestKataDB_DefaultsToHomeKataDB(t *testing.T) {
 	home := setupTestHome(t)
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_DB", "")
 
 	got, err := config.KataDB()
 	require.NoError(t, err)
-	assert.Equal(t, filepath.Join(home, "kata.db"), got)
+	assert.Equal(t, filepath.Join(home, "tasks.db"), got)
 }
 
 func TestKataDB_DelegatesToKataDSN_EnvDSN(t *testing.T) {
-	t.Setenv("KATA_HOME", t.TempDir())
-	t.Setenv("KATA_DSN", "postgres://db/kata")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", t.TempDir())
+	t.Setenv("NTSK_DSN", "postgres://db/kata")
+	t.Setenv("NTSK_DB", "")
 
 	got, err := config.KataDB()
 	require.NoError(t, err)
 	assert.Equal(t, "postgres://db/kata", got,
-		"KataDB must now resolve through KataDSN so KATA_DSN reaches the same callers")
+		"KataDB must now resolve through KataDSN so NTSK_DSN reaches the same callers")
 }
 
 func TestKataDB_DelegatesToKataDSN_StorageDSN(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("KATA_HOME", home)
-	t.Setenv("KATA_DSN", "")
-	t.Setenv("KATA_DB", "")
+	t.Setenv("NTSK_HOME", home)
+	t.Setenv("NTSK_DSN", "")
+	t.Setenv("NTSK_DB", "")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"),
 		[]byte("[storage]\ndsn = \"postgres://from-toml/kata\"\n"), 0o600))
 
@@ -82,8 +82,8 @@ func TestKataDB_DelegatesToKataDSN_StorageDSN(t *testing.T) {
 }
 
 func TestDBHash_StableTwelveLowerHex(t *testing.T) {
-	a := config.DBHash("/Users/foo/.kata/kata.db")
-	b := config.DBHash("/Users/foo/.kata/kata.db")
+	a := config.DBHash("/Users/foo/.kata/tasks.db")
+	b := config.DBHash("/Users/foo/.kata/tasks.db")
 	c := config.DBHash("/Users/foo/.kata/other.db")
 
 	assert.Len(t, a, 12)
@@ -255,11 +255,11 @@ func clearPostgresRoutingEnv(t *testing.T) {
 
 func TestRuntimeDir_NamespaceIsDBHashUnderHome(t *testing.T) {
 	home := setupTestHome(t)
-	t.Setenv("KATA_DB", filepath.Join(home, "kata.db"))
+	t.Setenv("NTSK_DB", filepath.Join(home, "tasks.db"))
 
 	got, err := config.RuntimeDir()
 	require.NoError(t, err)
-	hash := config.DBHash(filepath.Join(home, "kata.db"))
+	hash := config.DBHash(filepath.Join(home, "tasks.db"))
 	assert.Equal(t, filepath.Join(home, "runtime", hash), got)
 }
 

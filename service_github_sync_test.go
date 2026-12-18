@@ -1,4 +1,4 @@
-package kata
+package tasks
 
 import (
 	"bytes"
@@ -11,15 +11,15 @@ import (
 	"testing"
 	"time"
 
+	internalconfig "github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/githubsync"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	internalconfig "go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/githubsync"
 )
 
 func TestServiceGitHubSyncConfigDrivesHandlersAndRunner(t *testing.T) {
-	t.Setenv("KATA_GITHUB_SYNC_ALLOWED_HOSTS", "github.example")
+	t.Setenv("NTSK_GITHUB_SYNC_ALLOWED_HOSTS", "github.example")
 	fetcher := &serviceGitHubFetcher{
 		repositoryCalls: make(chan githubsync.Binding, 2),
 	}

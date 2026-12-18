@@ -1,4 +1,4 @@
-// Package web serves the embedded Kata browser application.
+// Package web serves the embedded Tasks browser application.
 package web
 
 import (

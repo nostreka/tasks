@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 const apiTokenSelect = `SELECT id, token_hash, actor, name, created_at, last_used_at, revoked_at FROM api_tokens` //nolint:gosec // SQL column name, not a credential.

@@ -22,16 +22,16 @@ type NameChoice struct {
 	Name string
 }
 
-// ErrNameConflict signals that an existing .kata.toml declares a name
+// ErrNameConflict signals that an existing .ntsk.toml declares a name
 // different from the one the caller supplied. Callers must require an
 // explicit replace=true to override.
-var ErrNameConflict = errors.New(".kata.toml declares a different project name")
+var ErrNameConflict = errors.New(".ntsk.toml declares a different project name")
 
 // ErrNoNameSource signals that no project name could be derived: there is no
-// .kata.toml, no caller-supplied name, and no workspace root.
+// .ntsk.toml, no caller-supplied name, and no workspace root.
 var ErrNoNameSource = errors.New("cannot derive project name outside a workspace")
 
-// PickInitName decides the project name for kata init.
+// PickInitName decides the project name for ntsk init.
 func PickInitName(ctx context.Context, disc DiscoveredPaths, tomlCfg *ProjectConfig, inputName string, replace bool) (NameChoice, error) {
 	inputName = strings.TrimSpace(inputName)
 	switch {
@@ -93,8 +93,8 @@ func DeriveProjectName(ctx context.Context, d DiscoveredPaths) (string, error) {
 	return "", ErrNoNameSource
 }
 
-// WriteDestination returns the directory where .kata.toml should be
-// written for a kata init invocation: workspace root if discovered,
+// WriteDestination returns the directory where .ntsk.toml should be
+// written for a ntsk init invocation: workspace root if discovered,
 // else git root, else the absolute start path.
 func WriteDestination(disc DiscoveredPaths, startPath string) string {
 	if disc.WorkspaceRoot != "" {
@@ -107,9 +107,9 @@ func WriteDestination(disc DiscoveredPaths, startPath string) string {
 }
 
 // DiscoveredPaths is the result of walking upward from a start path.
-// Both fields may be empty (no .kata.toml and no .git ancestor).
+// Both fields may be empty (no .ntsk.toml and no .git ancestor).
 type DiscoveredPaths struct {
-	WorkspaceRoot string // first ancestor with .kata.toml (inclusive)
+	WorkspaceRoot string // first ancestor with .ntsk.toml (inclusive)
 	GitRoot       string // first ancestor with .git (inclusive)
 }
 
@@ -120,8 +120,8 @@ type AliasInfo struct {
 }
 
 // DiscoverPaths walks upward from startPath looking for .git (G), then for
-// .kata.toml (W). Both lookups are inclusive of startPath itself. When a git
-// root exists, it bounds the .kata.toml lookup so configuration outside the
+// .ntsk.toml (W). Both lookups are inclusive of startPath itself. When a git
+// root exists, it bounds the .ntsk.toml lookup so configuration outside the
 // repository cannot capture paths within it. Lexical traversal is used only
 // when its nearest Git root resolves to the physical Git root; differing roots
 // stay on the physical repository side. A lexical Git boundary is retained
@@ -146,7 +146,7 @@ func DiscoverPaths(startPath string) (DiscoveredPaths, error) {
 		return DiscoveredPaths{}, fmt.Errorf("resolve symlinks %s: %w", abs, err)
 	}
 	// If the start path is a file, walk from its parent directory so we don't
-	// stat <file>/.kata.toml (which fails with ENOTDIR rather than not-found).
+	// stat <file>/.ntsk.toml (which fails with ENOTDIR rather than not-found).
 	lexicalWalkRoot := abs
 	physicalWalkRoot := resolved
 	if !info.IsDir() {

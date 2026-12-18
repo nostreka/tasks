@@ -9,9 +9,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/activity"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
 )
 
 type expiryBoundaryStore struct {
@@ -60,7 +60,7 @@ func TestTimedClaimSweeperSkipsPassWhenDrainAdmissionIsClosed(t *testing.T) {
 
 func TestTimedClaimSweeperRetriesImmediatelyWhenDrainAdmissionReopens(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	store, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	store, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 
@@ -111,7 +111,7 @@ func TestTimedClaimSweeperWaitsForCancellationAfterTerminalDrainDenial(t *testin
 
 func TestTimedClaimSweeperForksBlockedIdleLeaseForCausedHook(t *testing.T) {
 	ctx := context.Background()
-	store, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "kata.db"))
+	store, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, store.Close()) })
 

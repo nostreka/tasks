@@ -1,0 +1,409 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"sync/atomic"
+	"testing"
+
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/testenv"
+	"github.com/nostreka/tasks/internal/testfix"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestCreate_PrintsIssueShortIDInQuietMode(t *testing.T) {
+	env, dir := setupCLIEnv(t)
+	out := runCLI(t, env, dir, "--quiet", "create", "first issue", "--body", "details")
+	// Quiet mode emits the new issue's short_id as the only output.
+	assert.NotEmpty(t, out)
+	assert.NotContains(t, out, "\n", "quiet mode must emit a single line")
+}
+
+func TestCreate_AgentOutput(t *testing.T) {
+	env, dir := setupCLIEnv(t)
+
+	out := runCLI(t, env, dir, "--agent", "create", "first issue")
+
+	assert.Regexp(t, `(?m)^OK create \S+`, out)
+	assert.Contains(t, out, `Issue: `)
+	assert.Contains(t, out, `Status: open`)
+}
+
+func TestCreate_WithInitialLabelsAndParent(t *testing.T) {
+	env, dir := setupCLIEnv(t)
+	pid := resolvePIDViaHTTP(t, env.URL, dir)
+	parent := createIssue(t, env, pid, "parent-issue")
+	blocker := createIssue(t, env, pid, "blocker")
+
+	out := runCLI(t, env, dir, "create", "child",
+		"--label", "bug", "--label", "needs-review",
+		"--parent", parent,
+		"--blocks", blocker,
+		"--owner", "alice",
+	)
+	assert.Contains(t, out, "child")
+
+	// Decode the created issue's short_id from the create response so we
+	// can fetch and assert on its persisted state.
+	type createResp struct {
+		Issue struct {
+			ShortID string `json:"short_id"`
+		} `json:"issue"`
+	}
+	jsonOut := runCLI(t, env, dir, "--json", "create", "child2",
+		"--label", "bug",
+		"--parent", parent,
+		"--blocks", blocker,
+		"--owner", "alice",
+	)
+	var resp createResp
+	require.NoError(t, json.Unmarshal([]byte(jsonOut), &resp))
+
+	b := fetchIssueViaHTTP(t, env, pid, resp.Issue.ShortID)
+	require.NotNil(t, b.Issue.Owner)
+	assert.Equal(t, "alice", *b.Issue.Owner)
+
+	gotLabels := make([]string, 0, len(b.Labels))
+	for _, l := range b.Labels {
+		gotLabels = append(gotLabels, l.Label)
+	}
+	assert.Contains(t, gotLabels, "bug")
+
+	var sawParent, sawBlocks bool
+	for _, l := range b.Links {
+		switch l.Type {
+		case "parent":
+			if l.From.ShortID == resp.Issue.ShortID && l.To.ShortID == parent {
+				sawParent = true
+			}
+		case "blocks":
+			if l.From.ShortID == resp.Issue.ShortID && l.To.ShortID == blocker {
+				sawBlocks = true
+			}
+		}
+	}
+	assert.True(t, sawParent, "parent link from new issue to parent must be persisted")
+	assert.True(t, sawBlocks, "blocks link from new issue to blocker must be persisted")
+}
+
+// TestCreate_WithBlockedByAndRelated covers the new repeatable link flags
+// added by the relationship-flag consolidation. `--blocked-by R` records
+// "this new issue is blocked by R" — i.e. the link runs FROM R TO the new
+// issue. `--related R` records the symmetric tie.
+func TestCreate_WithBlockedByAndRelated(t *testing.T) {
+	env, dir := setupCLIEnv(t)
+	pid := resolvePIDViaHTTP(t, env.URL, dir)
+	blocker := createIssue(t, env, pid, "blocker")
+	peer := createIssue(t, env, pid, "peer")
+
+	type createResp struct {
+		Issue struct {
+			ShortID string `json:"short_id"`
+		} `json:"issue"`
+	}
+	out := runCLI(t, env, dir, "--json", "create", "child",
+		"--blocked-by", blocker,
+		"--related", peer,
+	)
+	var resp createResp
+	require.NoError(t, json.Unmarshal([]byte(out), &resp))
+
+	b := fetchIssueViaHTTP(t, env, pid, resp.Issue.ShortID)
+
+	var sawBlockedBy, sawRelated bool
+	for _, l := range b.Links {
+		switch l.Type {
+		case "blocks":
+			if l.From.ShortID == blocker && l.To.ShortID == resp.Issue.ShortID {
+				sawBlockedBy = true
+			}
+		case "related":
+			if (l.From.ShortID == peer && l.To.ShortID == resp.Issue.ShortID) ||
+				(l.From.ShortID == resp.Issue.ShortID && l.To.ShortID == peer) {
+				sawRelated = true
+			}
+		}
+	}
+	assert.True(t, sawBlockedBy, "blocks link from blocker to new issue (blocked-by) must be persisted")
+	assert.True(t, sawRelated, "related link between peer and new issue must be persisted")
+}
+
+func TestCreate_WithIdempotencyKeyReusesOnRepeat(t *testing.T) {
+	env, dir := setupCLIEnv(t)
+
+	// First call.
+	first := runCLI(t, env, dir, "--quiet", "create",
+		"first issue", "--idempotency-key", "K1")
+	assert.NotEmpty(t, first)
+
+	// Repeat with the same key + same fingerprint → reuse, same short_id.
+	resetFlags(t)
+	second := runCLI(t, env, dir, "--quiet", "create",
+		"first issue", "--idempotency-key", "K1")
+	assert.Equal(t, first, second, "same key + fingerprint must return existing issue short_id")
+}
+
+func TestCreate_AgentOutputIdempotencyReuse(t *testing.T) {
+	env, dir := setupCLIEnv(t)
+
+	runCLI(t, env, dir, "--agent", "create", "first issue", "--idempotency-key", "K")
+	resetFlags(t)
+	second := runCLI(t, env, dir, "--agent", "create", "first issue", "--idempotency-key", "K")
+
+	assert.Contains(t, second, "reused=true changed=false")
+}
+
+// TestCreate_IdempotentReuseHumanModeOmitsLinksSummary pins that a
+// create whose Idempotency-Key matched a prior issue (changed=false)
+// does NOT print a synthetic `links: +parent ...` summary in human
+// mode — nothing was mutated on this call, so reporting "links
+// applied" would mislead the operator.
+func TestCreate_IdempotentReuseHumanModeOmitsLinksSummary(t *testing.T) {
+	env, dir := setupCLIEnv(t)
+	pid := resolvePIDViaHTTP(t, env.URL, dir)
+	parent := createIssue(t, env, pid, "parent")
+
+	// First create with a parent link.
+	first := runCLI(t, env, dir, "create",
+		"child", "--parent", parent, "--idempotency-key", "K2")
+	assert.Contains(t, first, "links: +parent "+parent,
+		"sanity: the original create echoes the link summary")
+
+	// Second call with the same key → daemon returns the existing issue
+	// with changed=false. The synthesized links summary must NOT print.
+	resetFlags(t)
+	second := runCLI(t, env, dir, "create",
+		"child", "--parent", parent, "--idempotency-key", "K2")
+	assert.NotContains(t, second, "links:",
+		"idempotent reuse must not synthesize a links summary: %q", second)
+}
+
+func TestCreate_ForceNewBypassesLookalike(t *testing.T) {
+	env, dir := setupCLIEnv(t)
+	first := createIssueViaHTTP(t, env, dir, "fix login crash on Safari")
+
+	// Without --force-new the daemon would 409 on look-alike. With it, a new
+	// issue lands with a fresh short_id.
+	second := runCLI(t, env, dir, "--quiet", "create",
+		"fix login crash Safari", "--force-new")
+	assert.NotEmpty(t, second)
+	assert.NotEqual(t, first, second)
+}
+
+// TestResolveProjectID_PropagatesParseError guards against a malformed
+// .ntsk.toml silently falling through to a start_path request. In
+// remote-client mode the daemon cannot stat the client path, so the
+// failure mode would be a confusing "stat: no such file" instead of
+// the actual "broken .ntsk.toml" the user can fix. The fix-it error
+// must surface client-side without ever calling the daemon.
+func TestResolveProjectID_PropagatesParseError(t *testing.T) {
+	resetFlags(t)
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".ntsk.toml"), //nolint:gosec // test fixture mode matches production
+		[]byte("not = valid = toml ==="), 0o644))
+
+	var called atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {
+		called.Add(1)
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := resolveProjectID(context.Background(), srv.URL, dir)
+	require.Error(t, err)
+	assert.Zero(t, called.Load(), "client must reject parse errors before reaching the daemon")
+}
+
+// TestResolveProjectID_FallsBackOnMissingConfig confirms the missing
+// case still works: when no .ntsk.toml exists, the request goes
+// through with start_path so the daemon can resolve via its own
+// filesystem walk (local-mode behavior).
+func TestResolveProjectID_FallsBackOnMissingConfig(t *testing.T) {
+	resetFlags(t)
+	dir := t.TempDir() // no .ntsk.toml
+
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bs, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(bs, &got)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"project":{"id":42}}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	id, err := resolveProjectID(context.Background(), srv.URL, dir)
+	require.NoError(t, err)
+	assert.EqualValues(t, 42, id)
+	assert.Equal(t, dir, got["start_path"])
+	_, hasName := got["name"]
+	assert.False(t, hasName, "no .ntsk.toml means no project name in the request")
+}
+
+// TestResolveProjectID_SendsNameAndAliasForWorkspaceConfig is the
+// regression coverage for issue #35: when .ntsk.toml is readable, the
+// client must derive {name, alias} locally and send a path-free
+// request. The daemon's alias-first repair runs against the supplied
+// alias, not against a daemon-side filesystem walk that fails on
+// remote clients (the bug 12ced3a introduced by collapsing the
+// project_identity branch into the always-start_path fallthrough).
+func TestResolveProjectID_SendsNameAndAliasForWorkspaceConfig(t *testing.T) {
+	resetFlags(t)
+	dir := testfix.InitGitRepo(t)
+	require.NoError(t, config.WriteProjectConfig(dir, "project-name"))
+
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bs, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(bs, &got)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"project":{"id":42,"name":"project-name"}}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	id, err := resolveProjectID(context.Background(), srv.URL, dir)
+	require.NoError(t, err)
+	assert.EqualValues(t, 42, id)
+	assert.Equal(t, "project-name", got["name"], "name from .ntsk.toml must be sent")
+	alias, ok := got["alias"].(map[string]any)
+	require.True(t, ok, "alias must be sent alongside name so daemon can do alias-first repair")
+	assert.NotEmpty(t, alias["identity"])
+	assert.NotEmpty(t, alias["kind"])
+	_, hasStartPath := got["start_path"]
+	assert.False(t, hasStartPath, "request must be path-free so remote daemons can resolve without stat'ing client paths")
+}
+
+// TestResolveProjectID_SendsAliasOnlyForGitWorkspaceWithoutKataToml
+// covers the case where the workspace has a git root but no
+// .ntsk.toml: the client sends alias metadata alone. The daemon must
+// not derive a project name from the git remote and create-by-
+// convention (resolve is strict; init owns that path).
+func TestResolveProjectID_SendsAliasOnlyForGitWorkspaceWithoutKataToml(t *testing.T) {
+	resetFlags(t)
+	dir := testfix.InitGitRepo(t)
+
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bs, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(bs, &got)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"project":{"id":42,"name":"x"}}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := resolveProjectID(context.Background(), srv.URL, dir)
+	require.NoError(t, err)
+	alias, ok := got["alias"].(map[string]any)
+	require.True(t, ok, "git workspace must yield an alias even without .ntsk.toml")
+	assert.NotEmpty(t, alias["identity"])
+	_, hasName := got["name"]
+	assert.False(t, hasName, "resolve must not derive a project name from git remote (init owns by-convention)")
+	_, hasStartPath := got["start_path"]
+	assert.False(t, hasStartPath)
+}
+
+// TestResolveProjectID_ExplicitProjectFlagSendsNameOnly covers the
+// --project override: when the caller targets a project explicitly,
+// alias-first repair must not run (it could redirect away from the
+// caller's chosen project). Name-only is the strict-target contract.
+func TestResolveProjectID_ExplicitProjectFlagSendsNameOnly(t *testing.T) {
+	resetFlags(t)
+	dir := testfix.InitGitRepo(t)
+	require.NoError(t, config.WriteProjectConfig(dir, "in-toml"))
+
+	flags.Project = "explicit"
+
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bs, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(bs, &got)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"project":{"id":42,"name":"explicit"}}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := resolveProjectID(context.Background(), srv.URL, dir)
+	require.NoError(t, err)
+	assert.Equal(t, "explicit", got["name"])
+	_, hasAlias := got["alias"]
+	assert.False(t, hasAlias, "--project must send name only — no alias-first repair")
+	_, hasStartPath := got["start_path"]
+	assert.False(t, hasStartPath)
+}
+
+// TestCreate_CrossProjectLinkViaQualifiedRef pins the create-path echo and
+// show rendering for cross-project link flags. A `ntsk create` in hub-project
+// with `--blocks spoke-project#<sid>` must:
+//
+//  1. Succeed (exit 0).
+//  2. Echo the qualified ref in the create one-liner — the synthetic echo peer
+//     is fabricated by stringSliceToPeers (empty Project, ShortID =
+//     "spoke-project#<sid>"), so peerRefForDisplay falls back to ShortID and
+//     renders the qualified string verbatim.
+//  3. `ntsk show` the new issue and confirm the foreign peer renders qualified
+//     from wire data (daemon populates Project/QualifiedID on the response).
+func TestCreate_CrossProjectLinkViaQualifiedRef(t *testing.T) {
+	env := testenv.New(t)
+	hubDir := initBoundWorkspace(t, env.URL, "https://github.com/example/hub-project.git")
+	spokeDir := initBoundWorkspace(t, env.URL, "https://github.com/example/spoke-project.git")
+	spokePID := resolvePIDViaHTTP(t, env.URL, spokeDir)
+
+	foreignPeer := createIssue(t, env, spokePID, "foreign-peer")
+	qualifiedRef := "spoke-project#" + foreignPeer
+
+	// Step 1+2: create in hub-project with --blocks spoke-project#<sid>.
+	// The create echo one-liner must contain the qualified ref.
+	createOut := runCLI(t, env, hubDir, "create", "hub-subject", "--blocks", qualifiedRef)
+	assert.Contains(t, createOut, qualifiedRef,
+		"create one-liner must render foreign peer qualified (echo path):\n%s", createOut)
+
+	// Decode the new issue's short_id from the quiet create response.
+	subjectShortID := runCLI(t, env, hubDir, "--quiet", "create", "hub-subject2", "--blocks", qualifiedRef)
+	require.NotEmpty(t, subjectShortID)
+
+	// Step 3: ntsk show must render the foreign peer qualified from wire data.
+	showOut := runCLI(t, env, hubDir, "show", subjectShortID)
+	assert.Contains(t, showOut, qualifiedRef,
+		"show output must render foreign peer qualified (wire path):\n%s", showOut)
+
+	// Confirm the link was actually persisted: spoke issue must show blocks entry.
+	spokeFetched := fetchIssueViaHTTP(t, env, spokePID, foreignPeer)
+	var sawBlockedBy bool
+	for _, l := range spokeFetched.Links {
+		if l.Type == "blocks" && l.To.ShortID == foreignPeer {
+			sawBlockedBy = true
+		}
+	}
+	assert.True(t, sawBlockedBy, "spoke issue must have a blocks link targeting it from hub")
+}
+
+// TestResolveProjectID_RewritesStaleKataToml mirrors what the daemon
+// used to do in resolveByKataToml: when the canonical project name on
+// the daemon differs from the local .ntsk.toml (project was renamed
+// daemon-side), the client rewrites the file to the canonical name.
+// In remote-client mode the daemon cannot reach the client's
+// filesystem, so this repair must happen on the client.
+func TestResolveProjectID_RewritesStaleKataToml(t *testing.T) {
+	resetFlags(t)
+	dir := testfix.InitGitRepo(t)
+	require.NoError(t, config.WriteProjectConfig(dir, "stale-name"))
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"project":{"id":42,"name":"canonical-name"}}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	_, err := resolveProjectID(context.Background(), srv.URL, dir)
+	require.NoError(t, err)
+
+	cfg, _, err := config.FindProjectConfig(dir)
+	require.NoError(t, err)
+	assert.Equal(t, "canonical-name", cfg.Project.Name,
+		"stale .ntsk.toml must be rewritten to the daemon's canonical project name")
+}

@@ -12,9 +12,9 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/metadata"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/metadata"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // composeCreateMetadata validates the initial metadata map against

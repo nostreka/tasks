@@ -1,6 +1,6 @@
 # Contributing
 
-kata is a Go project with a local daemon, CLI, TUI, SQLite store, JSONL
+ntsk is a Go project with a local daemon, CLI, TUI, SQLite store, JSONL
 import/export path, and federation tests. Keep changes small, verified, and
 documented.
 
@@ -8,7 +8,7 @@ documented.
 
 | Path | Responsibility |
 | --- | --- |
-| `cmd/kata` | CLI commands and output modes. |
+| `cmd/ntsk` | CLI commands and output modes. |
 | `internal/daemon` | HTTP routes, daemon runtime, auth, SSE, federation routes. |
 | `internal/db` | Storage contract, backend implementations, schemas, projections, events, queries, federation state. |
 | `internal/embedding` | OpenAI-compatible embeddings client and text recipe (storage-free). |
@@ -61,10 +61,10 @@ make web-dev
 
 `web-dev` builds the repository binary without installing it and creates an
 owned temporary home, workspace, and database beneath the ignored
-`.kata-web-dev/` directory. Vite serves `http://127.0.0.1:5173` and proxies API
+`.ntsk-web-dev/` directory. Vite serves `http://127.0.0.1:5173` and proxies API
 and event-stream requests to that isolated daemon using the same configured
 origin, browser-session, CSRF, and SSE policy as production. It does not add a
-development authentication or Origin bypass. Set `KATA_WEB_DEV_PORT` to use a
+development authentication or Origin bypass. Set `NTSK_WEB_DEV_PORT` to use a
 different Vite port.
 
 Run the static, unit, and real proxy checks with:
@@ -78,16 +78,8 @@ make web-e2e
 The browser check creates a real session inside its isolated run; it
 does not use an installed daemon or a developer database.
 
-Before release packaging, run:
-
-```sh
-make web-build web-assets-check web-embed
-make web-release-check
-```
-
-`web-release-check` builds a full Kata binary and refuses the harmless Go-only
-asset stub or an incomplete production graph. Published archives must all use
-the same validated embedded distribution.
+The browser build is optional. [Nostreka packages](packaging.md) use the
+checked-in stub. Do not stage web assets for `make build` or `make install`.
 
 Federation-specific checks:
 
@@ -153,10 +145,10 @@ When changing behavior:
 Do not leave accepted repository changes uncommitted at the end of a task.
 Do not squash or amend history unless explicitly asked.
 
-When closing kata issues, close with a substantive message and typed evidence:
+When closing ntsk issues, close with a substantive message and typed evidence:
 
 ```sh
-kata close abc4 --done \
+ntsk close abc4 --done \
   --message "Updated docs for remote daemon auth and verified docs-check passes." \
   --commit <sha> \
   --test "make docs-check"

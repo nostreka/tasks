@@ -19,8 +19,8 @@ import (
 
 var postgresDatabaseCounter atomic.Uint64
 
-const postgresAutoContainerEnv = "KATA_TEST_POSTGRES_AUTO_CONTAINER"
-const plainPostgresDSNEnv = "KATA_TEST_PLAIN_POSTGRES_DSN"
+const postgresAutoContainerEnv = "NTSK_TEST_POSTGRES_AUTO_CONTAINER"
+const plainPostgresDSNEnv = "NTSK_TEST_PLAIN_POSTGRES_DSN"
 
 // NewPostgresContainer starts a pgvector-enabled PostgreSQL 17 container, waits for it to
 // become ready, and returns the DSN string plus a cleanup function. Callers
@@ -39,7 +39,7 @@ const plainPostgresDSNEnv = "KATA_TEST_PLAIN_POSTGRES_DSN"
 //nolint:revive // t is the canonical first arg for testing helpers
 func NewPostgresContainer(t *testing.T, ctx context.Context) (string, func()) {
 	return newPostgresContainer(
-		ctx, t, "pgvector/pgvector:pg17", os.Getenv("KATA_TEST_POSTGRES_DSN"),
+		ctx, t, "pgvector/pgvector:pg17", os.Getenv("NTSK_TEST_POSTGRES_DSN"),
 	)
 }
 
@@ -49,7 +49,7 @@ func NewPostgresContainer(t *testing.T, ctx context.Context) (string, func()) {
 //nolint:revive // t is the canonical first arg for testing helpers
 func NewPostgresWithPgvectorContainer(t *testing.T, ctx context.Context) (string, func()) {
 	dsn, cleanup := newPostgresContainer(
-		ctx, t, "pgvector/pgvector:pg17", os.Getenv("KATA_TEST_POSTGRES_DSN"),
+		ctx, t, "pgvector/pgvector:pg17", os.Getenv("NTSK_TEST_POSTGRES_DSN"),
 	)
 	if err := installTestPgvector(ctx, dsn); err != nil {
 		cleanup()
@@ -78,13 +78,13 @@ func newPostgresContainer(
 		return newIsolatedPostgresDatabase(ctx, t, baseDSN)
 	}
 	if skipAutomaticPostgresContainer(runtime.GOOS, baseDSN, os.Getenv(postgresAutoContainerEnv)) {
-		t.Skip("automatic PostgreSQL testcontainers are disabled; use KATA_TEST_POSTGRES_DSN to run PostgreSQL tests")
+		t.Skip("automatic PostgreSQL testcontainers are disabled; use NTSK_TEST_POSTGRES_DSN to run PostgreSQL tests")
 	}
 	container, err := postgres.Run(ctx,
 		image,
 		postgres.WithDatabase("kata_test"),
-		postgres.WithUsername("kata"),
-		postgres.WithPassword("kata"),
+		postgres.WithUsername("ntsk"),
+		postgres.WithPassword("ntsk"),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("database system is ready to accept connections").
 				WithOccurrence(2).
@@ -129,16 +129,16 @@ func newIsolatedPostgresDatabase(ctx context.Context, t *testing.T, baseDSN stri
 	t.Helper()
 	u, err := url.Parse(baseDSN)
 	if err != nil {
-		t.Fatalf("parse KATA_TEST_POSTGRES_DSN: %v", err)
+		t.Fatalf("parse NTSK_TEST_POSTGRES_DSN: %v", err)
 	}
 	databaseName := fmt.Sprintf("kata_ci_%d_%d", os.Getpid(), postgresDatabaseCounter.Add(1))
 	admin, err := sql.Open("pgx", baseDSN)
 	if err != nil {
-		t.Fatalf("open KATA_TEST_POSTGRES_DSN: %v", err)
+		t.Fatalf("open NTSK_TEST_POSTGRES_DSN: %v", err)
 	}
 	if err := admin.PingContext(ctx); err != nil {
 		_ = admin.Close()
-		t.Fatalf("connect KATA_TEST_POSTGRES_DSN: %v", err)
+		t.Fatalf("connect NTSK_TEST_POSTGRES_DSN: %v", err)
 	}
 	if _, err := admin.ExecContext(ctx, `CREATE DATABASE "`+databaseName+`"`); err != nil {
 		_ = admin.Close()

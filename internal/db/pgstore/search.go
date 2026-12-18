@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // SearchFTS returns issues that contain all normalized query terms.

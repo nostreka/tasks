@@ -1,4 +1,4 @@
-# Kata hosted mode (`$PORT` convention)
+# Tasks hosted mode (`$PORT` convention)
 
 When no `--listen` flag and no config `listen` are set, the daemon binds
 `0.0.0.0:$PORT` if `PORT` is in the environment. This is the contract
@@ -7,20 +7,20 @@ Engine, and other PaaS runtimes all follow: the platform picks a port,
 injects it via `PORT`, and expects the process to bind every interface
 at `0.0.0.0:$PORT`.
 
-The auto-start child sets `KATA_AUTOSTART=1` so a stray `PORT` on a
+The auto-start child sets `NTSK_AUTOSTART=1` so a stray `PORT` on a
 developer's machine does not flip implicit local daemons onto wildcard
 TCP.
 
 ## Required environment
 
-- `KATA_AUTH_TOKEN=<token>` plus `KATA_TRUST_PRIVATE_NETWORK=1`. Without
+- `NTSK_AUTH_TOKEN=<token>` plus `NTSK_TRUST_PRIVATE_NETWORK=1`. Without
   both, the daemon refuses the non-loopback bind — the platform
   terminates TLS upstream, so the operator must explicitly assert trust
   in the container's network path.
-- `KATA_HOME` must point at a writable path (e.g. `/tmp/kata`); the
+- `NTSK_HOME` must point at a writable path (e.g. `/tmp/ntsk`); the
   daemon writes runtime files and the SQLite DB under it. Local
   container disk is ephemeral, so data does not survive instance
-  recycling unless `KATA_HOME` is backed by a mounted volume or shared
+  recycling unless `NTSK_HOME` is backed by a mounted volume or shared
   storage.
 
 ## Health probes
@@ -35,5 +35,5 @@ drain, within a shared 25s budget for handlers, background workers, and hooks.
 
 ## Single-instance assumption
 
-kata assumes one daemon per DB; deploying multiple hosted instances
+ntsk assumes one daemon per DB; deploying multiple hosted instances
 without shared storage gives each its own state.

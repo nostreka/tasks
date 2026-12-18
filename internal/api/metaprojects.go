@@ -1,6 +1,6 @@
 package api
 
-import "go.kenn.io/kata/internal/db"
+import "github.com/nostreka/tasks/internal/db"
 
 type ListMetaprojectsRequest struct{}
 

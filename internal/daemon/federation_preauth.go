@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 const federationIngestPathSuffix = "/federation/events:ingest"

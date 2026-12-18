@@ -21,30 +21,30 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const productionWebMarker = `<meta name="kata-web-distribution" content="production"`
-const webReleaseCheckEnv = "KATA_RUN_WEB_RELEASE_CHECK"
+const productionWebMarker = `<meta name="ntsk-web-distribution" content="production"`
+const webReleaseCheckEnv = "NTSK_RUN_WEB_RELEASE_CHECK"
 
 func TestWebReleaseEnvironmentReplacesInheritedDaemonTargets(t *testing.T) {
 	env := webReleaseEnvironment([]string{
 		"PATH=/example/bin",
-		"KATA_HOME=/srv/kata",
-		"KATA_DB=/srv/kata/kata.db",
-		"KATA_DSN=postgres://daemon.example/kata",
-		"KATA_CONFIG=/srv/kata/config.toml",
-		"KATA_SERVER=https://daemon.example",
-		"KATA_WORKSPACE=/srv/example-workspace",
-		"KATA_AUTH_TOKEN=secret-value",
+		"NTSK_HOME=/srv/ntsk",
+		"NTSK_DB=/srv/ntsk/tasks.db",
+		"NTSK_DSN=postgres://daemon.example/ntsk",
+		"NTSK_CONFIG=/srv/ntsk/config.toml",
+		"NTSK_SERVER=https://daemon.example",
+		"NTSK_WORKSPACE=/srv/example-workspace",
+		"NTSK_AUTH_TOKEN=secret-value",
 		"PORT=8080",
-	}, "/tmp/kata-web/home", "/tmp/kata-web/workspace")
+	}, "/tmp/ntsk-web/home", "/tmp/ntsk-web/workspace")
 
 	assertEnvironmentValue(t, env, "PATH", "/example/bin")
-	assertEnvironmentValue(t, env, "KATA_HOME", "/tmp/kata-web/home")
-	assertEnvironmentValue(t, env, "KATA_DB", "/tmp/kata-web/home/kata.db")
-	assertEnvironmentValue(t, env, "KATA_WORKSPACE", "/tmp/kata-web/workspace")
-	assertEnvironmentValue(t, env, "KATA_AUTH_TOKEN", "")
-	assertEnvironmentValue(t, env, "KATA_SERVER", "")
-	assertEnvironmentMissing(t, env, "KATA_DSN")
-	assertEnvironmentMissing(t, env, "KATA_CONFIG")
+	assertEnvironmentValue(t, env, "NTSK_HOME", "/tmp/ntsk-web/home")
+	assertEnvironmentValue(t, env, "NTSK_DB", "/tmp/ntsk-web/home/tasks.db")
+	assertEnvironmentValue(t, env, "NTSK_WORKSPACE", "/tmp/ntsk-web/workspace")
+	assertEnvironmentValue(t, env, "NTSK_AUTH_TOKEN", "")
+	assertEnvironmentValue(t, env, "NTSK_SERVER", "")
+	assertEnvironmentMissing(t, env, "NTSK_DSN")
+	assertEnvironmentMissing(t, env, "NTSK_CONFIG")
 	assertEnvironmentMissing(t, env, "PORT")
 }
 
@@ -69,8 +69,8 @@ func TestReleaseBinaryContainsValidatedWebUI(t *testing.T) {
 	build.Stderr = &buildLog
 	require.NoErrorf(t, build.Run(), "stage validated web assets: %s", buildLog.String())
 
-	bin := filepath.Join(t.TempDir(), "kata")
-	compile := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-trimpath", "-buildvcs=false", "-o", bin, "./cmd/kata") //nolint:gosec // fixed build arguments and test-owned output
+	bin := filepath.Join(t.TempDir(), "ntsk")
+	compile := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-trimpath", "-buildvcs=false", "-o", bin, "./cmd/ntsk") //nolint:gosec // fixed build arguments and test-owned output
 	compile.Dir = repositoryRoot
 	compile.Env = os.Environ()
 	buildLog.Reset()
@@ -110,15 +110,15 @@ func TestReleaseBinaryContainsValidatedWebUI(t *testing.T) {
 
 	index := releaseGET(t, client, origin+"/")
 	require.Contains(t, index, productionWebMarker)
-	require.NotContains(t, index, "Kata UI assets are not built")
+	require.NotContains(t, index, "Tasks UI assets are not built")
 	assetPath := regexp.MustCompile(`(?:src|href)="(/assets/[^"]+)"`).FindStringSubmatch(index)
 	require.Len(t, assetPath, 2, "production index must reference a built asset")
 	releaseGET(t, client, origin+assetPath[1])
-	require.Contains(t, releaseGET(t, client, origin+"/kata?view=all-open"), productionWebMarker)
+	require.Contains(t, releaseGET(t, client, origin+"/ntsk?view=all-open"), productionWebMarker)
 
 	waitForWebRuntime(t, home, origin, stderr)
 	sessionResponse := releaseJSON(t, client, http.MethodPost, origin+"/api/v1/ui/session/local",
-		map[string]string{"return_path": "/kata?view=all-open"}, map[string]string{"Origin": origin})
+		map[string]string{"return_path": "/ntsk?view=all-open"}, map[string]string{"Origin": origin})
 	var session struct {
 		Session string `json:"session"`
 	}
@@ -138,13 +138,13 @@ func TestReleaseBinaryContainsValidatedWebUI(t *testing.T) {
 
 func webReleaseEnvironment(inherited []string, home, workspace string) []string {
 	blocked := map[string]bool{
-		"KATA_HOME":       true,
-		"KATA_DSN":        true,
-		"KATA_DB":         true,
-		"KATA_CONFIG":     true,
-		"KATA_SERVER":     true,
-		"KATA_WORKSPACE":  true,
-		"KATA_AUTH_TOKEN": true,
+		"NTSK_HOME":       true,
+		"NTSK_DSN":        true,
+		"NTSK_DB":         true,
+		"NTSK_CONFIG":     true,
+		"NTSK_SERVER":     true,
+		"NTSK_WORKSPACE":  true,
+		"NTSK_AUTH_TOKEN": true,
 		"PORT":            true,
 	}
 	env := make([]string, 0, len(inherited)+5)
@@ -155,11 +155,11 @@ func webReleaseEnvironment(inherited []string, home, workspace string) []string 
 		}
 	}
 	return append(env,
-		"KATA_HOME="+home,
-		"KATA_WORKSPACE="+workspace,
-		"KATA_DB="+filepath.Join(home, "kata.db"),
-		"KATA_AUTH_TOKEN=",
-		"KATA_SERVER=",
+		"NTSK_HOME="+home,
+		"NTSK_WORKSPACE="+workspace,
+		"NTSK_DB="+filepath.Join(home, "tasks.db"),
+		"NTSK_AUTH_TOKEN=",
+		"NTSK_SERVER=",
 	)
 }
 

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 // digestActor is the per-actor slice in the digest response: totals plus a
@@ -198,7 +198,7 @@ func TestDigest_RepeatedActorFiltersIncludeEveryActor(t *testing.T) {
 // owner, and links supplied at issue creation are folded into digest totals
 // and per-issue actions. CreateIssue does not emit separate
 // issue.labeled/assigned/linked events for create-time state — without payload
-// mining the digest would silently undercount common `kata create --label
+// mining the digest would silently undercount common `ntsk create --label
 // bug --owner alice --blocks 7` activity.
 func TestDigest_CountsCreateTimeLabelsOwnerLinks(t *testing.T) {
 	env := testenv.New(t)
@@ -285,11 +285,11 @@ func TestDigest_CreateTimeBlockedByEmitsBlockedByAction(t *testing.T) {
 }
 
 // TestDigest_BlockedByRemovedIsPlainUnlink pins the digest's actor
-// semantics for `kata edit X --remove-blocked-by Y`. From X's POV, X is
+// semantics for `ntsk edit X --remove-blocked-by Y`. From X's POV, X is
 // not actively unblocking anyone — X is becoming unblocked. The digest
 // must record a plain unlink (Unlinked total + per-issue Unlinked
 // action) without crediting X with UnblocksOthers or bumping Unblocked.
-// The mirror operation, `kata edit Y --remove-blocks X`, still credits
+// The mirror operation, `ntsk edit Y --remove-blocks X`, still credits
 // Y with unblocking.
 func TestDigest_BlockedByRemovedIsPlainUnlink(t *testing.T) {
 	env := testenv.New(t)

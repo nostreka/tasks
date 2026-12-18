@@ -1,6 +1,6 @@
-// Package client resolves a running kata daemon and builds matching
-// *http.Clients for both unix-socket and tcp endpoints. Both the kata CLI
-// (cmd/kata) and the kata TUI (internal/tui) consume this so the discovery
+// Package client resolves a running ntsk daemon and builds matching
+// *http.Clients for both unix-socket and tcp endpoints. Both the ntsk CLI
+// (cmd/ntsk) and the ntsk TUI (internal/tui) consume this so the discovery
 // rules — runtime-file scan, alive-pid filter, /ping handshake, magic
 // http://kata.invalid base URL for unix transport — stay in one place.
 package client
@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/daemon"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/daemon"
 	kitdaemon "go.kenn.io/kit/daemon"
 )
 
@@ -29,7 +29,7 @@ const UnixBase = "http://kata.invalid"
 const (
 	// HTTPTimeoutEnvVar configures non-streaming request and configured-remote
 	// probe budgets.
-	HTTPTimeoutEnvVar = "KATA_HTTP_TIMEOUT"
+	HTTPTimeoutEnvVar = "NTSK_HTTP_TIMEOUT"
 
 	// DefaultHTTPTimeout is the normal non-streaming request and
 	// configured-remote probe budget.

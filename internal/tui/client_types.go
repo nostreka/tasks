@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 // Issue is a strict subset of the daemon's wire shape. Labels rides on
@@ -102,13 +102,13 @@ func (f ListFilter) values() url.Values {
 }
 
 // CreateInitialLinkBody requests a link created atomically with a new
-// issue. ToRef is a short_id, qualified short_id ("kata#abc4"), or a
+// issue. ToRef is a short_id, qualified short_id ("ntsk#abc4"), or a
 // 26-char ULID; the daemon resolves it to the target issue at request
 // time.
 //
 // Incoming reverses direction for type=blocks: when true, the new issue
 // is the link's "to" side (i.e. the new issue is BLOCKED BY the named
-// target — the `kata create --blocked-by N` shape). Default (false)
+// target — the `ntsk create --blocked-by N` shape). Default (false)
 // leaves the new issue as the link's "from" side (`--blocks N`).
 // Rejected by the daemon for type=parent (no inverse parent direction
 // is exposed) and meaningless for type=related (which is symmetric).

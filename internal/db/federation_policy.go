@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	katauid "go.kenn.io/kata/internal/uid"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // NewFederationToken returns a cryptographically random enrollment secret.

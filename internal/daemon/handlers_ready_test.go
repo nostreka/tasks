@@ -3,10 +3,10 @@ package daemon_test
 import (
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 // readyResp is the decoded shape of a /ready response body, narrowed to the
@@ -66,7 +66,7 @@ func TestReady_UnownedAndOwnerMutuallyExclusive(t *testing.T) {
 }
 
 // TestReady_HydratesLabels pins that ready rows carry attached labels the
-// way list rows do, so `kata ready` human output can render label chips.
+// way list rows do, so `ntsk ready` human output can render label chips.
 func TestReady_HydratesLabels(t *testing.T) {
 	env := testenv.New(t)
 	pid := initLocalWorkspace(t, env, "kata")

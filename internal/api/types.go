@@ -1,11 +1,11 @@
-// Package api defines the request/response DTOs for the kata daemon HTTP API.
+// Package api defines the request/response DTOs for the ntsk daemon HTTP API.
 package api //nolint:revive // package name "api" is fixed by Plan 1 §4 wire-types layout.
 
 import (
 	"cmp"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // PingResponse mirrors the cheapest liveness response.
@@ -251,7 +251,7 @@ type ProjectOut struct {
 //     alias.identity; on miss it falls back to Name (if supplied) and
 //     attaches the alias on first-seen. Resolve is strict — the daemon
 //     never creates a project on alias miss, so a git-only client whose
-//     alias is unregistered gets a 404 (run "kata init").
+//     alias is unregistered gets a 404 (run "ntsk init").
 //  2. Name (without Alias): strict path-free name lookup.
 //  3. StartPath: legacy local-daemon flow that walks the daemon's
 //     filesystem from the client-supplied path. Only useful when the
@@ -285,7 +285,7 @@ type AliasInput struct {
 	Kind     string `json:"kind" doc:"\"git\" or \"local\""`
 }
 
-// InitProjectRequest is POST /api/v1/projects (used by `kata init`).
+// InitProjectRequest is POST /api/v1/projects (used by `ntsk init`).
 //
 // Two modes:
 //
@@ -869,7 +869,7 @@ type CreateLinkRequest struct {
 // always populated (0.2.0): links may span projects, so a bare short_id
 // is ambiguous without them. ShortID stays bare — it never carries a
 // "project#" prefix. Status carries the peer issue's own status (0.9.0)
-// so clients (e.g. `kata list` human output) can render a blocked glyph
+// so clients (e.g. `ntsk list` human output) can render a blocked glyph
 // without an extra per-peer lookup.
 type LinkPeer struct {
 	UID         string `json:"uid"`

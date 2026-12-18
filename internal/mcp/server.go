@@ -1,4 +1,4 @@
-// Package mcpserver exposes Kata issue operations through MCP.
+// Package mcpserver exposes Tasks issue operations through MCP.
 package mcpserver
 
 import (
@@ -13,8 +13,8 @@ import (
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"golang.org/x/time/rate"
 
-	"go.kenn.io/kata/internal/storageadmin"
-	kataclient "go.kenn.io/kata/pkg/client"
+	"github.com/nostreka/tasks/internal/storageadmin"
+	kataclient "github.com/nostreka/tasks/pkg/client"
 )
 
 const catalogTTL = 5 * time.Minute
@@ -25,7 +25,7 @@ const (
 	toolCallConcurrency = 8
 )
 
-// Options fixes the Kata daemon scope and actor for one MCP process.
+// Options fixes the Tasks daemon scope and actor for one MCP process.
 type Options struct {
 	Client            *kataclient.Client
 	LongRunningClient *kataclient.Client
@@ -41,7 +41,7 @@ type Options struct {
 // New creates a tools-only MCP server for one startup project scope.
 func New(options Options) (*sdkmcp.Server, error) {
 	if options.Client == nil {
-		return nil, errors.New("kata API client is required")
+		return nil, errors.New("ntsk API client is required")
 	}
 	if options.LongRunningClient == nil {
 		options.LongRunningClient = options.Client
@@ -62,10 +62,10 @@ func New(options Options) (*sdkmcp.Server, error) {
 		options.ProjectName = projects[0].Name
 	}
 	if strings.TrimSpace(options.Actor) == "" {
-		return nil, errors.New("kata actor is required")
+		return nil, errors.New("ntsk actor is required")
 	}
 	if strings.TrimSpace(options.Version) == "" {
-		return nil, errors.New("kata server version is required")
+		return nil, errors.New("ntsk server version is required")
 	}
 
 	scopeDescription := "startup project scope"
@@ -73,12 +73,12 @@ func New(options Options) (*sdkmcp.Server, error) {
 		scopeDescription = "project " + options.ProjectName
 	}
 	server := sdkmcp.NewServer(&sdkmcp.Implementation{
-		Name:        "kata",
-		Title:       "Kata issue tracker",
-		Description: "Scoped Kata data and administration tools for coding agents.",
+		Name:        "tasks",
+		Title:       "Nostreka Tasks",
+		Description: "Scoped Tasks data and administration tools for coding agents.",
 		Version:     options.Version,
 	}, &sdkmcp.ServerOptions{
-		Instructions: "Use Kata to search before creating work, claim actionable issues, record progress, and close only with evidence. All tools are fixed to " + scopeDescription + " and actor " + options.Actor + ".",
+		Instructions: "Use Tasks to search before creating work, claim actionable issues, record progress, and close only with evidence. All tools are fixed to " + scopeDescription + " and actor " + options.Actor + ".",
 		Capabilities: &sdkmcp.ServerCapabilities{
 			Tools: &sdkmcp.ToolCapabilities{ListChanged: true},
 		},
@@ -133,41 +133,41 @@ func cacheHintsMiddleware(next sdkmcp.MethodHandler) sdkmcp.MethodHandler {
 func registerIssueDiscoveryTools(server *sdkmcp.Server, handlers toolHandlers) {
 	read := toolHints(true, false, false)
 	searchRead := toolHints(true, false, true)
-	addTool(server, "kata.graph", "Issue graph", "Read the bounded reachable relationship graph for one issue.", read, handlers.graph)
-	addTool(server, "kata.labels", "List labels", "List labels already used in the selected project scope with issue counts.", read, handlers.labels)
-	addTool(server, "kata.list", "List issues", "List compact issue summaries in the selected project scope with bounded filters.", read, handlers.list)
-	addTool(server, "kata.next", "Next issue", "Select the highest-priority ready issue.", read, handlers.next)
-	addTool(server, "kata.ready", "List ready issues", "List open issues with no open blocking predecessor in the selected project scope.", read, handlers.ready)
-	addTool(server, "kata.search", "Search issues", "Search titles, bodies, and comments before creating duplicate work.", searchRead, handlers.search)
-	addTool(server, "kata.show", "Show issue", "Read one issue with its body, metadata, relationships, and a bounded comment history.", read, handlers.show)
+	addTool(server, "tasks.graph", "Issue graph", "Read the bounded reachable relationship graph for one issue.", read, handlers.graph)
+	addTool(server, "tasks.labels", "List labels", "List labels already used in the selected project scope with issue counts.", read, handlers.labels)
+	addTool(server, "tasks.list", "List issues", "List compact issue summaries in the selected project scope with bounded filters.", read, handlers.list)
+	addTool(server, "tasks.next", "Next issue", "Select the highest-priority ready issue.", read, handlers.next)
+	addTool(server, "tasks.ready", "List ready issues", "List open issues with no open blocking predecessor in the selected project scope.", read, handlers.ready)
+	addTool(server, "tasks.search", "Search issues", "Search titles, bodies, and comments before creating duplicate work.", searchRead, handlers.search)
+	addTool(server, "tasks.show", "Show issue", "Read one issue with its body, metadata, relationships, and a bounded comment history.", read, handlers.show)
 }
 
 func registerIssueMutationTools(server *sdkmcp.Server, handlers toolHandlers) {
 	additive := toolHints(false, false, false)
 	mutating := toolHints(false, true, false)
-	addTool(server, "kata.claim", "Claim issue", "Claim an issue for the bound actor. Without force the call fails when another owner already holds it; force replaces that owner.", mutating, handlers.claim)
-	addTool(server, "kata.comment", "Add comment", "Append a progress or context comment using a required idempotency key.", additive, handlers.comment)
-	addTool(server, "kata.create", "Create issue", "Create project work after searching for duplicates. A stable idempotency key is required.", additive, handlers.create)
-	addTool(server, "kata.edit", "Edit issue", "Edit issue fields, ownership, priority, and relationship deltas atomically.", mutating, handlers.edit)
-	addTool(server, "kata.edit_comment", "Edit comment", "Replace one comment body as the startup actor.", mutating, handlers.editComment)
-	addTool(server, "kata.move", "Move issue", "Move an issue to another in-scope project while preserving its UID and relationships.", mutating, handlers.move)
-	addTool(server, "kata.set_deadline", "Set deadline", "Set or clear an issue deadline. Values accept a date, local date-time, or RFC 3339 UTC instant ending in Z.", mutating, handlers.setDeadline)
-	addTool(server, "kata.set_label", "Set label presence", "Ensure that a label is present or absent on an issue.", mutating, handlers.setLabel)
-	addTool(server, "kata.set_metadata", "Patch metadata", "Patch issue metadata; JSON null removes a key. An optional revision makes the write conditional.", mutating, handlers.setMetadata)
-	addTool(server, "kata.set_schedule", "Set schedule", "Set or clear an issue schedule gate. Values accept a date, local date-time, or RFC 3339 UTC instant ending in Z.", mutating, handlers.setSchedule)
+	addTool(server, "tasks.claim", "Claim issue", "Claim an issue for the bound actor. Without force the call fails when another owner already holds it; force replaces that owner.", mutating, handlers.claim)
+	addTool(server, "tasks.comment", "Add comment", "Append a progress or context comment using a required idempotency key.", additive, handlers.comment)
+	addTool(server, "tasks.create", "Create issue", "Create project work after searching for duplicates. A stable idempotency key is required.", additive, handlers.create)
+	addTool(server, "tasks.edit", "Edit issue", "Edit issue fields, ownership, priority, and relationship deltas atomically.", mutating, handlers.edit)
+	addTool(server, "tasks.edit_comment", "Edit comment", "Replace one comment body as the startup actor.", mutating, handlers.editComment)
+	addTool(server, "tasks.move", "Move issue", "Move an issue to another in-scope project while preserving its UID and relationships.", mutating, handlers.move)
+	addTool(server, "tasks.set_deadline", "Set deadline", "Set or clear an issue deadline. Values accept a date, local date-time, or RFC 3339 UTC instant ending in Z.", mutating, handlers.setDeadline)
+	addTool(server, "tasks.set_label", "Set label presence", "Ensure that a label is present or absent on an issue.", mutating, handlers.setLabel)
+	addTool(server, "tasks.set_metadata", "Patch metadata", "Patch issue metadata; JSON null removes a key. An optional revision makes the write conditional.", mutating, handlers.setMetadata)
+	addTool(server, "tasks.set_schedule", "Set schedule", "Set or clear an issue schedule gate. Values accept a date, local date-time, or RFC 3339 UTC instant ending in Z.", mutating, handlers.setSchedule)
 }
 
 func registerIssueLifecycleTools(server *sdkmcp.Server, handlers toolHandlers) {
 	read := toolHints(true, false, false)
 	additive := toolHints(false, false, false)
 	mutating := toolHints(false, true, false)
-	addTool(server, "kata.audit_closes", "Audit closes", "List close records with bounded project and time filters.", read, handlers.auditCloses)
-	addTool(server, "kata.close", "Close issue", "Close a completed issue with a reason, substantive message, and typed evidence.", mutating, handlers.close)
-	addTool(server, "kata.delete", "Delete issue", "Soft-delete an issue after exact confirmation.", mutating, handlers.deleteIssue)
-	addTool(server, "kata.purge", "Purge issue", "Irreversibly purge a soft-deleted issue after exact confirmation.", mutating, handlers.purgeIssue)
-	addTool(server, "kata.reopen", "Reopen issue", "Reopen a closed issue when new work is required.", mutating, handlers.reopen)
-	addTool(server, "kata.restore", "Restore issue", "Restore a soft-deleted issue.", additive, handlers.restoreIssue)
-	addTool(server, "kata.wait", "Wait for issues", "Wait for issue status conditions with a bounded timeout.", read, handlers.wait)
+	addTool(server, "tasks.audit_closes", "Audit closes", "List close records with bounded project and time filters.", read, handlers.auditCloses)
+	addTool(server, "tasks.close", "Close issue", "Close a completed issue with a reason, substantive message, and typed evidence.", mutating, handlers.close)
+	addTool(server, "tasks.delete", "Delete issue", "Soft-delete an issue after exact confirmation.", mutating, handlers.deleteIssue)
+	addTool(server, "tasks.purge", "Purge issue", "Irreversibly purge a soft-deleted issue after exact confirmation.", mutating, handlers.purgeIssue)
+	addTool(server, "tasks.reopen", "Reopen issue", "Reopen a closed issue when new work is required.", mutating, handlers.reopen)
+	addTool(server, "tasks.restore", "Restore issue", "Restore a soft-deleted issue.", additive, handlers.restoreIssue)
+	addTool(server, "tasks.wait", "Wait for issues", "Wait for issue status conditions with a bounded timeout.", read, handlers.wait)
 }
 
 func addTool[In, Out any](
@@ -239,34 +239,34 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 	}
 
 	switch toolName {
-	case "kata.connectors":
+	case "tasks.connectors":
 		setStringBounds("instance", 1, 128)
-	case "kata.connector_fields":
+	case "tasks.connector_fields":
 		setStringBounds("instance", 1, 128)
-	case "kata.connector_field_map":
+	case "tasks.connector_field_map":
 		setStringBounds("instance", 1, 128)
 		setStringBounds("kata_field", 1, 64)
 		setStringBounds("external_field", 1, 256)
 		setEnum("kata_field", "scheduled_on", "deadline_on")
-	case "kata.connector_field_unmap":
+	case "tasks.connector_field_unmap":
 		setStringBounds("instance", 1, 128)
 		setStringBounds("kata_field", 1, 64)
 		setEnum("kata_field", "scheduled_on", "deadline_on")
-	case "kata.bridge_show", "kata.bridge_reconcile", "kata.bridge_resume", "kata.bridge_unbind":
+	case "tasks.bridge_show", "tasks.bridge_reconcile", "tasks.bridge_resume", "tasks.bridge_unbind":
 		setStringBounds("ref", 1, 256)
-	case "kata.bridge_bind":
+	case "tasks.bridge_bind":
 		setStringBounds("ref", 1, 256)
 		setStringBounds("connector", 1, 128)
 		setStringBounds("external", 1, 4096)
-	case "kata.bridge_pause":
+	case "tasks.bridge_pause":
 		setStringBounds("ref", 1, 256)
 		setStringBounds("reason", 1, 4096)
-	case "kata.bridge_resolve_field":
+	case "tasks.bridge_resolve_field":
 		setStringBounds("ref", 1, 256)
 		setStringBounds("kata_field", 1, 64)
 		setEnum("kata_field", "scheduled_on", "deadline_on")
 		setEnum("use", "kata", "external")
-	case "kata.bridge_resolve_comment":
+	case "tasks.bridge_resolve_comment":
 		setStringBounds("ref", 1, 256)
 		setEnum("action", "adopt", "retry", "skip")
 		setStringBounds("external_comment_id", 1, 4096)
@@ -281,27 +281,27 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 			Then: &jsonschema.Schema{Required: []string{"external_comment_id"}},
 			Else: &jsonschema.Schema{Not: &jsonschema.Schema{Required: []string{"external_comment_id"}}},
 		})
-	case "kata.search":
+	case "tasks.search":
 		setStringBounds("query", 1, 4096)
 		setNumberBounds("limit", 1, maximumResultLimit)
 		setEnum("mode", "auto", "lexical", "hybrid", "semantic")
-	case "kata.list":
+	case "tasks.list":
 		setNumberBounds("limit", 1, maximumResultLimit)
 		setNumberBounds("priority", 0, 4)
 		setNumberBounds("max_priority", 0, 4)
 		setEnum("status", "open", "closed")
 		forbidTrueWith("unowned", "owner")
-	case "kata.ready":
+	case "tasks.ready":
 		setNumberBounds("limit", 1, maximumResultLimit)
 		forbidTrueWith("unowned", "owner")
-	case "kata.show":
+	case "tasks.show":
 		setStringBounds("ref", 1, 256)
 		setNumberBounds("comment_limit", 1, maximumResultLimit)
-	case "kata.create":
+	case "tasks.create":
 		setStringBounds("title", 1, 1024)
 		setStringBounds("idempotency_key", 1, 256)
 		setNumberBounds("priority", 0, 4)
-	case "kata.edit":
+	case "tasks.edit":
 		setStringBounds("ref", 1, 256)
 		setNumberBounds("priority", 0, 4)
 		forbidTrueWith("clear_owner", "owner")
@@ -309,17 +309,17 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 		forbidTrueWith("clear_scheduled_on", "scheduled_on")
 		forbidTrueWith("clear_timezone", "timezone")
 		forbidTogether("parent", "remove_parent")
-	case "kata.comment":
+	case "tasks.comment":
 		setStringBounds("ref", 1, 256)
 		setStringBounds("body", 1, 1<<20)
 		setStringBounds("idempotency_key", 1, 256)
-	case "kata.claim":
+	case "tasks.claim":
 		setStringBounds("ref", 1, 256)
-	case "kata.set_label":
+	case "tasks.set_label":
 		setStringBounds("ref", 1, 256)
 		setStringBounds("label", 1, 64)
 		property("label").Pattern = `^[a-z0-9._:-]+$`
-	case "kata.set_deadline":
+	case "tasks.set_deadline":
 		setStringBounds("ref", 1, 256)
 		setStringBounds("deadline", 1, 64)
 		if field := property("revision"); field != nil {
@@ -327,7 +327,7 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 			field.Minimum = &minimum
 		}
 		schema.OneOf = planningDateSchemas("deadline", "clear_deadline")
-	case "kata.set_metadata":
+	case "tasks.set_metadata":
 		setStringBounds("ref", 1, 256)
 		if field := property("revision"); field != nil {
 			minimum := float64(0)
@@ -337,7 +337,7 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 			minimum := 1
 			field.MinProperties = &minimum
 		}
-	case "kata.set_schedule":
+	case "tasks.set_schedule":
 		setStringBounds("ref", 1, 256)
 		setStringBounds("schedule", 1, 64)
 		if field := property("revision"); field != nil {
@@ -345,7 +345,7 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 			field.Minimum = &minimum
 		}
 		schema.OneOf = planningDateSchemas("schedule", "clear_schedule")
-	case "kata.recurrence_update":
+	case "tasks.recurrence_update":
 		setEnum("action", "create", "patch")
 		if field := property("revision"); field != nil {
 			minimum := float64(1)
@@ -361,7 +361,7 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 			},
 			Then: &jsonschema.Schema{Required: []string{"uid", "revision"}},
 		})
-	case "kata.federation_leave":
+	case "tasks.federation_leave":
 		setEnum("phase", "preflight", "prepare", "commit")
 		setEnum("disposition", "detach", "archive")
 		commit := any("commit")
@@ -374,15 +374,15 @@ func inputSchemaFor[T any](toolName string) *jsonschema.Schema {
 			},
 			Then: &jsonschema.Schema{Required: []string{"confirm"}},
 		})
-	case "kata.close":
+	case "tasks.close":
 		setStringBounds("ref", 1, 256)
 		setStringBounds("message", 1, 1<<20)
 		setEnum("reason", "done", "wontfix", "duplicate", "superseded", "audit-no-change")
 		property("evidence").Items = evidenceSchema()
 		schema.OneOf = closeReasonSchemas()
-	case "kata.reopen":
+	case "tasks.reopen":
 		setStringBounds("ref", 1, 256)
-	case "kata.audit_closes":
+	case "tasks.audit_closes":
 		setNumberBounds("limit", 1, maximumResultLimit)
 		setStringBounds("cursor", 1, 64)
 	}
@@ -574,7 +574,7 @@ type CreateInput struct {
 	Metadata       map[string]any `json:"metadata,omitempty" jsonschema:"Initial issue metadata"`
 	ScheduledOn    string         `json:"scheduled_on,omitempty" jsonschema:"Schedule as YYYY-MM-DD, local YYYY-MM-DDTHH:MM[:SS], or an RFC 3339 UTC instant ending in Z"`
 	Timezone       string         `json:"timezone,omitempty" jsonschema:"IANA timezone for date-only and local scheduled_on values"`
-	ForceNew       bool           `json:"force_new,omitempty" jsonschema:"Create even when Kata finds a likely duplicate"`
+	ForceNew       bool           `json:"force_new,omitempty" jsonschema:"Create even when Tasks finds a likely duplicate"`
 	Parent         string         `json:"parent,omitempty" jsonschema:"Parent issue reference"`
 	Blocks         []string       `json:"blocks,omitempty" jsonschema:"Issues this new issue blocks"`
 	BlockedBy      []string       `json:"blocked_by,omitempty" jsonschema:"Issues that block this new issue"`
@@ -649,7 +649,7 @@ type SetMetadataInput struct {
 	Revision *int64         `json:"revision,omitempty" jsonschema:"Required current issue revision for a conditional write"`
 }
 
-// Evidence is a typed completion proof accepted by Kata close.
+// Evidence is a typed completion proof accepted by Tasks close.
 type Evidence struct {
 	Type      string   `json:"type" jsonschema:"Evidence type: commit, pr, test, reviewed-paths, external, no-change-audit, duplicate-of, or superseded-by"`
 	SHA       string   `json:"sha,omitempty" jsonschema:"Commit SHA for commit evidence"`
@@ -755,7 +755,7 @@ type LinkSummary struct {
 	Status       string `json:"status"`
 }
 
-// IssueDetail is the full bounded result for kata.show.
+// IssueDetail is the full bounded result for tasks.show.
 type IssueDetail struct {
 	IssueSummary
 	Labels   []string         `json:"labels"`

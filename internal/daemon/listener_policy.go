@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"strings"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 // ListenerKind identifies which trust boundary accepted a request.

@@ -3,9 +3,9 @@ package daemon_test
 import (
 	"testing"
 
+	"github.com/nostreka/tasks/internal/daemon"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/daemon"
 )
 
 func TestValidateNonPublicAddress(t *testing.T) {

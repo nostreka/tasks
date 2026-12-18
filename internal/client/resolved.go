@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"go.kenn.io/kata/internal/config"
+	"github.com/nostreka/tasks/internal/config"
 )
 
 // DaemonSource names the input that selected a daemon. The source is carried

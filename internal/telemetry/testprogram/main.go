@@ -1,10 +1,10 @@
-// Command testprogram reports whether the Kata telemetry wrapper is enabled.
+// Command testprogram reports whether the Tasks telemetry wrapper is enabled.
 package main
 
 import (
 	"fmt"
 
-	"go.kenn.io/kata/internal/telemetry"
+	"github.com/nostreka/tasks/internal/telemetry"
 )
 
 func main() {

@@ -6,14 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/config"
 )
 
 func writeKataLocal(t *testing.T, dir, body string) {
 	t.Helper()
-	path := filepath.Join(dir, ".kata.local.toml")
+	path := filepath.Join(dir, ".ntsk.local.toml")
 	require.NoError(t, os.WriteFile(path, []byte(body), 0o600)) //nolint:gosec
 }
 
@@ -45,7 +45,7 @@ url = "http://x"
 `)
 	_, err := config.ReadLocalConfig(dir)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "unsupported .kata.local.toml version")
+	assert.Contains(t, err.Error(), "unsupported .ntsk.local.toml version")
 }
 
 func TestReadLocalConfig_EmptyServerURLIsZeroValue(t *testing.T) {
@@ -68,7 +68,7 @@ url = "http://x"
 `)
 	_, err := config.ReadLocalConfig(dir)
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), ".kata.local.toml")
+	assert.Contains(t, err.Error(), ".ntsk.local.toml")
 }
 
 func TestMergeLocal_NilLocalReturnsBase(t *testing.T) {
@@ -104,10 +104,10 @@ func TestMergeLocal_LocalNameOverridesBase(t *testing.T) {
 	}
 	local := &config.ProjectConfig{
 		Version: 1,
-		Project: config.ProjectBindings{Name: "Kata Local"},
+		Project: config.ProjectBindings{Name: "Tasks Local"},
 	}
 	got := config.MergeLocal(base, local)
-	assert.Equal(t, "Kata Local", got.Project.Name)
+	assert.Equal(t, "Tasks Local", got.Project.Name)
 }
 
 func TestMergeLocal_LegacyIdentityIsIgnored(t *testing.T) {

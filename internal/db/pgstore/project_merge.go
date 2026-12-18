@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/shortid"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/shortid"
 )
 
 // MergeProjects folds all supported source projections into a surviving

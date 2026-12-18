@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testenv"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/testenv"
 )
 
 func TestImportEndpoint_CreatesAndReimports(t *testing.T) {
@@ -215,7 +215,7 @@ func TestImportEndpoint_ExternalRootContentOwnedReturnsNeutralConflict(t *testin
 	resp, raw := envDoRaw(t, env, http.MethodPost, importEndpointPath(project.ID), changed, nil)
 
 	assertAPIError(t, resp.StatusCode, raw, http.StatusConflict, "external_root_content_owned")
-	assert.Contains(t, string(raw), "kata bridge unbind")
+	assert.Contains(t, string(raw), "ntsk bridge unbind")
 	assert.NotContains(t, string(raw), "example-connector")
 	assert.NotContains(t, string(raw), "opaque-root-key")
 	after, readErr := env.DB.IssueByID(context.Background(), issue.ID)

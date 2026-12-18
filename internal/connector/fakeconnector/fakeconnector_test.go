@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nostreka/tasks/pkg/connector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/pkg/connector"
 )
 
 func TestPublishCommentRetryAfterCrashCreatesOneComment(t *testing.T) {
@@ -90,7 +90,7 @@ func TestStateUpdateDoesNotStealLiveLockAndRecoversAfterKill(t *testing.T) {
 		t.Fatal(err)
 	}
 	command := exec.CommandContext(context.Background(), os.Args[0], "-test.run=^TestKilledStateUpdateProbe$") // #nosec G204,G702 -- the current test executable is fixed by the Go test runner.
-	command.Env = append(os.Environ(), "KATA_FAKE_STATE_PROBE="+statePath, "KATA_FAKE_READY_PROBE="+readyPath)
+	command.Env = append(os.Environ(), "NTSK_FAKE_STATE_PROBE="+statePath, "NTSK_FAKE_READY_PROBE="+readyPath)
 	if err := command.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -156,8 +156,8 @@ func TestStateUpdateDoesNotStealLiveLockAndRecoversAfterKill(t *testing.T) {
 }
 
 func TestKilledStateUpdateProbe(t *testing.T) {
-	statePath := os.Getenv("KATA_FAKE_STATE_PROBE")
-	readyPath := os.Getenv("KATA_FAKE_READY_PROBE")
+	statePath := os.Getenv("NTSK_FAKE_STATE_PROBE")
+	readyPath := os.Getenv("NTSK_FAKE_READY_PROBE")
 	if statePath == "" || readyPath == "" {
 		t.Skip("subprocess probe")
 	}

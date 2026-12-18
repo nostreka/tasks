@@ -1,4 +1,4 @@
-package kata_test
+package tasks_test
 
 import (
 	"bytes"
@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/nostreka/tasks"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata"
 )
 
 type accessIssue struct {
@@ -29,10 +29,10 @@ func TestServiceAccessControllerScopesGlobalAndFilteredReads(t *testing.T) {
 	service, server := newAccessTestServer(t, controller)
 	_ = service
 	project := createProject(t, server.URL, "example-project")
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		switch request.Operation.ID {
 		case "listAllIssues", "auditCloses":
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		default:
 			return nil
 		}
@@ -69,9 +69,9 @@ func TestServiceAccessControllerScopesStableUIReferenceHydration(t *testing.T) {
 	secondProject := createProject(t, server.URL, "second-project")
 	firstIssue := createAccessIssue(t, server, firstProject.Project.ID, "first issue")
 	secondIssue := createAccessIssue(t, server, secondProject.Project.ID, "second issue")
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "readUIReferences" && request.Operation.AllProjects {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -122,9 +122,9 @@ func TestServiceAccessControllerScopesFederationEnrollmentBody(t *testing.T) {
 	postJSON(t, server.Client(), server.URL+"/api/v1/projects/"+
 		strconv.FormatInt(project.Project.ID, 10)+"/federation/enable",
 		`{"actor":"ignored"}`, nil)
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "createFederationEnrollment" {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -149,9 +149,9 @@ func TestServiceAccessControllerScopesInboxDesignationGlobally(t *testing.T) {
 	controller := &recordingAccessController{}
 	_, server := newAccessTestServer(t, controller)
 	project := createProject(t, server.URL, "example-project")
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "patchProjectMetadata" && request.Operation.AllProjects {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -183,14 +183,14 @@ func TestServiceAccessControllerScopesLookupHydrationAndTraversal(t *testing.T) 
 		strconv.FormatInt(sourceProject.Project.ID, 10)+"/issues/"+source.Issue.ShortID+"/links",
 		`{"actor":"ignored","type":"related","to_ref":"`+target.Issue.UID+`"}`, nil)
 
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "showIssueByUID" && request.Operation.AllProjects {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		if containsInt64(request.Operation.ProjectIDs, targetProject.Project.ID) {
 			switch request.Operation.ID {
 			case "showIssue", "reachableIssueGraph":
-				return kata.ErrAccessDenied
+				return tasks.ErrAccessDenied
 			}
 		}
 		return nil
@@ -217,9 +217,9 @@ func TestServiceAccessControllerRequiresAllProjectsBeforeUnboundedOperations(t *
 	project := createProject(t, server.URL, "example-project")
 	first := createAccessIssue(t, server, project.Project.ID, "first issue")
 	_ = createAccessIssue(t, server, project.Project.ID, "second issue")
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.AllProjects {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -298,9 +298,9 @@ func TestServiceAccessControllerDeniesCrossProjectAuthorRewriteBeforeMutation(t 
 	postJSON(t, server.Client(), server.URL+"/api/v1/projects/"+
 		strconv.FormatInt(sourceProject.Project.ID, 10)+"/issues/"+source.Issue.ShortID+"/links",
 		`{"actor":"ignored","type":"related","to_ref":"`+target.Issue.UID+`"}`, nil)
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "rewriteAuthorIdentity" && request.Operation.AllProjects {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -332,7 +332,7 @@ func TestServiceAccessControllerDeniesCrossProjectAuthorRewriteBeforeMutation(t 
 
 func TestServiceAccessControllerDerivesLeaseHolderFromSubject(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
@@ -345,8 +345,8 @@ func TestServiceAccessControllerDerivesLeaseHolderFromSubject(t *testing.T) {
 		case "padded":
 			subject = " user-one "
 		}
-		principal := kata.Principal{Subject: subject, Actor: "Example User"}
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		principal := tasks.Principal{Subject: subject, Actor: "Example User"}
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -414,17 +414,17 @@ func TestServiceAccessControllerDerivesLeaseHolderFromSubject(t *testing.T) {
 
 func TestServiceAccessControllerRejectsMalformedHostPrincipalBeforeBearerFallback(t *testing.T) {
 	controller := &recordingAccessController{}
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		principal := kata.Principal{Subject: "user-one", Actor: "Example User"}
+		principal := tasks.Principal{Subject: "user-one", Actor: "Example User"}
 		if r.Header.Get("X-Test-Malformed") != "" {
-			principal = kata.Principal{Subject: " ", Actor: " "}
+			principal = tasks.Principal{Subject: " ", Actor: " "}
 		}
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -476,11 +476,11 @@ func TestServiceAccessControllerConcealsUnauthorizedLinkTargetState(t *testing.T
 	_ = archiveResponse.Body.Close()
 	require.Equal(t, http.StatusOK, archiveResponse.StatusCode)
 
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "createLink" &&
 			(containsInt64(request.Operation.ProjectIDs, activeProject.Project.ID) ||
 				containsInt64(request.Operation.ProjectIDs, archivedProject.Project.ID)) {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -512,9 +512,9 @@ func TestServiceAccessControllerRequiresAllProjectsForParentMutations(t *testing
 	project := createProject(t, server.URL, "example-project")
 	child := createAccessIssue(t, server, project.Project.ID, "child issue")
 	parent := createAccessIssue(t, server, project.Project.ID, "parent issue")
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.AllProjects {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -552,11 +552,11 @@ func TestServiceAccessControllerConcealsLinkDeltaTargetsBeforeValidation(t *test
 	archived := createAccessIssue(t, server, archivedProject.Project.ID, "archived target")
 	_, err := service.ArchiveProject(t.Context(), archivedProject.Project.UID, "Example User")
 	require.NoError(t, err)
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.AllProjects ||
 			containsInt64(request.Operation.ProjectIDs, activeProject.Project.ID) ||
 			containsInt64(request.Operation.ProjectIDs, archivedProject.Project.ID) {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -615,10 +615,10 @@ func TestServiceAccessControllerAuthorizesDeletedGraphPeerBeforeHidingIt(t *test
 	require.NoError(t, err)
 	_ = deleteResponse.Body.Close()
 	require.Equal(t, http.StatusOK, deleteResponse.StatusCode)
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "reachableIssueGraph" &&
 			containsInt64(request.Operation.ProjectIDs, targetProject.Project.ID) {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -705,10 +705,10 @@ func TestServiceAccessControllerAuthorizesProjectsContributingChildCounts(t *tes
 	postJSON(t, server.Client(), server.URL+"/api/v1/projects/"+
 		strconv.FormatInt(childProject.Project.ID, 10)+"/issues/"+child.Issue.ShortID+"/links",
 		`{"actor":"ignored","type":"parent","to_ref":"`+parent.Issue.UID+`"}`, nil)
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "listIssues" &&
 			containsInt64(request.Operation.ProjectIDs, childProject.Project.ID) {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -751,9 +751,9 @@ func TestServiceAccessControllerDenialLeavesCrossProjectLinksUnchangedOnPurge(t 
 	_ = deleteResponse.Body.Close()
 	require.Equal(t, http.StatusOK, deleteResponse.StatusCode)
 
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "purgeIssue" && request.Operation.AllProjects {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -790,10 +790,10 @@ func TestServiceAccessControllerScopesCrossProjectLinkMutation(t *testing.T) {
 	targetProject := createProject(t, server.URL, "target-project")
 	source := createAccessIssue(t, server, sourceProject.Project.ID, "source issue")
 	target := createAccessIssue(t, server, targetProject.Project.ID, "target issue")
-	controller.authorize = func(request kata.AccessRequest) error {
+	controller.authorize = func(request tasks.AccessRequest) error {
 		if request.Operation.ID == "createLink" &&
 			containsInt64(request.Operation.ProjectIDs, targetProject.Project.ID) {
-			return kata.ErrAccessDenied
+			return tasks.ErrAccessDenied
 		}
 		return nil
 	}
@@ -813,16 +813,16 @@ func TestServiceAccessControllerScopesCrossProjectLinkMutation(t *testing.T) {
 func newAccessTestServer(
 	t *testing.T,
 	controller *recordingAccessController,
-) (*kata.Service, *httptest.Server) {
+) (*tasks.Service, *httptest.Server) {
 	t.Helper()
-	service, err := kata.New(context.Background(), kata.Config{
+	service, err := tasks.New(context.Background(), tasks.Config{
 		DSN: filepath.Join(t.TempDir(), "service.db"), Access: controller,
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, service.Close()) })
-	principal := kata.Principal{Subject: "user-123", Actor: "Example User"}
+	principal := tasks.Principal{Subject: "user-123", Actor: "Example User"}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		service.Handler().ServeHTTP(w, r.WithContext(kata.WithPrincipal(r.Context(), principal)))
+		service.Handler().ServeHTTP(w, r.WithContext(tasks.WithPrincipal(r.Context(), principal)))
 	})
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
@@ -845,12 +845,12 @@ func createAccessIssue(t *testing.T, server *httptest.Server, projectID int64, t
 
 func operationRequest(
 	t *testing.T,
-	requests []kata.AccessRequest,
+	requests []tasks.AccessRequest,
 	operationID string,
 	index int,
-) kata.AccessRequest {
+) tasks.AccessRequest {
 	t.Helper()
-	matching := make([]kata.AccessRequest, 0)
+	matching := make([]tasks.AccessRequest, 0)
 	for _, request := range requests {
 		if request.Operation.ID == operationID {
 			matching = append(matching, request)

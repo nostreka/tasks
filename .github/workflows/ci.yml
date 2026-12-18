@@ -1,0 +1,62 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-x64
+          - os: macos-latest
+            platform: darwin-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      CGO_ENABLED: '0'
+      NTSK_TEST_POSTGRES_AUTO_CONTAINER: '0'
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-version-file: go.mod
+      - run: make build
+      - run: go test -p 2 ./...
+      - name: Check embedded notices and package the CLI
+        run: |
+          (cat NOTICE; echo; cat LICENSE) | diff -u - <(./ntsk license)
+          tar czf ntsk-${{ matrix.platform }}.tar.gz ntsk LICENSE NOTICE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.platform }}
+          path: ntsk-${{ matrix.platform }}.tar.gz
+          if-no-files-found: error
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          path: dist
+          merge-multiple: true
+      - run: |
+          git archive --prefix=tasks/ --format=tar.gz HEAD > dist/tasks-source.tar.gz
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tasks
+          path: dist
+          if-no-files-found: error

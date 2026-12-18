@@ -1,7 +1,7 @@
 package tui
 
 import (
-	"go.kenn.io/kata/internal/markdownrender"
+	"github.com/nostreka/tasks/internal/markdownrender"
 )
 
 func renderMarkdownLines(markdown string, width int) []string {

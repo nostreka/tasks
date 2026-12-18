@@ -1,20 +1,24 @@
 # Backup and restore
 
-`kata export` writes the host-local database as JSONL. It is an offline storage
-operation, not a remote-daemon API: `KATA_SERVER`, a remote workspace target,
+To import a Kata JSONL backup into a new database, use
+`ntsk import --input backup.jsonl --target restored.db`. To open a stopped
+Kata database directly, set `NTSK_DSN` to the path of a consistent copy.
+
+`ntsk export` writes the host-local database as JSONL. It is an offline storage
+operation, not a remote-daemon API: `NTSK_SERVER`, a remote workspace target,
 or `--daemon` makes it fail before opening any local database. Run exports on
-the daemon host with that daemon's storage configuration. `kata import` can
+the daemon host with that daemon's storage configuration. `ntsk import` can
 rebuild a database from that file or add one scoped project snapshot to an
 existing database. Use these commands for backups, selective project restores,
 machine moves, and schema cutovers.
 
 ## Use JSONL exports
 
-Do not copy `~/.kata/kata.db` while the daemon is running. kata uses SQLite WAL
-mode, so recent writes can live in `kata.db-wal`; a plain file copy can look
+Do not copy `~/.ntsk/tasks.db` while the daemon is running. ntsk uses SQLite WAL
+mode, so recent writes can live in `tasks.db-wal`; a plain file copy can look
 successful while missing recent data.
 
-The `kata.db.bak.*` files created by schema cutover are temporary rollback
+The `tasks.db.bak.*` files created by schema cutover are temporary rollback
 files, not scheduled backups.
 
 ## Full backup
@@ -22,17 +26,17 @@ files, not scheduled backups.
 For an offline backup:
 
 ```sh
-kata daemon stop
-kata export --output backups/kata-$(date -u +%Y%m%d).jsonl
-kata daemon start
+ntsk daemon stop
+ntsk export --output backups/ntsk-$(date -u +%Y%m%d).jsonl
+ntsk daemon start
 ```
 
-Without `--output`, kata writes a timestamped file in the current directory.
+Without `--output`, ntsk writes a timestamped file in the current directory.
 
 For an online backup on the same host:
 
 ```sh
-kata export --allow-running-daemon --output backups/kata-$(date -u +%Y%m%d).jsonl
+ntsk export --allow-running-daemon --output backups/ntsk-$(date -u +%Y%m%d).jsonl
 ```
 
 ## Restore
@@ -40,26 +44,26 @@ kata export --allow-running-daemon --output backups/kata-$(date -u +%Y%m%d).json
 Restore into a fresh SQLite database file:
 
 ```sh
-kata import --input backups/kata-20260531.jsonl --target ~/.kata/restored.db
+ntsk import --input backups/ntsk-20260531.jsonl --target ~/.ntsk/restored.db
 ```
 
 The target must not exist unless `--force` is set. To use the restored
-database, stop the daemon, point `KATA_DSN` or `KATA_DB` at the restored file,
-or move it into `KATA_HOME` as `kata.db`, then restart.
+database, stop the daemon, point `NTSK_DSN` or `NTSK_DB` at the restored file,
+or move it into `NTSK_HOME` as `tasks.db`, then restart.
 
-Without `--merge`, `kata import` creates a target database from the input
+Without `--merge`, `ntsk import` creates a target database from the input
 snapshot. It does not add records to an existing database.
 
 For Postgres, pass a DSN as the target:
 
 ```sh
-kata import --input backups/kata-20260531.jsonl \
-  --target 'postgres://kata_schema_owner@db.example/kata?sslmode=verify-full&sslrootcert=system'
+ntsk import --input backups/ntsk-20260531.jsonl \
+  --target 'postgres://kata_schema_owner@db.example/ntsk?sslmode=verify-full&sslrootcert=system'
 ```
 
 A missing `kata` schema is installed before the snapshot is replayed. An
 initialized target is refused unless `--force` is set; forced replay replaces
-all kata-owned state atomically and retains unrelated schemas in the database.
+all ntsk-owned state atomically and retains unrelated schemas in the database.
 In a split-role deployment, `--target` must use the schema-owner credential:
 fresh restore may create schema objects, and forced restore requires table
 replacement privileges that the serving role intentionally lacks. Import
@@ -83,12 +87,12 @@ operations](postgres.md).
 JSONL is plain text and diffs cleanly. A simple local backup workflow is:
 
 ```sh
-mkdir -p ~/kata-backups
-cd ~/kata-backups
+mkdir -p ~/ntsk-backups
+cd ~/ntsk-backups
 git init -q
-kata daemon stop
-kata export --output snapshot.jsonl
-kata daemon start
+ntsk daemon stop
+ntsk export --output snapshot.jsonl
+ntsk daemon start
 git add snapshot.jsonl
 git commit -q -m "snapshot $(date -u +%FT%TZ)"
 ```
@@ -101,20 +105,20 @@ private remote for off-host storage.
 Use `--project` or `--project-id` to scope an export:
 
 ```sh
-kata daemon stop
-kata --project example-project export --output backups/example-project.jsonl
-kata daemon start
+ntsk daemon stop
+ntsk --project example-project export --output backups/example-project.jsonl
+ntsk daemon start
 ```
 
 Round-trip into a fresh database:
 
 ```sh
-kata import --input backups/example-project.jsonl \
+ntsk import --input backups/example-project.jsonl \
   --target /tmp/example-project-only.db
 ```
 
 This is useful for archiving one project, handing history to a collaborator who
-will set up a fresh kata install, or moving one project to another host.
+will set up a fresh ntsk install, or moving one project to another host.
 
 Links may span projects, and a scoped export only contains the named project's
 issues. A fresh restore or project merge skips links whose peer is outside the
@@ -131,10 +135,10 @@ Use `--merge` to add a scoped snapshot to an existing SQLite or Postgres
 database without replacing its other projects:
 
 ```sh
-kata daemon stop
-kata import --merge --input backups/example-project.jsonl \
-  --target ~/.kata/kata.db
-kata daemon start
+ntsk daemon stop
+ntsk import --merge --input backups/example-project.jsonl \
+  --target ~/.ntsk/tasks.db
+ntsk daemon start
 ```
 
 The target must already exist, and every daemon using it must be stopped. For
@@ -144,7 +148,7 @@ Postgres, pass the initialized database's schema-owner DSN as `--target`.
 The merge must contain exactly one non-system project. It runs in one
 transaction, allocates new numeric database IDs, and preserves the project's
 UIDs, issue short IDs, and event identity. Existing projects remain unchanged.
-If another project already has the imported name, kata assigns the next
+If another project already has the imported name, ntsk assigns the next
 available suffix, such as `example-project-2`.
 
 The import is refused without mutation if an imported project or object UID
@@ -159,8 +163,8 @@ credentials for the target environment.
 
 ## Beads import
 
-`kata import --source-format beads` migrates issues from Beads. It does not read
+`ntsk import --source-format beads` migrates issues from Beads. It does not read
 a file or build a separate database: it drives the `bd` CLI and merges issues
-into the current kata project. See
+into the current ntsk project. See
 [Migrating from Beads](../guide/migrating-from-beads.md) for prerequisites and
 the field mapping.

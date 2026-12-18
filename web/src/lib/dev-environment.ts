@@ -13,7 +13,7 @@ export function developmentKataBuildArguments(binary: string): string[] {
     '-buildvcs=false',
     '-o',
     binary,
-    './cmd/kata',
+    './cmd/ntsk',
   ]
 }
 
@@ -60,10 +60,10 @@ export function createDevChildEnvironment(
   }
   return {
     ...environment,
-    KATA_HOME: paths.home,
-    KATA_DB: paths.database,
-    KATA_WORKSPACE: paths.workspace,
-    KATA_AUTHOR: 'user-a',
+    NTSK_HOME: paths.home,
+    NTSK_DB: paths.database,
+    NTSK_WORKSPACE: paths.workspace,
+    NTSK_AUTHOR: 'user-a',
   }
 }
 

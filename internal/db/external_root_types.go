@@ -11,7 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	katauid "go.kenn.io/kata/internal/uid"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 // ExternalRootClaimStaleAfter is the default freshness window used to fence

@@ -12,12 +12,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/daemon"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/testenv"
-	"go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/testenv"
+	"github.com/nostreka/tasks/internal/uid"
 )
 
 // TestInstance_ReturnsLocalUID covers spec §8.8: GET /api/v1/instance returns
@@ -42,7 +42,7 @@ func TestInstance_ReturnsLocalUID(t *testing.T) {
 // skips the seed step and yields a *DB with empty cached value.
 func TestInstance_503WhenUIDUnset(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 
 	// Materialize a real DB file so OpenReadOnly has something to attach to.
 	primary, err := sqlitestore.Open(ctx, path)

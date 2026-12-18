@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 type uiLocalSessionRequest = api.UILocalSessionRequest

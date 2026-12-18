@@ -1,5 +1,5 @@
 // Package identityaudit validates provider-facing connector parameters for
-// local Kata identity channels.
+// local Tasks identity channels.
 package identityaudit
 
 import (
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode"
 
-	"go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 // Code identifies a connector parameter validation failure.

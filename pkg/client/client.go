@@ -1,4 +1,4 @@
-// Package client exposes the generated kata daemon API client with constructors
+// Package client exposes the generated ntsk daemon API client with constructors
 // that match kata's existing daemon transport and authentication modes.
 package client
 
@@ -11,11 +11,11 @@ import (
 
 	"github.com/doordash-oss/oapi-codegen-dd/v3/pkg/runtime"
 
-	internalclient "go.kenn.io/kata/internal/client"
-	"go.kenn.io/kata/pkg/client/generated"
+	internalclient "github.com/nostreka/tasks/internal/client"
+	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
-// Client is a typed kata daemon API client generated from the Huma OpenAPI
+// Client is a typed ntsk daemon API client generated from the Huma OpenAPI
 // contract.
 type Client struct {
 	*generated.Client
@@ -107,7 +107,7 @@ func NewWithHTTPClient(baseURL string, httpClient *http.Client, opts ...Option) 
 }
 
 // NewWithGlobalAuth creates a client using kata's global auth resolution:
-// KATA_AUTH_TOKEN, [auth].token, trust_private_network, remote allow_insecure,
+// NTSK_AUTH_TOKEN, [auth].token, trust_private_network, remote allow_insecure,
 // and Unix-socket transport behavior match the first-party CLI/TUI path.
 func NewWithGlobalAuth(ctx context.Context, baseURL string, opts ...Option) (*Client, error) {
 	merged := collectOptions(opts...)

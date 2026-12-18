@@ -1,4 +1,4 @@
-package kata_test
+package tasks_test
 
 import (
 	"context"
@@ -24,9 +24,9 @@ func TestExternalModuleCanServeAndStop(t *testing.T) {
 
 go 1.26.3
 
-require go.kenn.io/kata v0.0.0
+require github.com/nostreka/tasks v0.0.0
 
-replace go.kenn.io/kata => %s
+replace github.com/nostreka/tasks => %s
 `, filepath.ToSlash(repositoryRoot))
 	require.NoError(t, os.WriteFile(filepath.Join(consumerDir, "go.mod"), []byte(goMod), 0o600))
 	require.NoError(t, os.WriteFile(
@@ -53,13 +53,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"go.kenn.io/kata"
+	"github.com/nostreka/tasks"
 )
 
 func TestMountedServiceLifecycle(t *testing.T) {
-	service, err := kata.New(context.Background(), kata.Config{
-		DSN:  filepath.Join(t.TempDir(), "kata.db"),
-		Auth: kata.AuthConfig{TrustCallerAuthentication: true},
+	service, err := tasks.New(context.Background(), tasks.Config{
+		DSN:  filepath.Join(t.TempDir(), "tasks.db"),
+		Auth: tasks.AuthConfig{TrustCallerAuthentication: true},
 	})
 	if err != nil {
 		t.Fatal(err)

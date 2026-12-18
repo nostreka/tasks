@@ -17,9 +17,9 @@ import (
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver registered as "sqlite"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/sqliteconfig"
-	katauid "go.kenn.io/kata/internal/uid"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/sqliteconfig"
+	katauid "github.com/nostreka/tasks/internal/uid"
 )
 
 //go:embed schema.sql

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"go.kenn.io/kata/internal/api"
+	"github.com/nostreka/tasks/internal/api"
 )
 
 // ClaimRequest is the wire body for federation claim actions.

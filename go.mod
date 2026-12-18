@@ -1,4 +1,4 @@
-module go.kenn.io/kata
+module github.com/nostreka/tasks
 
 go 1.27.3
 

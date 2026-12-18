@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"strings"
 
-	"go.kenn.io/kata/internal/api"
-	"go.kenn.io/kata/internal/config"
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 const (
@@ -235,7 +235,7 @@ func TrustPrivateNetworkWarning(listen string, auth config.AuthConfig) (string, 
 	if !isNonLoopbackTCP(listen) || auth.Token == "" || !auth.TrustPrivateNetwork {
 		return "", false
 	}
-	return "kata daemon: WARNING: listening on non-loopback TCP with bearer auth; " +
+	return "ntsk daemon: WARNING: listening on non-loopback TCP with bearer auth; " +
 		"operator has asserted private-network confidentiality.", true
 }
 
@@ -246,7 +246,7 @@ func UnauthenticatedPrivateNetworkWritesWarning(listen string, auth config.AuthC
 	if auth.Token != "" || !auth.AllowUnauthenticatedPrivateNetworkWrites || !isLiteralPrivateNetworkTCP(listen) {
 		return "", false
 	}
-	return "kata daemon: WARNING: listening on private-network TCP with unauthenticated writes; " +
+	return "ntsk daemon: WARNING: listening on private-network TCP with unauthenticated writes; " +
 		"any device that can reach this address can mutate data, open the event stream, " +
 		"and assert client-supplied actors. Token administration remains blocked.", true
 }

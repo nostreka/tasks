@@ -10,15 +10,15 @@ import (
 )
 
 // StopEventName is the named-event endpoint a Windows daemon creates so
-// another kata process can request graceful shutdown.
+// another ntsk process can request graceful shutdown.
 func StopEventName(dbhash string, pid int) string {
-	return fmt.Sprintf(`Local\kata-stop-%s-%d`, dbhash, pid)
+	return fmt.Sprintf(`Local\ntsk-stop-%s-%d`, dbhash, pid)
 }
 
 // ReloadEventName is the named-event endpoint a Windows daemon creates so
-// another kata process can request hook reload.
+// another ntsk process can request hook reload.
 func ReloadEventName(dbhash string, pid int) string {
-	return fmt.Sprintf(`Local\kata-reload-%s-%d`, dbhash, pid)
+	return fmt.Sprintf(`Local\ntsk-reload-%s-%d`, dbhash, pid)
 }
 
 // SignalDaemonStop asks a running daemon to shut down gracefully.

@@ -2,28 +2,27 @@
 
 GOFLAGS_TEST := -shuffle=on
 GOBIN ?= $(HOME)/.local/bin
-VERSION := $(shell v=$$(git describe --tags --always --dirty 2>/dev/null || printf dev); printf '%s' "$$v" | LC_ALL=C tr -c 'A-Za-z0-9._+~:-' '-')
+OUTPUT ?= ntsk
+VERSION := $(shell v=$$(git describe --always --dirty 2>/dev/null || printf dev); printf '%s' "$$v" | LC_ALL=C tr -c 'A-Za-z0-9._+~:-' '-')
 COMMIT := $(shell v=$$(git rev-parse --short=7 HEAD 2>/dev/null || printf unknown); printf '%s' "$$v" | LC_ALL=C tr -c 'A-Za-z0-9._+~:-' '-')
 BUILD_DATE := $(shell v=$$(git show -s --format=%cI HEAD 2>/dev/null || printf unknown); printf '%s' "$$v" | LC_ALL=C tr -c 'A-Za-z0-9._+~:-' '-')
-LDFLAGS := -X go.kenn.io/kata/internal/version.Version=$(VERSION) -X go.kenn.io/kata/internal/version.Commit=$(COMMIT) -X go.kenn.io/kata/internal/version.BuildDate=$(BUILD_DATE)
+LDFLAGS := -X github.com/nostreka/tasks/internal/version.Version=$(VERSION) -X github.com/nostreka/tasks/internal/version.Commit=$(COMMIT) -X github.com/nostreka/tasks/internal/version.BuildDate=$(BUILD_DATE)
 export GOBIN
 
-build: web-embed
-	@set -e; trap 'cd web && bun run scripts/embed-assets.ts --restore-stub' EXIT; \
-		go build -ldflags="$(LDFLAGS)" -o kata ./cmd/kata
+build:
+	CGO_ENABLED=0 go build -tags kit_posthog_disabled -trimpath -ldflags="-s -w $(LDFLAGS)" -o "$(OUTPUT)" ./cmd/ntsk
 
-install: web-embed
-	@set -e; trap 'cd web && bun run scripts/embed-assets.ts --restore-stub' EXIT; \
-		go install -ldflags="$(LDFLAGS)" ./cmd/kata
+install:
+	CGO_ENABLED=0 go install -tags kit_posthog_disabled -trimpath -ldflags="-s -w $(LDFLAGS)" ./cmd/ntsk
 
 test:
-	env -u KATA_AUTH_TOKEN go test $(GOFLAGS_TEST) ./...
+	env -u NTSK_AUTH_TOKEN CGO_ENABLED=0 go test $(GOFLAGS_TEST) ./...
 
 # Regenerate the committed OpenAPI schema and generated Go client.
 # Drift tests fail if the OpenAPI artifacts or generated client differ from this output.
 api-generate:
-	set -e; tmp="$$(mktemp)"; trap 'rm -f "$$tmp"' EXIT; go run ./cmd/kata openapi > "$$tmp"; if [ -f api/openapi.yaml ] && cmp -s "$$tmp" api/openapi.yaml; then rm "$$tmp"; else mv "$$tmp" api/openapi.yaml; fi; trap - EXIT
-	set -e; tmp="$$(mktemp)"; trap 'rm -f "$$tmp"' EXIT; go run ./cmd/kata openapi --version 3.0 --format yaml > "$$tmp"; if [ -f pkg/client/openapi.yaml ] && cmp -s "$$tmp" pkg/client/openapi.yaml; then rm "$$tmp"; else mv "$$tmp" pkg/client/openapi.yaml; fi; trap - EXIT
+	set -e; tmp="$$(mktemp)"; trap 'rm -f "$$tmp"' EXIT; go run ./cmd/ntsk openapi > "$$tmp"; if [ -f api/openapi.yaml ] && cmp -s "$$tmp" api/openapi.yaml; then rm "$$tmp"; else mv "$$tmp" api/openapi.yaml; fi; trap - EXIT
+	set -e; tmp="$$(mktemp)"; trap 'rm -f "$$tmp"' EXIT; go run ./cmd/ntsk openapi --version 3.0 --format yaml > "$$tmp"; if [ -f pkg/client/openapi.yaml ] && cmp -s "$$tmp" pkg/client/openapi.yaml; then rm "$$tmp"; else mv "$$tmp" pkg/client/openapi.yaml; fi; trap - EXIT
 	cd pkg/client/generated && find . -maxdepth 1 -type f -name '*.go' ! -name 'generate.go' -delete && go run github.com/doordash-oss/oapi-codegen-dd/v3/cmd/oapi-codegen@v3.76.3 -config config.yaml ../openapi.yaml
 
 api-check:
@@ -80,12 +79,12 @@ web-embed: web-build web-assets-check
 	cd web && bun run scripts/embed-assets.ts dist
 
 web-release-check: web-embed
-	env -u KATA_AUTH_TOKEN KATA_RUN_WEB_RELEASE_CHECK=1 go test ./e2e -run '^TestReleaseBinaryContainsValidatedWebUI$$' -count=1
+	env -u NTSK_AUTH_TOKEN NTSK_RUN_WEB_RELEASE_CHECK=1 go test ./e2e -run '^TestReleaseBinaryContainsValidatedWebUI$$' -count=1
 
 openapi: api-generate
 
 test-short:
-	env -u KATA_AUTH_TOKEN go test -short $(GOFLAGS_TEST) ./...
+	env -u NTSK_AUTH_TOKEN CGO_ENABLED=0 go test -short $(GOFLAGS_TEST) ./...
 
 test-stress:
 	go test -tags federation_stress ./e2e -run 'TestFederationStress|TestFederationFailpoint' -rapid.checks=5 -count=1 -timeout 2m
@@ -136,22 +135,22 @@ fmt:
 tui:
 	@tmp=$$(mktemp -d); \
 	trap 'rm -rf "$$tmp"' EXIT; \
-	GOFLAGS=-buildvcs=false go build -tags kit_posthog_disabled -o "$$tmp/kata" ./cmd/kata; \
-	KATA_COLOR_MODE="$${KATA_COLOR_MODE:-dark}" "$$tmp/kata" tui
+	GOFLAGS=-buildvcs=false go build -tags kit_posthog_disabled -o "$$tmp/ntsk" ./cmd/ntsk; \
+	NTSK_COLOR_MODE="$${NTSK_COLOR_MODE:-dark}" "$$tmp/ntsk" tui
 
 tui-demo:
 	@tmp=$$(mktemp -d); \
-	trap 'KATA_HOME="$$tmp/home" "$$tmp/kata" daemon stop >/dev/null 2>&1 || true; rm -rf "$$tmp"' EXIT; \
+	trap 'NTSK_HOME="$$tmp/home" "$$tmp/ntsk" daemon stop >/dev/null 2>&1 || true; rm -rf "$$tmp"' EXIT; \
 	mkdir -p "$$tmp/ws"; \
-	GOFLAGS=-buildvcs=false go build -tags kit_posthog_disabled -o "$$tmp/kata" ./cmd/kata; \
-	KATA_HOME="$$tmp/home" "$$tmp/kata" --workspace "$$tmp/ws" init --project github.com/wesm/kata --name kata >/dev/null; \
-	KATA_HOME="$$tmp/home" "$$tmp/kata" --workspace "$$tmp/ws" --as alice create "fix login bug on Safari" --owner claude-4.7 --label tui --label ux >/dev/null; \
-	KATA_HOME="$$tmp/home" "$$tmp/kata" --workspace "$$tmp/ws" --as wesm create "rebuild search index" --owner wesm --label infra >/dev/null; \
-	KATA_HOME="$$tmp/home" "$$tmp/kata" --workspace "$$tmp/ws" --as bob close 2 >/dev/null; \
-	KATA_HOME="$$tmp/home" "$$tmp/kata" --workspace "$$tmp/ws" --as alice create "purge stale tokens" --label cleanup >/dev/null; \
-	KATA_HOME="$$tmp/home" KATA_COLOR_MODE=dark "$$tmp/kata" --workspace "$$tmp/ws" tui
+	GOFLAGS=-buildvcs=false go build -tags kit_posthog_disabled -o "$$tmp/ntsk" ./cmd/ntsk; \
+	NTSK_HOME="$$tmp/home" "$$tmp/ntsk" --workspace "$$tmp/ws" init --project github.com/nostreka/tasks --name ntsk >/dev/null; \
+	NTSK_HOME="$$tmp/home" "$$tmp/ntsk" --workspace "$$tmp/ws" --as alice create "fix login bug on Safari" --owner claude-4.7 --label tui --label ux >/dev/null; \
+	NTSK_HOME="$$tmp/home" "$$tmp/ntsk" --workspace "$$tmp/ws" --as wesm create "rebuild search index" --owner wesm --label infra >/dev/null; \
+	NTSK_HOME="$$tmp/home" "$$tmp/ntsk" --workspace "$$tmp/ws" --as bob close 2 >/dev/null; \
+	NTSK_HOME="$$tmp/home" "$$tmp/ntsk" --workspace "$$tmp/ws" --as alice create "purge stale tokens" --label cleanup >/dev/null; \
+	NTSK_HOME="$$tmp/home" NTSK_COLOR_MODE=dark "$$tmp/ntsk" --workspace "$$tmp/ws" tui
 
 clean:
-	rm -f kata kata.exe coverage.out
+	rm -f ntsk ntsk.exe coverage.out
 	rm -rf dist site docs/site web/dist
 	cd web && bun run scripts/embed-assets.ts --restore-stub

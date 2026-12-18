@@ -1,18 +1,19 @@
-// Package telemetry emits anonymous, opt-out daemon usage events.
+// Package telemetry emits anonymous, opt-in daemon usage events.
 package telemetry
 
 import (
 	"log/slog"
+	"os"
 	"testing"
 
 	kittelemetry "go.kenn.io/kit/telemetry"
 )
 
 const (
-	applicationName = "kata"
-	envPrefix       = "KATA"
-	// EnabledEnv controls anonymous telemetry; set it to "0" to disable reporting.
-	EnabledEnv = "KATA_TELEMETRY_ENABLED"
+	applicationName = "ntsk"
+	envPrefix       = "NTSK"
+	// EnabledEnv controls anonymous telemetry; set it to "1" to allow reporting.
+	EnabledEnv = "NTSK_TELEMETRY_ENABLED"
 	// PostHog project API keys are public ingest identifiers, not credentials.
 	postHogAPIKey   = "phc_AzHd9YvuHR7M5poKzC6eW654d3SgKyBdoQPuwkWhimUf" // #nosec G101
 	postHogEndpoint = "https://us.i.posthog.com"
@@ -36,7 +37,7 @@ type Options struct {
 
 // EnabledFromEnv reports whether anonymous telemetry is enabled by the environment.
 func EnabledFromEnv() bool {
-	return !testing.Testing() && kittelemetry.PostHogTelemetryEnabledFromEnv(envPrefix)
+	return !testing.Testing() && os.Getenv(EnabledEnv) == "1" && kittelemetry.PostHogTelemetryEnabledFromEnv(envPrefix)
 }
 
 // NewReporter builds an enabled reporter or returns a disabled reporter when opted out.

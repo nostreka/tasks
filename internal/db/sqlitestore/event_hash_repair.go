@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 func collectEventIDs(rows *sql.Rows) ([]int64, error) {

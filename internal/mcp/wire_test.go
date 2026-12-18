@@ -15,7 +15,7 @@ import (
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 
-	kataclient "go.kenn.io/kata/pkg/client"
+	kataclient "github.com/nostreka/tasks/pkg/client"
 )
 
 func TestWireDiscoveryPublishesNegotiatedToolsCapability(t *testing.T) {
@@ -37,7 +37,7 @@ func TestWireDiscoveryPublishesNegotiatedToolsCapability(t *testing.T) {
 	require.Equal(t, map[string]any{"tools": map[string]any{"listChanged": true}}, capabilities)
 	meta := result["_meta"].(map[string]any)
 	serverInfo := meta["io.modelcontextprotocol/serverInfo"].(map[string]any)
-	require.Equal(t, "kata", serverInfo["name"])
+	require.Equal(t, "tasks", serverInfo["name"])
 	require.Equal(t, "test-version", serverInfo["version"])
 }
 
@@ -56,7 +56,7 @@ func TestWireNegotiatesLegacyInitialization(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, legacyProtocolVersion, result["protocolVersion"])
 	serverInfo := result["serverInfo"].(map[string]any)
-	require.Equal(t, "kata", serverInfo["name"])
+	require.Equal(t, "tasks", serverInfo["name"])
 	require.Equal(t, "test-version", serverInfo["version"])
 
 	writeWireNotification(t, connection, "notifications/initialized", map[string]any{})
@@ -125,14 +125,14 @@ func TestWireCancellationSuppressesLateToolResponse(t *testing.T) {
 	require.NoError(t, err)
 	connection, reader := rawServerConnectionWithClient(t, apiClient)
 	writeWireRequest(t, connection, 0, "tools/call", map[string]any{
-		"name": "kata.load_issue_discovery", "arguments": map[string]any{}, "_meta": currentMeta(),
+		"name": "tasks.load_issue_discovery", "arguments": map[string]any{}, "_meta": currentMeta(),
 	})
 	loadResponse := readWireResponse(t, reader)
 	require.Nil(t, loadResponse.Error)
 	require.EqualValues(t, 0, loadResponse.ID)
 
 	writeWireRequest(t, connection, 1, "tools/call", map[string]any{
-		"name": "kata.search", "arguments": map[string]any{"query": "slow"}, "_meta": currentMeta(),
+		"name": "tasks.search", "arguments": map[string]any{"query": "slow"}, "_meta": currentMeta(),
 	})
 	<-started
 	writeWireNotification(t, connection, "notifications/cancelled", map[string]any{"requestId": 1})

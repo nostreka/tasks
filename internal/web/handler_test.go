@@ -52,7 +52,7 @@ func TestWebHandlerAssetsAndNavigationFallback(t *testing.T) {
 		t.Run("owned "+path, func(t *testing.T) {
 			response := serveWebRequest(handler, http.MethodGet, path, "text/html", "")
 			assert.Equal(t, http.StatusNotFound, response.Code)
-			assert.NotContains(t, response.Body.String(), "Kata test shell")
+			assert.NotContains(t, response.Body.String(), "Tasks test shell")
 		})
 	}
 }
@@ -107,7 +107,7 @@ func TestWebHandlerRejectsUnsafeAndNonNavigationPaths(t *testing.T) {
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, request)
 			assert.Equal(t, http.StatusNotFound, response.Code)
-			assert.NotContains(t, response.Body.String(), "Kata test shell")
+			assert.NotContains(t, response.Body.String(), "Tasks test shell")
 		})
 	}
 }
@@ -168,7 +168,7 @@ func webHandlerTestFS(t *testing.T) fstest.MapFS {
 	})
 	require.NoError(t, err)
 	return fstest.MapFS{
-		"index.html":                   &fstest.MapFile{Data: []byte("<!doctype html><title>Kata test shell</title>" + strings.Repeat(" safe", 80)), Mode: fs.FileMode(0o444)},
+		"index.html":                   &fstest.MapFile{Data: []byte("<!doctype html><title>Tasks test shell</title>" + strings.Repeat(" safe", 80)), Mode: fs.FileMode(0o444)},
 		".vite/manifest.json":          &fstest.MapFile{Data: manifest, Mode: fs.FileMode(0o444)},
 		"assets/app-a1b2c3d4.js":       &fstest.MapFile{Data: []byte(strings.Repeat("export const ready=true;", 20)), Mode: fs.FileMode(0o444)},
 		"assets/app-e5f6a7b8.css":      &fstest.MapFile{Data: []byte(strings.Repeat("body{color:#123456}", 20)), Mode: fs.FileMode(0o444)},

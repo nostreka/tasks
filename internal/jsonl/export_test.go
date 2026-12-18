@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/db/sqlitestore"
+	"github.com/nostreka/tasks/internal/jsonl"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/db/sqlitestore"
-	"go.kenn.io/kata/internal/jsonl"
 )
 
 func TestExportWritesOrderedRecordsWithSequenceLast(t *testing.T) {
@@ -166,7 +166,7 @@ func TestIssueSyncCurrentExportOrderAndProjectFilter(t *testing.T) {
 
 func TestExportReadOnlyLegacyV17GitHubStatusMapsCounts(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	writeLegacyV17GitHubStatusDB(t, path)
 	assertLegacyTableExists(t, path, "github_sync_bindings")
 	assertLegacyTableExists(t, path, "github_sync_status")
@@ -211,7 +211,7 @@ func assertLegacyTableExists(t *testing.T, path, table string) {
 
 func TestExportReadOnlyLegacySQLiteUsesVersionAwareExporter(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	writeLegacyV1DB(t, path)
 	source, err := sqlitestore.Open(ctx, path, db.ReadOnly())
 	require.NoError(t, err)
@@ -229,7 +229,7 @@ func TestExportReadOnlyLegacySQLiteUsesVersionAwareExporter(t *testing.T) {
 
 func TestExportReadOnlyLegacyV12FederationRowsOmitMissingBoundActor(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	writeLegacyV12FederationDB(t, path)
 	source, err := sqlitestore.Open(ctx, path, db.ReadOnly())
 	require.NoError(t, err)
@@ -258,7 +258,7 @@ func TestExportReadOnlyLegacyV12FederationRowsOmitMissingBoundActor(t *testing.T
 
 func TestExportReadOnlyLegacyV13FederationRowsPreserveBoundActor(t *testing.T) {
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "kata.db")
+	path := filepath.Join(t.TempDir(), "tasks.db")
 	writeLegacyV13FederationDB(t, path)
 	source, err := sqlitestore.Open(ctx, path, db.ReadOnly())
 	require.NoError(t, err)
@@ -775,8 +775,8 @@ func TestExportNoIncludeDeletedDropsFederatedEventForSoftDeletedIssueUID(t *test
 
 func openExportTestDB(t *testing.T) *sqlitestore.Store {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
-	d, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "kata.db"))
+	t.Setenv("NTSK_HOME", t.TempDir())
+	d, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = d.Close() })
 	return d
@@ -784,7 +784,7 @@ func openExportTestDB(t *testing.T) *sqlitestore.Store {
 
 func writeLegacyV12FederationDB(t *testing.T, path string) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	current, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
@@ -882,7 +882,7 @@ func writeLegacyV12FederationDB(t *testing.T, path string) {
 
 func writeLegacyV13FederationDB(t *testing.T, path string) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	current, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)
@@ -912,7 +912,7 @@ func writeLegacyV13FederationDB(t *testing.T, path string) {
 // read those legacy tables and emit current issue_sync_* records.
 func writeLegacyV17GitHubStatusDB(t *testing.T, path string) {
 	t.Helper()
-	t.Setenv("KATA_HOME", t.TempDir())
+	t.Setenv("NTSK_HOME", t.TempDir())
 	ctx := context.Background()
 	current, err := sqlitestore.Open(ctx, path)
 	require.NoError(t, err)

@@ -269,7 +269,7 @@ func TestHandleEventReceived_ParentLinkRefetchesOpenChildDetail(t *testing.T) {
 }
 
 // TestHandleEventReceived_LinksChangedRefetchesNewParent covers the
-// `kata edit --parent X` path: an issue.links_changed event with
+// `ntsk edit --parent X` path: an issue.links_changed event with
 // parent_set must refresh the new parent's detail pane when it's open.
 func TestHandleEventReceived_LinksChangedRefetchesNewParent(t *testing.T) {
 	m := sseDetailFixture(7, "abc4", "01UID-PARENT")
@@ -319,7 +319,7 @@ func TestHandleEventReceived_LinksChangedRefetchesOldAndNewParents(t *testing.T)
 // TestHandleEventReceived_LinksChangedRefetchesBlocksTarget covers the
 // iteration-11 fix carried over: non-parent link mutations (blocks,
 // blocked_by, related) must also drive an other-endpoint refetch.
-// Without scanning the full Refs slice, a `kata edit X --blocks Y`
+// Without scanning the full Refs slice, a `ntsk edit X --blocks Y`
 // would refresh X's pane only — Y's pane would stay stale until a
 // manual refresh.
 func TestHandleEventReceived_LinksChangedRefetchesBlocksTarget(t *testing.T) {
@@ -351,7 +351,7 @@ func TestHandleEventReceived_LinksChangedRefetchesBlocksTarget(t *testing.T) {
 }
 
 // TestHandleEventReceived_IssueCreatedRefreshesNonParentPeer covers
-// an iteration-14 finding (now baked in): a `kata create` with
+// an iteration-14 finding (now baked in): a `ntsk create` with
 // --blocked-by or --related folds those links into the issue.created
 // payload; the SSE decoder surfaces every peer in the payload's links
 // array so any open pane on the other end refreshes.
@@ -416,7 +416,7 @@ func TestHandleEventReceived_LinksChangedUIDMatchesAuthoritatively(t *testing.T)
 // TestHandleEventReceived_LinksChangedFallsBackToShortIDWhenNoUIDs
 // covers the legacy / synthetic-event path: a linksChangedParents
 // constructed without RefUIDs still drives a refetch via the
-// short_id-only Refs slice. The daemon's post-kata#1 events always
+// short_id-only Refs slice. The daemon's post-ntsk#1 events always
 // carry UIDs, so this is mainly belt-and-suspenders for hand-built
 // fixtures.
 func TestHandleEventReceived_LinksChangedFallsBackToShortIDWhenNoUIDs(t *testing.T) {
@@ -434,7 +434,7 @@ func TestHandleEventReceived_LinksChangedFallsBackToShortIDWhenNoUIDs(t *testing
 }
 
 // TestHandleEventReceived_LinksChangedChildSelfRefetches covers
-// `kata edit --remove-parent X`: the child issue's own detail must
+// `ntsk edit --remove-parent X`: the child issue's own detail must
 // refresh because issueUID == openUID (the parent_removed payload is
 // informational; the URL-issue match drives the refetch).
 func TestHandleEventReceived_LinksChangedChildSelfRefetches(t *testing.T) {
@@ -779,7 +779,7 @@ func TestHandleToastExpired_PreservesNewerToast(t *testing.T) {
 func TestProjectsView_StaleOnIssueEvent(t *testing.T) {
 	m := initialModel(Options{})
 	m.view = viewProjects
-	m.projectsByID = map[int64]string{7: "kata"}
+	m.projectsByID = map[int64]string{7: "ntsk"}
 	startGen := m.projectsGen
 
 	out, cmd := m.Update(eventReceivedMsg{eventType: "issue.created", projectID: 7})
@@ -796,7 +796,7 @@ func TestProjectsView_StaleOnIssueEvent(t *testing.T) {
 func TestProjectsView_IgnoresEventsWhenInactive(t *testing.T) {
 	m := initialModel(Options{})
 	m.view = viewList
-	m.projectsByID = map[int64]string{7: "kata"}
+	m.projectsByID = map[int64]string{7: "ntsk"}
 
 	out, _ := m.Update(eventReceivedMsg{eventType: "issue.created", projectID: 7})
 	nm := out.(Model)
@@ -810,7 +810,7 @@ func TestProjectsView_IgnoresEventsWhenInactive(t *testing.T) {
 func TestProjectsView_DebouncesRefetch(t *testing.T) {
 	m := sseUpdateFixture()
 	m.view = viewProjects
-	m.projectsByID = map[int64]string{7: "kata"}
+	m.projectsByID = map[int64]string{7: "ntsk"}
 
 	var debounceCmds int
 	for range 3 {
@@ -831,13 +831,13 @@ func TestProjectsView_DebouncesRefetch(t *testing.T) {
 // TestProjectsView_StaleOnUnknownProjectEvent pins that an event for a
 // projectID NOT in m.projectsByID still flips projectsStale and
 // schedules the debounce refetch. The unknown projectID is exactly the
-// signal that a new project has appeared (e.g. `kata init` ran in
+// signal that a new project has appeared (e.g. `ntsk init` ran in
 // another terminal); without this refresh, the all-projects table
 // would never learn about it until the user manually refetched.
 func TestProjectsView_StaleOnUnknownProjectEvent(t *testing.T) {
 	m := sseUpdateFixture()
 	m.view = viewProjects
-	m.projectsByID = map[int64]string{7: "kata"}
+	m.projectsByID = map[int64]string{7: "ntsk"}
 
 	out, cmd := m.Update(eventReceivedMsg{eventType: "issue.created", projectID: 99})
 	nm := out.(Model)
@@ -909,8 +909,8 @@ func TestProjectsLoadedMsg_ClearsStaleOnSuccessfulStatsFetch(t *testing.T) {
 	m.projectsStale = true
 
 	msg := projectsLoadedMsg{
-		projects: map[int64]string{1: "kata"},
-		idents:   map[int64]string{1: "github.com/wesm/kata"},
+		projects: map[int64]string{1: "ntsk"},
+		idents:   map[int64]string{1: "github.com/wesm/ntsk"},
 		stats:    map[int64]ProjectStatsSummary{1: {}},
 		gen:      m.projectsGen, // captures the current gen at "dispatch" time
 	}

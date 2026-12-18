@@ -1,5 +1,5 @@
 // Package fakeconnector provides a deterministic protocol-v1 implementation
-// for Kata's black-box connector tests.
+// for Tasks's black-box connector tests.
 package fakeconnector
 
 import (
@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"go.kenn.io/kata/pkg/connector"
+	"github.com/nostreka/tasks/pkg/connector"
 )
 
 const (

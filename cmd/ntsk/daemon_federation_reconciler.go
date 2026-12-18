@@ -1,0 +1,77 @@
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/nostreka/tasks/internal/activity"
+	"github.com/nostreka/tasks/internal/api"
+	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/federation"
+)
+
+type federationConfigReconciler interface {
+	Run(context.Context) error
+	Health() federation.Health
+}
+
+var newFederationConfigReconciler = func(
+	cfg federation.ReconcilerConfig,
+) federationConfigReconciler {
+	return federation.NewReconciler(cfg)
+}
+
+func startFederationConfigReconciler(
+	ctx context.Context,
+	workers *daemonWorkerGroup,
+	drainAdmission activity.WaitableAdmission,
+	daemonConfig *config.DaemonConfig,
+	store db.Storage,
+	federationWake func(),
+	projectEventSink func(db.Event, activity.Admission),
+	daemonLog *log.Logger,
+) func() api.FederationConfigHealth {
+	if len(daemonConfig.Federation.Projects) == 0 {
+		return nil
+	}
+
+	targets := make([]federation.Target, 0, len(daemonConfig.Federation.Projects))
+	for _, mapping := range daemonConfig.Federation.Projects {
+		catalog, _ := daemonConfig.CatalogDaemon(mapping.Hub)
+		targets = append(targets, federation.Target{
+			Catalog: catalog,
+			Mapping: mapping,
+		})
+	}
+	reconciler := newFederationConfigReconciler(federation.ReconcilerConfig{
+		Store:       store,
+		Credentials: config.DefaultFederationCredentialStore(),
+		Targets:     targets,
+		HubFactory: func(
+			ctx context.Context, catalog config.CatalogDaemonConfig,
+		) (federation.Hub, error) {
+			return federation.NewHubClient(ctx, catalog)
+		},
+		Wake:                 federationWake,
+		ProjectEventSinkFrom: projectEventSink,
+		DrainAdmission:       drainAdmission,
+		Logger:               daemonLog,
+	})
+	workers.Go(func() {
+		_ = reconciler.Run(ctx)
+	})
+	return func() api.FederationConfigHealth {
+		health := reconciler.Health()
+		return api.FederationConfigHealth{
+			Configured:        health.Configured,
+			Reconciled:        health.Reconciled,
+			Pending:           health.Pending,
+			Conflicted:        health.Conflicted,
+			LastAttemptAt:     health.LastAttemptAt,
+			LastSuccessAt:     health.LastSuccessAt,
+			LastErrorCategory: health.LastErrorCategory,
+			LastErrorStatus:   health.LastErrorStatus,
+		}
+	}
+}

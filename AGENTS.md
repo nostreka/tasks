@@ -1,4 +1,4 @@
-# kata — agent guidance
+# ntsk — agent guidance
 
 ## Agent rules
 
@@ -68,32 +68,32 @@ prior work, or a problem caused by the release tag. Good framing:
 
 ## Project management
 
-This project tracks its own work in **kata**. Run `kata quickstart` at the
+This project tracks its own work in **ntsk**. Run `ntsk quickstart` at the
 start of each session for the agent contract; the short version:
 
-- Author defaults to `$KATA_AUTHOR > $USER > git user.name`; set
-  `KATA_AUTHOR` only if you need a different actor (e.g. an agent
+- Author defaults to `$NTSK_AUTHOR > $USER > git user.name`; set
+  `NTSK_AUTHOR` only if you need a different actor (e.g. an agent
   handle distinct from your login).
 - Issue refs use short_ids derived from each issue's ULID. In a bound
   workspace the bare form (`abc4`) is enough; cross-project references
-  qualify with the project name (`kata#abc4`). Full 26-char ULIDs are
+  qualify with the project name (`ntsk#abc4`). Full 26-char ULIDs are
   also accepted. Legacy numeric refs (`#12`, `12`) no longer resolve.
-- `kata list --json` to see open work; `kata show <ref> --json` for detail.
-- Search before creating: `kata search "<keywords>" --json`.
-- Update existing issues over creating duplicates (`kata comment`,
-  `kata label add`, `kata edit --blocks/--blocked-by/--related/--parent`).
-- Relationships live on `kata create` and `kata edit` as flags, framed
+- `ntsk list --json` to see open work; `ntsk show <ref> --json` for detail.
+- Search before creating: `ntsk search "<keywords>" --json`.
+- Update existing issues over creating duplicates (`ntsk comment`,
+  `ntsk label add`, `ntsk edit --blocks/--blocked-by/--related/--parent`).
+- Relationships live on `ntsk create` and `ntsk edit` as flags, framed
   from the operating issue's POV. Repeatable except `--parent`. Removes
   are `--remove-parent` (strict; must equal current) plus idempotent
   `--remove-blocks/--remove-blocked-by/--remove-related`.
 - Close only when the work is actually complete:
-  `kata close <ref> --done --message "<scope + verification>" --commit <sha>`.
+  `ntsk close <ref> --done --message "<scope + verification>" --commit <sha>`.
   Use `--duplicate-of <ref>`, `--superseded-by <ref>`, `--audit-no-change`, or
   `--wontfix` when those reasons fit. The daemon refuses parent-close while
   children are open.
-- Never `kata delete` or `kata purge` without explicit user authorization.
+- Never `ntsk delete` or `ntsk purge` without explicit user authorization.
 
-For long-running work, `kata events --tail` streams NDJSON.
+For long-running work, `ntsk events --tail` streams NDJSON.
 
 ## Closing issues
 
@@ -101,41 +101,41 @@ Closing an issue asserts that the work is complete. This is a stronger
 claim than a comment. If the work is not actually done, DO NOT close.
 Instead:
 
-    kata label add <ref> needs-review
-    kata comment <ref> --body "what was attempted, what remains"
+    ntsk label add <ref> needs-review
+    ntsk comment <ref> --body "what was attempted, what remains"
 
 Close each issue as soon as its work is verified, not at the end of a
 batch. By default the daemon allows sibling close bursts when each close
 has valid evidence and a substantive message. Operators can enable stricter
 burst/prose throttling via
-`[close.throttle] enabled = true` in `<KATA_HOME>/config.toml`.
+`[close.throttle] enabled = true` in `<NTSK_HOME>/config.toml`.
 
 When the work IS done, close with substantive prose and typed
 `--evidence` so a reviewer can verify the claim later:
 
-    kata close abc4 --done \
+    ntsk close abc4 --done \
       --message "Fixed Safari callback double-submit; verified tests pass." \
       --commit <sha>
 
 Other close forms:
 
-    kata close abc4 --duplicate-of d4ex  --message "Same Safari race condition."
-    kata close abc4 --superseded-by d4ex --message "Replaced by broader scope."
-    kata close abc4 --wontfix --message "<>=60 chars of rationale>"
-    kata close abc4 --audit-no-change \
+    ntsk close abc4 --duplicate-of d4ex  --message "Same Safari race condition."
+    ntsk close abc4 --superseded-by d4ex --message "Replaced by broader scope."
+    ntsk close abc4 --wontfix --message "<>=60 chars of rationale>"
+    ntsk close abc4 --audit-no-change \
                     --message "Reviewed schema and queries; no change needed." \
                     --evidence "no-change-audit:schema unchanged after review" \
                     --reviewed internal/db/schema.sql
 
 The daemon refuses parent-close while open children remain. Reviewers
-can replay activity with `kata audit closes` and undo specific lazy
-closes with `kata reopen <ref>`.
+can replay activity with `ntsk audit closes` and undo specific lazy
+closes with `ntsk reopen <ref>`.
 
 ## Repository-writer trust/threat model
 
 Repository write access is trusted maintainer authority. A hostile party who
 can push branches or tags, replace generated asset branches, or modify workflow
-definitions is outside Kata's threat model: that authority can already alter
+definitions is outside Tasks's threat model: that authority can already alter
 the product source, release process, and published artifacts directly. Do not
 add operator ceremony or block normal release and deployment workflows solely
 to defend against a malicious repository writer.
@@ -151,7 +151,7 @@ artifacts, and ignored or private local files entering a public build.
 
 ## Federation trust/threat model (security-review triage)
 
-kata federation is mutual trust between a spoke and each hub it joins;
+ntsk federation is mutual trust between a spoke and each hub it joins;
 there is no multi-tenant authorization model (`docs/design/federation.md`,
 "Tokens And Trust Boundaries" and "No Multi-Tenant Authorization Model").
 Triage security findings against that model:
@@ -172,7 +172,7 @@ Triage security findings against that model:
 
 ## Web UI trust/threat model
 
-The web UI is another client of the Kata daemon, not a separate proxy or
+The web UI is another client of the Tasks daemon, not a separate proxy or
 authorization service. Review browser changes against these boundaries:
 
 - **Direct local browser authority trusts the loopback host.** On Unix, the daemon normally
@@ -187,7 +187,7 @@ authorization service. Review browser changes against these boundaries:
   DNS-rebinding boundary, and cross-site Fetch Metadata remains forbidden.
   This matches the established keyless local-web convention; processes and
   users able to connect from the same host are inside this browser boundary.
-  `kata ui` and the URL advertised by `kata daemon status` both open this
+  `ntsk ui` and the URL advertised by `ntsk daemon status` both open this
   origin directly; no launch credential or CLI authorization ceremony exists.
   The local-session path grants ordinary UI authority, never token
   administration, and is disabled for non-loopback, proxied, and authenticated
@@ -232,7 +232,7 @@ authorization service. Review browser changes against these boundaries:
   assertions never reach a target. Targets are canonical root HTTP(S) origins,
   bearer credentials are pinned to that origin, and redirects are rejected.
   Identity-bound browser principals remain read-only across a remote gateway
-  hop because Kata has no delegated-identity protocol; request-actor sources
+  hop because Tasks has no delegated-identity protocol; request-actor sources
   remain writable only when the target advertises the same actor policy. Before
   every remote mutation, the gateway rechecks the exact target origin and
   credential's live writable and actor-policy capabilities without projection
@@ -269,10 +269,10 @@ authorization service. Review browser changes against these boundaries:
   preserve that origin, streaming, the authenticated-response cache policy,
   and the root-relative SPA/API routes. When the browser listener itself is in
   `trusted_proxy_listeners`, its asserted actor is exchanged for a tab-scoped
-  browser session; Kata must not advertise token login unless a daemon token
+  browser session; Tasks must not advertise token login unless a daemon token
   can actually satisfy it.
 - **Development runs are isolated production processes.** Web tooling must
-  launch the branch daemon with a temporary Kata home, workspace, and database.
+  launch the branch daemon with a temporary Tasks home, workspace, and database.
   It must construct child environments from an explicit OS/toolchain allowlist
   before applying those temporary paths; daemon/database/server/config targets,
   credentials, proxies, and hosted `PORT` settings are not inherited.
@@ -281,7 +281,7 @@ authorization service. Review browser changes against these boundaries:
 - **Anonymous mode is strictly read-only.** `--insecure-readonly` may serve the
   shell and read snapshots without a browser session, but it must not mint
   writable authority, accept mutations, or expose session/token administration.
-  `kata ui` opens that validated origin directly. Cookie-only ambient state is ignored; a session header still
+  `ntsk ui` opens that validated origin directly. Cookie-only ambient state is ignored; a session header still
   opts into the cookie-plus-header authentication path.
 - **CSP keeps code strict while allowing required layout state.** Production
   scripts remain same-origin-only. Dynamic component positioning and CSS custom
@@ -309,39 +309,37 @@ authorization service. Review browser changes against these boundaries:
   events remain hook-eligible; exact and `*` subscriptions recognize them.
   Relationship and link projections exclude endpoints in archived projects.
 
-- **Release publishers provision the web build.** Every GoReleaser entry point
-  runs the web release check, so it must install the pinned Node and Bun
-  toolchain plus frozen web dependencies before it can create or upload a
-  release.
+- **Build headless.** Use `make build` without `web-embed`. Ship LICENSE and
+  NOTICE with `ntsk` and keep `ntsk license` available in standalone binaries.
 
 ## Remote-client mode (private network)
 
 A daemon can serve clients on other hosts over a private network:
 
 - Server: for mutable remote access, set `[auth].token` plus
-  `[auth].trust_private_network = true` in `<KATA_HOME>/config.toml`, or
-  export `KATA_AUTH_TOKEN` plus `KATA_TRUST_PRIVATE_NETWORK=1`, then run
-  `kata daemon start --foreground --listen 100.64.0.5:7777`. Set
-  `listen = "100.64.0.5:7777"` in `<KATA_HOME>/config.toml` so every
+  `[auth].trust_private_network = true` in `<NTSK_HOME>/config.toml`, or
+  export `NTSK_AUTH_TOKEN` plus `NTSK_TRUST_PRIVATE_NETWORK=1`, then run
+  `ntsk daemon start --foreground --listen 100.64.0.5:7777`. Set
+  `listen = "100.64.0.5:7777"` in `<NTSK_HOME>/config.toml` so every
   daemon (including the auto-started one) binds TCP.
-- Client: `export KATA_SERVER=http://100.64.0.5:7777` or commit a
-  gitignored `.kata.local.toml` with `[server] url = "..."` next to
-  `.kata.toml`. `KATA_SERVER` env wins.
+- Client: `export NTSK_SERVER=http://100.64.0.5:7777` or commit a
+  gitignored `.ntsk.local.toml` with `[server] url = "..."` next to
+  `.ntsk.toml`. `NTSK_SERVER` env wins.
 - Unauthenticated read-only private-network mode is `--insecure-readonly`,
   which permits GET requests only. Mutations and the event stream require
   bearer auth unless the server explicitly sets
   `[auth].allow_unauthenticated_private_network_writes = true` (or
-  `KATA_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES=1`) on a literal private IP
+  `NTSK_ALLOW_UNAUTHENTICATED_PRIVATE_NETWORK_WRITES=1`) on a literal private IP
   bind. That writable tokenless mode treats the private network as the access
   boundary, uses client-supplied actors, and blocks token administration.
 - Trusted plaintext bearer targets must be literal non-public IPs (loopback,
   RFC1918, CGNAT, link-local, ULA). Public IPs and DNS hostnames require HTTPS
   termination or an SSH tunnel.
 - Init and resolution are both path-free whenever the client can
-  derive the project name locally (existing `.kata.toml`, `--project`, or a
-  git workspace): the client sends `name` and writes `.kata.toml` itself; the
+  derive the project name locally (existing `.ntsk.toml`, `--project`, or a
+  git workspace): the client sends `name` and writes `.ntsk.toml` itself; the
   daemon never stats the client's filesystem.
-  `kata init` falls back to a path-based request only when none of
+  `ntsk init` falls back to a path-based request only when none of
   those sources are available, so the daemon (or its absence) emits
   the existing validation error.
 

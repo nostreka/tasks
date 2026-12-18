@@ -1,4 +1,4 @@
-package kata
+package tasks
 
 import (
 	"context"
@@ -14,7 +14,7 @@ var ErrAccessDenied = errors.New("kata: access denied")
 // Subject is a stable opaque identifier and also anchors lease ownership. Its
 // exact bytes are significant; callers must supply the same canonical value
 // on every request.
-// Actor is the display snapshot Kata records on mutations instead of accepting
+// Actor is the display snapshot Tasks records on mutations instead of accepting
 // an actor from request data.
 type Principal struct {
 	Subject string
@@ -34,7 +34,7 @@ const (
 )
 
 // OperationKind describes the domain boundary of a matched route. The values
-// are owned by Kata so embedding hosts do not have to duplicate route policy.
+// are owned by Tasks so embedding hosts do not have to duplicate route policy.
 type OperationKind string
 
 // Operation kinds group routes by their data and administration boundary.
@@ -52,7 +52,7 @@ const (
 	OperationIntegrationAdministration OperationKind = "integration_administration"
 )
 
-// OperationPolicy is Kata's deny-by-default classification of one route.
+// OperationPolicy is Tasks's deny-by-default classification of one route.
 // Mutation and LongLived let a host apply browser and resource controls without
 // inferring behavior from an HTTP verb or operation name.
 type OperationPolicy struct {
@@ -62,7 +62,7 @@ type OperationPolicy struct {
 	LongLived  bool
 }
 
-// Operation identifies the matched Kata HTTP operation without assigning any
+// Operation identifies the matched Tasks HTTP operation without assigning any
 // host-specific meaning to it.
 type Operation struct {
 	ID         string
@@ -109,7 +109,7 @@ type TransactionFence func(context.Context, Transaction) error
 // be nil for bounded responses; long-lived operations require one.
 type AccessDecision struct {
 	Lease AccessLease
-	// TransactionFence should be present on every successful decision. Kata
+	// TransactionFence should be present on every successful decision. Tasks
 	// invokes it when handling the operation begins a writable storage
 	// transaction, before the transaction's first domain write, and retains its
 	// database locks through commit or rollback.

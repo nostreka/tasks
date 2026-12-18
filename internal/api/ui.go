@@ -3,7 +3,7 @@ package api //nolint:revive // package name "api" is the public wire namespace.
 import (
 	"github.com/danielgtaylor/huma/v2"
 
-	"go.kenn.io/kata/internal/db"
+	"github.com/nostreka/tasks/internal/db"
 )
 
 // UISnapshotContractVersion identifies the browser snapshot wire contract.

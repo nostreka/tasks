@@ -10,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"go.kenn.io/kata/internal/db"
-	"go.kenn.io/kata/internal/embedding"
+	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/embedding"
 	kitvec "go.kenn.io/kit/vector"
 )
 
