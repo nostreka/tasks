@@ -62,6 +62,7 @@ func newCommentCmd() *cobra.Command {
 		if status >= 400 {
 			return apiErrFromBody(status, bs)
 		}
+		recordThread(cmd, ctx, client, baseURL, pid, issue.RefForAPI, actor)
 		switch currentOutputMode() {
 		case outputJSON:
 			var buf bytes.Buffer

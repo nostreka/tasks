@@ -115,3 +115,20 @@ func trimLine(s string) string {
 	}
 	return s
 }
+
+// Repeated actions must preserve earlier thread IDs without duplicating them.
+func TestSeszatThreadLinks(t *testing.T) {
+	env, dir, _ := setupCLIWorkspace(t)
+	ref := trimLine(runCLI(t, env, dir, "--quiet", "create", "shared task"))
+	t.Setenv("SESZAT_THREAD_ID", "first")
+	runCLI(t, env, dir, "claim", ref)
+	t.Setenv("SESZAT_THREAD_ID", "second")
+	runCLI(t, env, dir, "comment", ref, "--body", "In progress")
+	runCLI(t, env, dir, "comment", ref, "--body", "Ready")
+	t.Setenv("SESZAT_THREAD_ID", "third")
+	runCLI(t, env, dir, "close", ref, "--done", "--message", "Completed the shared task and checked the result locally.", "--commit", "abcdef123456")
+	out := runCLI(t, env, dir, "--json", "meta", "get", ref, "seszat.threads")
+	var result metaGetKeyJSON
+	require.NoError(t, json.Unmarshal([]byte(out), &result))
+	assert.JSONEq(t, `["first","second","third"]`, string(result.Value))
+}

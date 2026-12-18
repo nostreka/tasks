@@ -237,6 +237,9 @@ func runAction(cmd *cobra.Command, raw, action string, extra map[string]any) err
 	if status >= 400 {
 		return apiErrFromBody(status, bs)
 	}
+	if action == "close" {
+		recordThread(cmd, ctx, client, baseURL, pid, issue.RefForAPI, actor)
+	}
 	if err := postFollowupComment(ctx, client, baseURL, pid, issue.RefForAPI, actor, comment); err != nil {
 		return err
 	}

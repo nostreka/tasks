@@ -8,6 +8,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -326,10 +328,7 @@ func runMetaPatchGuarded(
 	if guard != nil {
 		body["guard"] = guard
 	}
-	status, bs, err := httpDoJSONHeaders(ctx, client, http.MethodPost,
-		fmt.Sprintf("%s/api/v1/projects/%d/issues/%s/metadata", baseURL, pid, url.PathEscape(ref.RefForAPI)),
-		body,
-		headers)
+	status, bs, err := postMetadata(ctx, client, baseURL, pid, ref.RefForAPI, body, headers)
 	if err != nil {
 		return err
 	}
@@ -530,4 +529,53 @@ func compactRaw(raw json.RawMessage) json.RawMessage {
 		return raw
 	}
 	return json.RawMessage(buf.Bytes())
+}
+
+func postMetadata(ctx context.Context, client *http.Client, baseURL string, pid int64, ref string, body map[string]any, headers map[string]string) (int, []byte, error) {
+	return httpDoJSONHeaders(ctx, client, http.MethodPost,
+		fmt.Sprintf("%s/api/v1/projects/%d/issues/%s/metadata", baseURL, pid, url.PathEscape(ref)), body, headers)
+}
+
+// The action already succeeded. Don't invite a retry that duplicates a comment.
+func recordThread(cmd *cobra.Command, ctx context.Context, client *http.Client, baseURL string, pid int64, ref, actor string) {
+	id := strings.TrimSpace(os.Getenv("SESZAT_THREAD_ID"))
+	if id == "" {
+		return
+	}
+	if err := appendThread(ctx, client, baseURL, pid, ref, actor, id); err != nil {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: action succeeded but linking the thread failed: %v\n", err)
+	}
+}
+
+func appendThread(ctx context.Context, client *http.Client, baseURL string, pid int64, ref, actor, id string) error {
+	const key = "seszat.threads"
+	for range 8 {
+		issue, _, err := fetchMetaIssue(ctx, client, baseURL, pid, ref)
+		if err != nil {
+			return err
+		}
+		var ids []string
+		if raw := issue.Metadata[key]; raw != nil {
+			if err := json.Unmarshal(raw, &ids); err != nil {
+				return err
+			}
+			if slices.Contains(ids, id) {
+				return nil
+			}
+		}
+		status, bs, err := postMetadata(ctx, client, baseURL, pid, ref, map[string]any{
+			"actor": actor, "patch": map[string][]string{key: append(ids, id)},
+		}, map[string]string{"If-Match": fmt.Sprintf(`"rev-%d"`, issue.Revision)})
+		if err != nil {
+			return err
+		}
+		if status == http.StatusPreconditionFailed {
+			continue
+		}
+		if status >= 400 {
+			return metaAPIError(status, bs)
+		}
+		return nil
+	}
+	return fmt.Errorf("repeated revision conflicts on %s", key)
 }

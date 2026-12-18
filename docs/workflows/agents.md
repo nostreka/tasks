@@ -23,6 +23,11 @@ export KATA_AUTHOR=agent-a
 kata whoami --agent
 ```
 
+When `SESZAT_THREAD_ID` is set, successful `claim`, `comment` and `close`
+commands append that thread ID once to the `seszat.threads` metadata array.
+If the link cannot be saved, the CLI warns on stderr. The action has already
+succeeded.
+
 Default to `--agent` for ordinary reads and mutations in agent logs. Use
 `--json` only when the script needs full structured data.
 

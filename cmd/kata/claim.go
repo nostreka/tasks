@@ -49,6 +49,7 @@ func runClaim(cmd *cobra.Command, raw string, force bool) error {
 	if status >= 400 {
 		return apiErrFromBody(status, bs)
 	}
+	recordThread(cmd, ctx, client, baseURL, pid, issue.RefForAPI, actor)
 	if err := postFollowupComment(ctx, client, baseURL, pid, issue.RefForAPI, actor, comment); err != nil {
 		return err
 	}
