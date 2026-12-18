@@ -36,6 +36,7 @@ import (
 	"github.com/nostreka/tasks/internal/rootbridge"
 	"github.com/nostreka/tasks/internal/telemetry"
 	"github.com/nostreka/tasks/internal/testenv"
+	"github.com/nostreka/tasks/internal/testfix"
 	"github.com/nostreka/tasks/internal/vector"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -202,7 +203,7 @@ func TestDaemonLocate_JSONReportsLocalUnixConfigAddress(t *testing.T) {
 	setupKataEnv(t)
 	t.Setenv("NTSK_SERVER", "")
 	t.Setenv("NTSK_SKIP_DAEMON_VERSION_CHECK", "1")
-	socketDir := filepath.Join(t.TempDir(), "socket dir")
+	socketDir := filepath.Join(testfix.SocketDir(t), "socket dir")
 	require.NoError(t, os.Mkdir(socketDir, 0o700))
 	socketPath := filepath.Join(socketDir, "ntsk.sock")
 	listener, err := net.Listen("unix", socketPath)

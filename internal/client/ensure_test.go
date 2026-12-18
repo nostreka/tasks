@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/nostreka/tasks/internal/daemon"
+	"github.com/nostreka/tasks/internal/testfix"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	kitdaemon "go.kenn.io/kit/daemon"
@@ -400,7 +401,7 @@ func TestNewHTTPClientWithoutAuthSkipsDeadRuntimeRecords(t *testing.T) {
 		t.Skip("Unix sockets are unsupported on Windows")
 	}
 	tmp := setupKataEnv(t)
-	socket := filepath.Join(t.TempDir(), "ntsk.sock")
+	socket := filepath.Join(testfix.SocketDir(t), "ntsk.sock")
 	ln, err := net.Listen("unix", socket)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
@@ -444,7 +445,7 @@ func TestNewHTTPClientWithoutAuthSkipsLiveTCPRuntimeBeforeUnix(t *testing.T) {
 	tcpProcess, _ := startLongLivedTestProcess(t)
 	require.NoError(t, writeRuntimeRecordForPID(t, tmp, tcpProcess.Process.Pid, tcpAddress))
 
-	socket := filepath.Join(t.TempDir(), "ntsk.sock")
+	socket := filepath.Join(testfix.SocketDir(t), "ntsk.sock")
 	ln, err := net.Listen("unix", socket)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })

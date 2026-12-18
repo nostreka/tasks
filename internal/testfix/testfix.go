@@ -48,3 +48,13 @@ func RunGit(t *testing.T, dir string, args ...string) {
 	stdout, stderr, err := gitcmd.New().Run(t.Context(), dir, nil, args...)
 	require.NoErrorf(t, err, "git %v: %s%s", args, stdout, stderr)
 }
+
+// SocketDir keeps Unix socket paths below macOS's 104-byte limit even when
+// TMPDIR and the test name would make t.TempDir() too long.
+func SocketDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("/tmp", "ntsk-*")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	return dir
+}

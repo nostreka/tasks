@@ -14,6 +14,7 @@ import (
 
 	"github.com/nostreka/tasks/internal/api"
 	"github.com/nostreka/tasks/internal/db"
+	"github.com/nostreka/tasks/internal/testfix"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	kitdaemon "go.kenn.io/kit/daemon"
@@ -116,9 +117,7 @@ func TestClaimHubClientUsesUnixRuntimeForKataInvalid(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("unix sockets unsupported on windows")
 	}
-	tmp, err := os.MkdirTemp("/tmp", "kata-claim-unix-*")
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = os.RemoveAll(tmp) })
+	tmp := testfix.SocketDir(t)
 	t.Setenv("NTSK_HOME", tmp)
 	t.Setenv("NTSK_DB", filepath.Join(tmp, "tasks.db"))
 	t.Setenv("TMPDIR", tmp)

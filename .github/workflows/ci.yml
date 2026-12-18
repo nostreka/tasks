@@ -34,7 +34,7 @@ jobs:
         run: |
           (cat NOTICE; echo; cat LICENSE) | diff -u - <(./ntsk license)
           tar czf ntsk-${{ matrix.platform }}.tar.gz ntsk LICENSE NOTICE
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: ${{ matrix.platform }}
           path: ntsk-${{ matrix.platform }}.tar.gz
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           path: dist
           merge-multiple: true
@@ -55,7 +55,7 @@ jobs:
           git archive --prefix=tasks/ --format=tar.gz HEAD > dist/tasks-source.tar.gz
           cd dist
           sha256sum *.tar.gz > SHA256SUMS
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: tasks
           path: dist

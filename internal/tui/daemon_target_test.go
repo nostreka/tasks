@@ -15,6 +15,7 @@ import (
 
 	clientpkg "github.com/nostreka/tasks/internal/client"
 	"github.com/nostreka/tasks/internal/config"
+	"github.com/nostreka/tasks/internal/testfix"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -938,7 +939,7 @@ func TestConnectResolvedLocalTargetRetryRefreshPreservesTargetToken(t *testing.T
 	})
 
 	t.Setenv("NTSK_HOME", t.TempDir())
-	socket := filepath.Join(t.TempDir(), "fresh-ntsk.sock")
+	socket := filepath.Join(testfix.SocketDir(t), "fresh-ntsk.sock")
 	ln, err := net.Listen("unix", socket)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = ln.Close() })
