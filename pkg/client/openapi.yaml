@@ -540,22 +540,6 @@ components:
         - event
         - changed
       type: object
-    CreateMetaprojectRequestBody:
-      additionalProperties: false
-      properties:
-        actor:
-          type: string
-        body:
-          type: string
-        metadata:
-          additionalProperties: true
-          type: object
-        name:
-          minLength: 1
-          type: string
-      required:
-        - name
-      type: object
     CreateRecurrenceRequestBody:
       additionalProperties: false
       properties:
@@ -2084,11 +2068,6 @@ components:
         metadata:
           additionalProperties: true
           type: object
-        metaprojects:
-          items:
-            $ref: "#/components/schemas/MetaprojectSummary"
-          nullable: true
-          type: array
         occurrence_key:
           type: string
         owner:
@@ -2512,11 +2491,6 @@ components:
         metadata:
           additionalProperties: true
           type: object
-        metaprojects:
-          items:
-            $ref: "#/components/schemas/MetaprojectSummary"
-          nullable: true
-          type: array
         occurrence_key:
           type: string
         owner:
@@ -2582,16 +2556,6 @@ components:
           type: array
       required:
         - issues
-      type: object
-    ListMetaprojectsResponseBody:
-      properties:
-        metaprojects:
-          items:
-            $ref: "#/components/schemas/Metaproject"
-          nullable: true
-          type: array
-      required:
-        - metaprojects
       type: object
     ListProjectsResponseBody:
       properties:
@@ -2713,92 +2677,6 @@ components:
             - key
             - if_absent
           type: object
-    Metaproject:
-      properties:
-        author:
-          type: string
-        body:
-          type: string
-        created_at:
-          format: date-time
-          type: string
-        id:
-          format: int64
-          type: integer
-        metadata:
-          additionalProperties: true
-          type: object
-        name:
-          type: string
-        revision:
-          format: int64
-          type: integer
-        uid:
-          type: string
-        updated_at:
-          format: date-time
-          type: string
-      required:
-        - id
-        - uid
-        - name
-        - body
-        - metadata
-        - author
-        - revision
-        - created_at
-        - updated_at
-      type: object
-    MetaprojectMembersRequestBody:
-      additionalProperties: false
-      properties:
-        actor:
-          type: string
-        issue_uids:
-          description: Stable task UIDs; the complete batch is applied atomically
-          items:
-            type: string
-          minItems: 1
-          nullable: true
-          type: array
-      required:
-        - issue_uids
-      type: object
-    MetaprojectMembersResponseBody:
-      properties:
-        changed:
-          type: boolean
-        events:
-          items:
-            $ref: "#/components/schemas/Event"
-          nullable: true
-          type: array
-      required:
-        - events
-        - changed
-      type: object
-    MetaprojectMutationResponseBody:
-      properties:
-        changed:
-          type: boolean
-        event:
-          $ref: "#/components/schemas/Event"
-        metaproject:
-          $ref: "#/components/schemas/Metaproject"
-      required:
-        - metaproject
-        - changed
-      type: object
-    MetaprojectSummary:
-      properties:
-        name:
-          type: string
-        uid:
-          type: string
-      required:
-        - uid
-        - name
-      type: object
     MoveIssueRequestBody:
       additionalProperties: false
       properties:
@@ -2867,20 +2745,6 @@ components:
       required:
         - issue
         - changed
-      type: object
-    PatchMetaprojectRequestBody:
-      additionalProperties: false
-      properties:
-        actor:
-          type: string
-        body:
-          type: string
-        metadata:
-          additionalProperties: true
-          description: Per-key metadata merge patch; null values remove keys
-          type: object
-        name:
-          type: string
       type: object
     PatchProjectMetadataRequestBody:
       additionalProperties: false
@@ -3527,11 +3391,6 @@ components:
         metadata:
           additionalProperties: true
           type: object
-        metaprojects:
-          items:
-            $ref: "#/components/schemas/MetaprojectSummary"
-          nullable: true
-          type: array
         occurrence_key:
           type: string
         owner:
@@ -4050,13 +3909,6 @@ components:
         - links
         - labels
       type: object
-    ShowMetaprojectResponseBody:
-      properties:
-        metaproject:
-          $ref: "#/components/schemas/Metaproject"
-      required:
-        - metaproject
-      type: object
     ShowProjectResponseBody:
       properties:
         aliases:
@@ -4507,7 +4359,7 @@ components:
       type: object
 info:
   title: Tasks
-  version: 0.15.0
+  version: 0.16.0
 openapi: 3.0.3
 paths:
   /api/v1/audit/closes:
@@ -5101,16 +4953,6 @@ paths:
               type: string
             nullable: true
             type: array
-        - description: Metaproject UIDs or names; repeated values are OR (union), unlike labels
-          explode: true
-          in: query
-          name: metaproject
-          schema:
-            description: Metaproject UIDs or names; repeated values are OR (union), unlike labels
-            items:
-              type: string
-            nullable: true
-            type: array
         - explode: true
           in: query
           name: exclude_label
@@ -5160,231 +5002,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ShowIssueResponseBody"
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-          description: Error
-  /api/v1/metaprojects:
-    get:
-      operationId: listMetaprojects
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ListMetaprojectsResponseBody"
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-          description: Error
-    post:
-      operationId: createMetaproject
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateMetaprojectRequestBody"
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MetaprojectMutationResponseBody"
-          description: Created
-          headers:
-            ETag:
-              schema:
-                type: string
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-          description: Error
-  /api/v1/metaprojects/{ref}:
-    delete:
-      operationId: deleteMetaproject
-      parameters:
-        - in: path
-          name: ref
-          required: true
-          schema:
-            type: string
-        - in: header
-          name: If-Match
-          required: true
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: actor
-          schema:
-            type: string
-      responses:
-        "204":
-          description: No Content
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-          description: Error
-    get:
-      operationId: showMetaproject
-      parameters:
-        - description: Metaproject UID or name
-          in: path
-          name: ref
-          required: true
-          schema:
-            description: Metaproject UID or name
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ShowMetaprojectResponseBody"
-          description: OK
-          headers:
-            ETag:
-              schema:
-                type: string
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-          description: Error
-    patch:
-      operationId: patchMetaproject
-      parameters:
-        - in: path
-          name: ref
-          required: true
-          schema:
-            type: string
-        - in: header
-          name: If-Match
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PatchMetaprojectRequestBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MetaprojectMutationResponseBody"
-          description: OK
-          headers:
-            ETag:
-              schema:
-                type: string
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-          description: Error
-  /api/v1/metaprojects/{ref}/issues:
-    get:
-      operationId: listMetaprojectIssues
-      parameters:
-        - in: path
-          name: ref
-          required: true
-          schema:
-            type: string
-        - explode: false
-          in: query
-          name: status
-          schema:
-            enum:
-              - open
-              - closed
-              - ""
-            type: string
-        - explode: false
-          in: query
-          name: limit
-          schema:
-            format: int64
-            minimum: 0
-            type: integer
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ListAllIssuesResponseBody"
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-          description: Error
-  /api/v1/metaprojects/{ref}/members:
-    delete:
-      operationId: removeMetaprojectMembers
-      parameters:
-        - in: path
-          name: ref
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MetaprojectMembersRequestBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MetaprojectMembersResponseBody"
-          description: OK
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-          description: Error
-    post:
-      operationId: addMetaprojectMembers
-      parameters:
-        - in: path
-          name: ref
-          required: true
-          schema:
-            type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/MetaprojectMembersRequestBody"
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MetaprojectMembersResponseBody"
           description: OK
         default:
           content:
@@ -6200,16 +5817,6 @@ paths:
           in: query
           name: label
           schema:
-            items:
-              type: string
-            nullable: true
-            type: array
-        - description: Metaproject UIDs or names; repeated values are OR (union), unlike labels
-          explode: true
-          in: query
-          name: metaproject
-          schema:
-            description: Metaproject UIDs or names; repeated values are OR (union), unlike labels
             items:
               type: string
             nullable: true

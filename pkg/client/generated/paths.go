@@ -68,55 +68,6 @@ func (s ShowIssueByUIDPath) Validate() error {
 	return runtime.ConvertValidatorError(typesValidator.Struct(s))
 }
 
-type DeleteMetaprojectPath struct {
-	Ref string `json:"ref" validate:"required"`
-}
-
-func (d DeleteMetaprojectPath) Validate() error {
-	return runtime.ConvertValidatorError(typesValidator.Struct(d))
-}
-
-type ShowMetaprojectPath struct {
-	// Ref Metaproject UID or name
-	Ref string `json:"ref" validate:"required"`
-}
-
-func (s ShowMetaprojectPath) Validate() error {
-	return runtime.ConvertValidatorError(typesValidator.Struct(s))
-}
-
-type PatchMetaprojectPath struct {
-	Ref string `json:"ref" validate:"required"`
-}
-
-func (p PatchMetaprojectPath) Validate() error {
-	return runtime.ConvertValidatorError(typesValidator.Struct(p))
-}
-
-type ListMetaprojectIssuesPath struct {
-	Ref string `json:"ref" validate:"required"`
-}
-
-func (l ListMetaprojectIssuesPath) Validate() error {
-	return runtime.ConvertValidatorError(typesValidator.Struct(l))
-}
-
-type RemoveMetaprojectMembersPath struct {
-	Ref string `json:"ref" validate:"required"`
-}
-
-func (r RemoveMetaprojectMembersPath) Validate() error {
-	return runtime.ConvertValidatorError(typesValidator.Struct(r))
-}
-
-type AddMetaprojectMembersPath struct {
-	Ref string `json:"ref" validate:"required"`
-}
-
-func (a AddMetaprojectMembersPath) Validate() error {
-	return runtime.ConvertValidatorError(typesValidator.Struct(a))
-}
-
 type RemoveProjectPath struct {
 	ProjectID int64 `json:"project_id"`
 }

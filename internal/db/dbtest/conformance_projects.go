@@ -822,6 +822,13 @@ func checkActiveProjectionExports(t *testing.T, store db.Storage) error {
 	}
 	require.Len(t, aliases, 1)
 	assert.Equal(t, alias.ID, aliases[0].ID)
+	// Project exports must omit legacy instance-wide rows.
+	groups, err := collectExport(store.ExportMetaprojects(ctx, filter))
+	require.NoError(t, err)
+	assert.Empty(t, groups)
+	members, err := collectExport(store.ExportMetaprojectMembers(ctx, filter))
+	require.NoError(t, err)
+	assert.Empty(t, members)
 	recurrences, err := collectExport(store.ExportRecurrences(ctx, filter))
 	if err != nil {
 		return fmt.Errorf("export recurrences: %w", err)

@@ -22,7 +22,6 @@ func newListCmd() *cobra.Command {
 	var labels []string
 	var noLabels []string
 	var meta []string
-	var metaprojects []string
 	var all bool
 	cmd := &cobra.Command{
 		Use:   "list",
@@ -40,15 +39,6 @@ func newListCmd() *cobra.Command {
 			if unowned && owner != "" {
 				return &cliError{Message: "--unowned and --owner are mutually exclusive", Kind: kindValidation, ExitCode: ExitValidation}
 			}
-			for _, mp := range metaprojects {
-				if strings.TrimSpace(mp) == "" {
-					return &cliError{
-						Message:  "--metaproject must not be empty",
-						Kind:     kindValidation,
-						ExitCode: ExitValidation,
-					}
-				}
-			}
 			if all && strings.TrimSpace(flags.Project) != "" {
 				return &cliError{Message: "--project and --all are mutually exclusive", Kind: kindUsage, ExitCode: ExitUsage}
 			}
@@ -64,16 +54,6 @@ func newListCmd() *cobra.Command {
 			if all && (unowned || owner != "" || len(labels) > 0 || len(noLabels) > 0 || len(meta) > 0) {
 				if err := requireDaemonAPIVersion(ctx, client, baseURL,
 					apiVersionGlobalListFilters, "filtered list --all"); err != nil {
-					return err
-				}
-			}
-			// The metaproject filter fails closed on both the project-scoped
-			// and global routes: an older daemon ignores the unknown query
-			// parameter and would answer with every issue, which reads as
-			// "this group contains everything".
-			if len(metaprojects) > 0 {
-				if err := requireDaemonAPIVersion(ctx, client, baseURL,
-					apiVersionMetaprojects, "list --metaproject"); err != nil {
 					return err
 				}
 			}
@@ -128,13 +108,6 @@ func newListCmd() *cobra.Command {
 			// the daemon splits each on the first "=" into key / key=value.
 			for _, m := range meta {
 				params.Add("meta", m)
-			}
-			// Repeated metaproject filters are a union: an issue matches when
-			// it belongs to any of the named groups. This is deliberately
-			// unlike --label, which ANDs, because a metaproject is a
-			// membership bucket rather than an attribute.
-			for _, mp := range metaprojects {
-				params.Add("metaproject", strings.TrimSpace(mp))
 			}
 
 			// Append query string
@@ -268,8 +241,6 @@ func newListCmd() *cobra.Command {
 	cmd.Flags().StringSliceVar(&noLabels, "no-label", nil, "exclude issues with this label (repeatable)")
 	cmd.Flags().StringArrayVar(&meta, "meta", nil,
 		"filter by metadata key or key=value (repeatable, AND logic)")
-	cmd.Flags().StringArrayVar(&metaprojects, "metaproject", nil,
-		"only issues in this metaproject, by uid or name (repeatable, OR logic)")
 	return cmd
 }
 

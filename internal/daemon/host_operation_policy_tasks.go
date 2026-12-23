@@ -3,7 +3,7 @@ package daemon
 func registerTaskOperationPolicies(policies map[string]HostOperationPolicy) {
 	registerHostOperations(policies, HostOperationPolicy{
 		Kind: hostOperationTaskRead, Capability: hostCapabilityRead,
-	}, "listMetaprojects", "showMetaproject", "listMetaprojectIssues", "listAllIssues", "listIssues", "showIssue", "showIssueByUID", "reachableIssueGraph",
+	}, "listAllIssues", "listIssues", "showIssue", "showIssueByUID", "reachableIssueGraph",
 		"listLabels", "listRecurrences", "showRecurrence", "readyIssues", "readyIssuesGlobal",
 		"searchIssues", "pollEvents", "pollProjectEvents", "auditCloses", "digestGlobal",
 		"digestProject", "getIssueLeaseStatus", "readUISnapshot", "readUIReferences",
@@ -15,8 +15,7 @@ func registerTaskOperationPolicies(policies map[string]HostOperationPolicy) {
 
 	registerHostOperations(policies, HostOperationPolicy{
 		Kind: hostOperationTaskMutation, Capability: hostCapabilityWrite, Mutation: true,
-	}, "createMetaproject", "patchMetaproject", "deleteMetaproject",
-		"addMetaprojectMembers", "removeMetaprojectMembers", "createIssue", "editIssue", "createComment", "editComment", "addLabel", "removeLabel",
+	}, "createIssue", "editIssue", "createComment", "editComment", "addLabel", "removeLabel",
 		"createLink", "deleteLink", "assignIssue", "unassignIssue", "claimIssue",
 		"setIssuePriority", "closeIssue", "reopenIssue", "deleteIssue", "restoreIssue",
 		"createRecurrence", "patchRecurrence", "deleteRecurrence", "patchIssueMetadata",

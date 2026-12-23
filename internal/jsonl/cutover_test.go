@@ -192,27 +192,13 @@ func TestAutoCutoverUpgradesLegacyV26DB(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"backend"}, labels)
 
-	// The new tables arrive empty and immediately usable.
+	// The legacy tables still arrive empty.
 	for _, table := range []string{"metaprojects", "metaproject_members"} {
 		var n int
 		require.NoError(t, upgraded.QueryRowContext(ctx,
 			`SELECT count(*) FROM `+table).Scan(&n)) // #nosec G202 -- fixed table names.
 		assert.Equalf(t, 0, n, "%s must be present and empty after upgrade", table)
 	}
-	group, _, err := upgraded.CreateMetaproject(ctx, db.CreateMetaprojectIn{
-		Name: "agent-tooling", Actor: "tester",
-	})
-	require.NoError(t, err)
-	_, err = upgraded.AddMetaprojectMembers(ctx, db.MetaprojectMembersIn{
-		Ref: group.UID, IssueUIDs: []string{issue.UID}, Actor: "tester",
-	})
-	require.NoError(t, err)
-	grouped, err := upgraded.ListAllIssues(ctx, db.ListAllIssuesParams{
-		Metaprojects: []string{"agent-tooling"},
-	})
-	require.NoError(t, err)
-	require.Len(t, grouped, 1)
-	assert.Equal(t, issue.UID, grouped[0].UID)
 }
 
 func TestAutoCutoverUpgradesLegacyV17GitHubStatus(t *testing.T) {

@@ -40,9 +40,8 @@ func (d *Store) EventsAfter(ctx context.Context, p db.EventsAfterParams) ([]db.E
 	)
 	conds = append(conds, "e.id > ?")
 	args = append(args, p.AfterID)
-	cond, condArgs := systemProjectEventVisibility()
-	conds = append(conds, cond)
-	args = append(args, condArgs...)
+	conds = append(conds, "p.name <> ?")
+	args = append(args, db.SystemProjectName)
 	if p.ProjectID != 0 {
 		conds = append(conds, "e.project_id = ?")
 		args = append(args, p.ProjectID)
@@ -140,9 +139,8 @@ func (d *Store) EventsInWindow(ctx context.Context, p db.EventsInWindowParams) (
 	args = append(args, p.Since)
 	conds = append(conds, "e.created_at <= ?")
 	args = append(args, p.Until)
-	cond, condArgs := systemProjectEventVisibility()
-	conds = append(conds, cond)
-	args = append(args, condArgs...)
+	conds = append(conds, "p.name <> ?")
+	args = append(args, db.SystemProjectName)
 	if p.ProjectID != 0 {
 		conds = append(conds, "e.project_id = ?")
 		args = append(args, p.ProjectID)

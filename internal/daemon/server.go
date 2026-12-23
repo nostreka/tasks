@@ -576,7 +576,6 @@ func registerRoutes(humaAPI huma.API, mux *http.ServeMux, cfg ServerConfig) {
 	registerSearch(humaAPI, cfg)
 	registerDestructive(humaAPI, cfg)
 	registerRecurrences(humaAPI, cfg)
-	registerMetaprojectHandlers(humaAPI, cfg)
 	registerMetadata(humaAPI, cfg)
 	registerMove(humaAPI, cfg)
 	registerEventsHandlers(humaAPI, mux, cfg)
