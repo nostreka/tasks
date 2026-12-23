@@ -22,7 +22,7 @@ func TestMakeBuildBakesGitDescribeVersion(t *testing.T) {
 	requireCommand(t, "make")
 
 	root := repoRoot(t)
-	expected := strings.TrimSpace(commandOutput(t, root, "git", "describe", "--always", "--dirty"))
+	expected := strings.TrimSpace(commandOutput(t, root, "git", "describe", "--tags", "--always", "--dirty"))
 	expectedCommit := strings.TrimSpace(commandOutput(t, root, "git", "rev-parse", "--short=7", "HEAD"))
 	expectedBuilt := strings.TrimSpace(commandOutput(t, root, "git", "show", "-s", "--format=%cI", "HEAD"))
 	require.NotEmpty(t, expected)
@@ -55,7 +55,7 @@ func TestMakeInstallBakesGitDescribeVersion(t *testing.T) {
 	requireCommand(t, "make")
 
 	root := repoRoot(t)
-	expected := strings.TrimSpace(commandOutput(t, root, "git", "describe", "--always", "--dirty"))
+	expected := strings.TrimSpace(commandOutput(t, root, "git", "describe", "--tags", "--always", "--dirty"))
 	require.NotEmpty(t, expected)
 
 	gobin := t.TempDir()
