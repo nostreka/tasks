@@ -3,7 +3,7 @@
 GOFLAGS_TEST := -shuffle=on
 GOBIN ?= $(HOME)/.local/bin
 OUTPUT ?= ntsk
-VERSION := $(shell v=$$(git describe --always --dirty 2>/dev/null || printf dev); printf '%s' "$$v" | LC_ALL=C tr -c 'A-Za-z0-9._+~:-' '-')
+VERSION := $(shell v=$$(git describe --tags --always --dirty 2>/dev/null || printf dev); printf '%s' "$$v" | LC_ALL=C tr -c 'A-Za-z0-9._+~:-' '-')
 COMMIT := $(shell v=$$(git rev-parse --short=7 HEAD 2>/dev/null || printf unknown); printf '%s' "$$v" | LC_ALL=C tr -c 'A-Za-z0-9._+~:-' '-')
 BUILD_DATE := $(shell v=$$(git show -s --format=%cI HEAD 2>/dev/null || printf unknown); printf '%s' "$$v" | LC_ALL=C tr -c 'A-Za-z0-9._+~:-' '-')
 LDFLAGS := -X github.com/nostreka/tasks/internal/version.Version=$(VERSION) -X github.com/nostreka/tasks/internal/version.Commit=$(COMMIT) -X github.com/nostreka/tasks/internal/version.BuildDate=$(BUILD_DATE)
