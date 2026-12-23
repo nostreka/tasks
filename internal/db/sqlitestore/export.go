@@ -892,3 +892,42 @@ func (d *Store) ExportProjects(ctx context.Context, f db.ExportFilter) iter.Seq2
 			return rec, nil
 		})
 }
+
+// ExportMetaprojects preserves legacy rows in full backups and database transfers.
+// Project-scoped exports exclude instance-wide records.
+func (d *Store) ExportMetaprojects(ctx context.Context, f db.ExportFilter) iter.Seq2[db.MetaprojectExport, error] {
+	if f.ProjectID != nil {
+		return func(func(db.MetaprojectExport, error) bool) {}
+	}
+	return streamRows(ctx, d.readQ, "metaprojects", `SELECT id, uid, name, body, metadata, author, revision,
+                                  CAST(created_at AS TEXT), CAST(updated_at AS TEXT)
+                             FROM metaprojects ORDER BY id ASC`, nil,
+		func(rows *sql.Rows) (db.MetaprojectExport, error) {
+			var rec db.MetaprojectExport
+			if err := rows.Scan(&rec.ID, &rec.UID, &rec.Name, &rec.Body, &rec.Metadata,
+				&rec.Author, &rec.Revision, &rec.CreatedAt, &rec.UpdatedAt); err != nil {
+				return db.MetaprojectExport{}, err
+			}
+			return rec, nil
+		})
+}
+
+// ExportMetaprojectMembers streams membership rows keyed by the two stable
+// UIDs. Scoped exports omit them for the reason given on ExportMetaprojects.
+func (d *Store) ExportMetaprojectMembers(ctx context.Context, f db.ExportFilter) iter.Seq2[db.MetaprojectMemberExport, error] {
+	if f.ProjectID != nil {
+		return func(func(db.MetaprojectMemberExport, error) bool) {}
+	}
+	query := `SELECT m.uid, mm.issue_uid, mm.author, CAST(mm.created_at AS TEXT)
+	            FROM metaproject_members mm
+	            JOIN metaprojects m ON m.id = mm.metaproject_id
+	           ORDER BY m.uid, mm.issue_uid`
+	return streamRows(ctx, d.readQ, "metaproject_members", query, nil,
+		func(rows *sql.Rows) (db.MetaprojectMemberExport, error) {
+			var rec db.MetaprojectMemberExport
+			if err := rows.Scan(&rec.MetaprojectUID, &rec.IssueUID, &rec.Author, &rec.CreatedAt); err != nil {
+				return db.MetaprojectMemberExport{}, err
+			}
+			return rec, nil
+		})
+}

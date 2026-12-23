@@ -210,15 +210,6 @@ the protection for every connection candidate and can expose credentials,
 issue content, token hashes, and federation state to a network-positioned
 attacker. It is not the production private-network posture.
 
-## Metaproject storage (schema 27)
-
-The 26-to-27 migration adds `metaprojects` and `metaproject_members`, their
-constraints and the task-UID lookup index. Existing task/project tables and
-data are unchanged, and no tasks are automatically grouped. Apply the normal
-offline upgrade below with the schema-owner role, then reapply runtime table
-and sequence grants. The runtime role validates version 27 before starting;
-older binaries are not compatible with the upgraded storage version.
-
 ## Upgrade ceremony
 
 Until a release explicitly documents an online migration, treat every schema

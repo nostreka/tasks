@@ -122,16 +122,8 @@ var alreadyImplemented = map[string]bool{
 	"CreateProjectWithUID":                 true, // projects.go
 	"CreateProjectWithUIDAndEvent":         true, // projects.go
 	"CreateRecurrence":                     true, // recurrences.go
-	"CreateMetaproject":                    true, // metaprojects.go
-	"GetMetaproject":                       true, // metaprojects.go
-	"ListMetaprojects":                     true, // metaprojects.go
-	"PatchMetaproject":                     true, // metaprojects.go
-	"DeleteMetaproject":                    true, // metaprojects.go
-	"AddMetaprojectMembers":                true, // metaprojects.go
-	"RemoveMetaprojectMembers":             true, // metaprojects.go
-	"MetaprojectsByIssues":                 true, // metaprojects.go
-	"ExportMetaprojects":                   true, // metaprojects.go
-	"ExportMetaprojectMembers":             true, // metaprojects.go
+	"ExportMetaprojects":                   true, // export.go
+	"ExportMetaprojectMembers":             true, // export.go
 	"CreateRecurrenceForIssue":             true, // recurrences.go
 	"DesignateInboxProject":                true, // metadata.go
 	"DetachProjectAlias":                   true, // project_lifecycle.go

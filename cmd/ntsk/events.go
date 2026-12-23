@@ -14,20 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nostreka/tasks/internal/db"
 	"github.com/spf13/cobra"
 )
-
-// isSystemEventProject reports whether an event belongs to the hidden system
-// project the daemon uses for instance-global records (token administration,
-// metaproject.*). Human and agent output suppress that label: it names an
-// internal project a user can neither open nor act on. Keyed on the project
-// rather than an event-type list, so new global event types need no change
-// here. Presentational only — --json passes the daemon's payload through
-// untouched.
-func isSystemEventProject(projectName string) bool {
-	return projectName == db.SystemProjectName
-}
 
 func newEventsCmd() *cobra.Command {
 	var (
@@ -172,7 +160,6 @@ func printEventsHuman(cmd *cobra.Command, bs []byte) error {
 			EventID      int64   `json:"event_id"`
 			Type         string  `json:"type"`
 			ProjectID    int64   `json:"project_id"`
-			ProjectName  string  `json:"project_name"`
 			IssueShortID *string `json:"issue_short_id"`
 			Actor        string  `json:"actor"`
 			CreatedAt    string  `json:"created_at"`
@@ -192,16 +179,9 @@ func printEventsHuman(cmd *cobra.Command, bs []byte) error {
 		if e.IssueShortID != nil && *e.IssueShortID != "" {
 			issueStr = *e.IssueShortID
 		}
-		// Daemon-global records render "-" in the project cell, matching the
-		// dash this row already uses for a missing issue, so the columns stay
-		// aligned without naming the hidden system project.
-		projStr := fmt.Sprintf("proj=%-3d", e.ProjectID)
-		if isSystemEventProject(e.ProjectName) {
-			projStr = "-"
-		}
 		if _, err := fmt.Fprintf(cmd.OutOrStdout(),
-			"%-6d  %-22s  %-8s  %-8s  by %s  %s\n",
-			e.EventID, e.Type, projStr, issueStr, e.Actor, e.CreatedAt); err != nil {
+			"%-6d  %-22s  proj=%-3d  %-8s  by %s  %s\n",
+			e.EventID, e.Type, e.ProjectID, issueStr, e.Actor, e.CreatedAt); err != nil {
 			return err
 		}
 	}
@@ -235,9 +215,6 @@ func printEventsAgent(cmd *cobra.Command, bs []byte) error {
 	for _, e := range b.Events {
 		id := fmt.Sprint(e.EventID)
 		project := e.ProjectName
-		if isSystemEventProject(project) {
-			project = ""
-		}
 		if err := writeAgentKVRow(out,
 			agentRowField("id", id),
 			agentRowField("type", e.Type),
@@ -443,7 +420,7 @@ func (f *frameState) flushAgentEvent(out io.Writer) (streamResult, error) {
 			return streamResult{}, err
 		}
 	}
-	if e.ProjectName != "" && !isSystemEventProject(e.ProjectName) {
+	if e.ProjectName != "" {
 		if _, err := fmt.Fprintf(out, " project=%s", agentValue(e.ProjectName)); err != nil {
 			return streamResult{}, err
 		}

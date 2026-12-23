@@ -59,14 +59,11 @@ type ListAllIssuesQuery struct {
 	Priority *string `json:"priority,omitempty"`
 
 	// MaxPriority include only priority <= this value (0..4); empty = no filter
-	MaxPriority *string  `json:"max_priority,omitempty"`
-	Limit       *int64   `json:"limit,omitempty"`
-	Unowned     *bool    `json:"unowned,omitempty"`
-	Owner       *string  `json:"owner,omitempty"`
-	Label       []string `json:"label,omitempty"`
-
-	// Metaproject Metaproject UIDs or names; repeated values are OR (union), unlike labels
-	Metaproject  []string `json:"metaproject,omitempty"`
+	MaxPriority  *string  `json:"max_priority,omitempty"`
+	Limit        *int64   `json:"limit,omitempty"`
+	Unowned      *bool    `json:"unowned,omitempty"`
+	Owner        *string  `json:"owner,omitempty"`
+	Label        []string `json:"label,omitempty"`
 	ExcludeLabel []string `json:"exclude_label,omitempty"`
 	Meta         []string `json:"meta,omitempty"`
 }
@@ -88,35 +85,6 @@ func (l ListAllIssuesQuery) Validate() error {
 
 type ShowIssueByUIDQuery struct {
 	IncludeDeleted *bool `json:"include_deleted,omitempty"`
-}
-
-type DeleteMetaprojectQuery struct {
-	Actor *string `json:"actor,omitempty"`
-}
-
-type ListMetaprojectIssuesQuery struct {
-	Status *ListMetaprojectIssuesQueryStatus `json:"status,omitempty"`
-	Limit  *int64                            `json:"limit,omitempty" validate:"omitempty,gte=0"`
-}
-
-func (l ListMetaprojectIssuesQuery) Validate() error {
-	var errors runtime.ValidationErrors
-	if l.Status != nil {
-		if v, ok := any(l.Status).(runtime.Validator); ok {
-			if err := v.Validate(); err != nil {
-				errors = errors.Append("Status", err)
-			}
-		}
-	}
-	if l.Limit != nil {
-		if err := typesValidator.Var(l.Limit, "omitempty,gte=0"); err != nil {
-			errors = errors.Append("Limit", err)
-		}
-	}
-	if len(errors) == 0 {
-		return nil
-	}
-	return errors
 }
 
 type ListProjectsQuery struct {
@@ -168,14 +136,11 @@ type ListIssuesQuery struct {
 	Priority *string `json:"priority,omitempty"`
 
 	// MaxPriority include only priority <= this value (0..4); empty = no filter
-	MaxPriority *string  `json:"max_priority,omitempty"`
-	Limit       *int64   `json:"limit,omitempty"`
-	Unowned     *bool    `json:"unowned,omitempty"`
-	Owner       *string  `json:"owner,omitempty"`
-	Label       []string `json:"label,omitempty"`
-
-	// Metaproject Metaproject UIDs or names; repeated values are OR (union), unlike labels
-	Metaproject  []string `json:"metaproject,omitempty"`
+	MaxPriority  *string  `json:"max_priority,omitempty"`
+	Limit        *int64   `json:"limit,omitempty"`
+	Unowned      *bool    `json:"unowned,omitempty"`
+	Owner        *string  `json:"owner,omitempty"`
+	Label        []string `json:"label,omitempty"`
 	ExcludeLabel []string `json:"exclude_label,omitempty"`
 	Meta         []string `json:"meta,omitempty"`
 }

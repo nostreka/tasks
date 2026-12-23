@@ -859,3 +859,44 @@ AND (events.related_issue_uid IS NULL OR NOT EXISTS (
 			return record, nil
 		})
 }
+
+// ExportMetaprojects preserves legacy rows in full backups and database transfers.
+// Project-scoped exports exclude instance-wide records.
+func (s *Store) ExportMetaprojects(ctx context.Context, filter db.ExportFilter) iter.Seq2[db.MetaprojectExport, error] {
+	if filter.ProjectID != nil {
+		return func(func(db.MetaprojectExport, error) bool) {}
+	}
+	return streamExportRows(ctx, s, "metaprojects", `SELECT id, uid, name, body, metadata, author, revision,
+                                  created_at, updated_at
+                             FROM metaprojects ORDER BY id ASC`, nil,
+		func(rows *sql.Rows) (db.MetaprojectExport, error) {
+			var record db.MetaprojectExport
+			if err := rows.Scan(&record.ID, &record.UID, &record.Name, &record.Body,
+				&record.Metadata, &record.Author, &record.Revision,
+				&record.CreatedAt, &record.UpdatedAt); err != nil {
+				return db.MetaprojectExport{}, pgExportScanError("metaproject", err)
+			}
+			return record, nil
+		})
+}
+
+// ExportMetaprojectMembers streams membership rows keyed by the two stable
+// UIDs. Scoped exports omit them for the reason given on ExportMetaprojects.
+func (s *Store) ExportMetaprojectMembers(ctx context.Context, filter db.ExportFilter) iter.Seq2[db.MetaprojectMemberExport, error] {
+	if filter.ProjectID != nil {
+		return func(func(db.MetaprojectMemberExport, error) bool) {}
+	}
+	query := `SELECT m.uid, mm.issue_uid, mm.author, mm.created_at
+            FROM metaproject_members mm
+            JOIN metaprojects m ON m.id = mm.metaproject_id
+           ORDER BY m.uid, mm.issue_uid`
+	return streamExportRows(ctx, s, "metaproject_members", query, nil,
+		func(rows *sql.Rows) (db.MetaprojectMemberExport, error) {
+			var record db.MetaprojectMemberExport
+			if err := rows.Scan(&record.MetaprojectUID, &record.IssueUID,
+				&record.Author, &record.CreatedAt); err != nil {
+				return db.MetaprojectMemberExport{}, pgExportScanError("metaproject_member", err)
+			}
+			return record, nil
+		})
+}

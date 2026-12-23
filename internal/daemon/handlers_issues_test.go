@@ -2737,3 +2737,17 @@ func TestIssueResponses_PATCHChangesCarryProjectAndQualifiedID(t *testing.T) {
 	assert.Equal(t, project.Name, out.Changes.BlocksAdded[0].Project)
 	assert.Equal(t, project.Name+"#"+target, out.Changes.BlocksAdded[0].QualifiedID)
 }
+
+// Old clients must never receive an unfiltered issue list for a removed filter.
+func TestIssueListsRejectRemovedMetaprojectFilter(t *testing.T) {
+	env := testenv.New(t)
+	project := seedProject(t, env, "example-project")
+	for _, path := range []string{"/api/v1/issues", projectPath(project.ID) + "/issues"} {
+		for _, query := range []string{"?metaproject=old", "?metaproject="} {
+			resp, body := envDoRaw(t, env, http.MethodGet, path+query, nil, nil)
+			assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+			assert.Contains(t, string(body), "removed_param")
+			assert.Contains(t, string(body), "metaproject")
+		}
+	}
+}

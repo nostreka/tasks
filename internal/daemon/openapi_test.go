@@ -287,9 +287,9 @@ func TestOpenAPIDocumentIncludesUIReadContract(t *testing.T) {
 	}
 }
 
-func TestOpenAPISchemaVersionReflectsMetaprojects(t *testing.T) {
-	if APISchemaVersion != "0.15.0" {
-		t.Fatalf("APISchemaVersion = %q, want 0.15.0 for metaprojects", APISchemaVersion)
+func TestOpenAPISchemaVersionReflectsIssueListContract(t *testing.T) {
+	if APISchemaVersion != "0.16.0" {
+		t.Fatalf("APISchemaVersion = %q, want 0.16.0", APISchemaVersion)
 	}
 }
 

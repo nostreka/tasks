@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/nostreka/tasks/internal/db"
 )
 
@@ -448,7 +449,6 @@ type ListIssuesRequest struct {
 	Unowned       bool     `query:"unowned,omitempty"`
 	Owner         string   `query:"owner,omitempty"`
 	Labels        []string `query:"label,explode"`
-	Metaprojects  []string `query:"metaproject,explode" doc:"Metaproject UIDs or names; repeated values are OR (union), unlike labels"`
 	ExcludeLabels []string `query:"exclude_label,explode"`
 	// Meta is a repeatable metadata filter. Each entry is "key" (key present
 	// in top-level metadata) or "key=value" (the key's JSON string value
@@ -470,7 +470,6 @@ type ListAllIssuesRequest struct {
 	Unowned       bool     `query:"unowned,omitempty"`
 	Owner         string   `query:"owner,omitempty"`
 	Labels        []string `query:"label,explode"`
-	Metaprojects  []string `query:"metaproject,explode" doc:"Metaproject UIDs or names; repeated values are OR (union), unlike labels"`
 	ExcludeLabels []string `query:"exclude_label,explode"`
 	Meta          []string `query:"meta,explode"`
 
@@ -486,6 +485,22 @@ type ListAllIssuesRequest struct {
 	DeprecatedOffset   string `query:"offset,omitempty" hidden:"true" doc:"REMOVED — view pagination is consumer-side"`
 	DeprecatedClientTZ string `header:"X-Kata-Client-TZ" hidden:"true" doc:"REMOVED — compute today_local on the consumer"`
 }
+
+// Unknown query parameters are ignored. Reject this retired filter even when
+// empty so older clients never mistake an unfiltered response for a match.
+func rejectRemovedIssueFilter(ctx huma.Context) []error {
+	u := ctx.URL()
+	if u.Query().Has("metaproject") {
+		return []error{NewError(400, "removed_param", "the metaproject filter was removed", "", nil)}
+	}
+	return nil
+}
+
+// Resolve rejects the retired filter on project issue lists.
+func (*ListIssuesRequest) Resolve(ctx huma.Context) []error { return rejectRemovedIssueFilter(ctx) }
+
+// Resolve rejects the retired filter on cross-project issue lists.
+func (*ListAllIssuesRequest) Resolve(ctx huma.Context) []error { return rejectRemovedIssueFilter(ctx) }
 
 // IssueOut is the wire projection of one row in ListIssuesResponse.
 // It embeds db.Issue (every persistence column flattens to the top
@@ -507,15 +522,13 @@ type ListAllIssuesRequest struct {
 // projects.
 type IssueOut struct {
 	db.Issue
-	// Included only in instance-global reads; project-scoped reads retain their authority.
-	Metaprojects []db.MetaprojectSummary `json:"metaprojects,omitempty"`
-	QualifiedID  string                  `json:"qualified_id"`
-	Labels       []string                `json:"labels,omitempty"`
-	Parent       *LinkPeer               `json:"parent,omitempty"`
-	ChildCounts  *db.ChildCounts         `json:"child_counts,omitempty"`
-	Blocks       []LinkPeer              `json:"blocks,omitempty"`
-	BlockedBy    []LinkPeer              `json:"blocked_by,omitempty"`
-	Related      []LinkPeer              `json:"related,omitempty"`
+	QualifiedID string          `json:"qualified_id"`
+	Labels      []string        `json:"labels,omitempty"`
+	Parent      *LinkPeer       `json:"parent,omitempty"`
+	ChildCounts *db.ChildCounts `json:"child_counts,omitempty"`
+	Blocks      []LinkPeer      `json:"blocks,omitempty"`
+	BlockedBy   []LinkPeer      `json:"blocked_by,omitempty"`
+	Related     []LinkPeer      `json:"related,omitempty"`
 	// Blocked reports whether this issue is actively blocked per the ready
 	// predicate: at least one open blocker in a non-archived project. It is
 	// server-computed display state, distinct from BlockedBy which carries

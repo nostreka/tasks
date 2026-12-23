@@ -8,15 +8,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/nostreka/tasks/internal/db"
 )
 
 // knownEventTypes is the persisted-events set per master spec §3.3. New
 // entries belong here whenever a new hook-eligible event is added.
 var knownEventTypes = map[string]struct{}{
-	db.EventMetaprojectCreated: {}, db.EventMetaprojectUpdated: {}, db.EventMetaprojectDeleted: {},
-	db.EventMetaprojectMemberAdded: {}, db.EventMetaprojectMemberRemoved: {},
 	"issue.created": {}, "issue.updated": {}, "issue.closed": {},
 	"issue.reopened": {}, "issue.commented": {}, "issue.comment_edited": {}, "issue.linked": {},
 	"issue.unlinked": {}, "issue.labeled": {}, "issue.unlabeled": {},

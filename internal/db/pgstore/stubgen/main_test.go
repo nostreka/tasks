@@ -38,7 +38,7 @@ type Storage interface { Only(context.Context) error }
 func TestStorageMethodInventoryClassifiesEveryMethod(t *testing.T) {
 	methods, err := CollectStorageMethodInventory("../../storage.go")
 	require.NoError(t, err)
-	require.Len(t, methods, 257)
+	require.Len(t, methods, 249)
 
 	var implemented []string
 	var stubbed []string
@@ -61,7 +61,6 @@ func TestStorageMethodInventoryClassifiesEveryMethod(t *testing.T) {
 		"ActiveFederationQuarantinesByProject",
 		"AddLabel",
 		"AddLabelAndEvent",
-		"AddMetaprojectMembers",
 		"AdoptProjectIntoFederation",
 		"AdvanceFederationPullCursor",
 		"AdvanceFederationPushCursor",
@@ -102,7 +101,6 @@ func TestStorageMethodInventoryClassifiesEveryMethod(t *testing.T) {
 		"CreateIssue",
 		"CreateLink",
 		"CreateLinkAndEvent",
-		"CreateMetaproject",
 		"CreateProject",
 		"CreateProjectAndEvent",
 		"CreateProjectFederationEnrollment",
@@ -112,7 +110,6 @@ func TestStorageMethodInventoryClassifiesEveryMethod(t *testing.T) {
 		"CreateRecurrenceForIssue",
 		"DeleteLinkAndEvent",
 		"DeleteLinkByID",
-		"DeleteMetaproject",
 		"DesignateInboxProject",
 		"DetachProjectAlias",
 		"DisableIssueSyncBinding",
@@ -164,7 +161,6 @@ func TestStorageMethodInventoryClassifiesEveryMethod(t *testing.T) {
 		"FederationSyncStatusByProject",
 		"FindActiveFederationEnrollment",
 		"ForceReleaseClaim",
-		"GetMetaproject",
 		"GetRecurrenceByID",
 		"GetRecurrenceByUID",
 		"HardDeleteProject",
@@ -205,7 +201,6 @@ func TestStorageMethodInventoryClassifiesEveryMethod(t *testing.T) {
 		"ListFederationEnrollments",
 		"ListIssueContent",
 		"ListIssues",
-		"ListMetaprojects",
 		"ListPendingClaimRequests",
 		"ListPendingClaimRequestsForIssue",
 		"ListProjectFederationEnrollments",
@@ -222,13 +217,11 @@ func TestStorageMethodInventoryClassifiesEveryMethod(t *testing.T) {
 		"MaxFederationBaselineEventID",
 		"MaxLocalOriginEventID",
 		"MergeProjects",
-		"MetaprojectsByIssues",
 		"MoveIssueProject",
 		"OpenChildrenOf",
 		"ParentOf",
 		"ParentShortIDsByIssues",
 		"PatchIssueMetadata",
-		"PatchMetaproject",
 		"PatchProjectMetadata",
 		"PatchRecurrence",
 		"Path",
@@ -270,7 +263,6 @@ func TestStorageMethodInventoryClassifiesEveryMethod(t *testing.T) {
 		"ReleaseExternalRootClaim",
 		"RemoveLabel",
 		"RemoveLabelAndEvent",
-		"RemoveMetaprojectMembers",
 		"RemoveProject",
 		"RenameProject",
 		"RenameProjectAndEvent",

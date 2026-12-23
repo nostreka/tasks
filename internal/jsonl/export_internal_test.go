@@ -3,6 +3,7 @@ package jsonl
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"path/filepath"
 	"strings"
@@ -159,13 +160,13 @@ func TestExportSnapshotCarriesMetaprojectsAtCurrentSchema(t *testing.T) {
 		ProjectID: project.ID, Title: "grouped task", Author: "tester",
 	})
 	require.NoError(t, err)
-	group, _, err := source.CreateMetaproject(ctx, db.CreateMetaprojectIn{
-		Name: "agent-tooling", Body: "topic", Actor: "tester",
-	})
+	// Seed rows left by older versions without depending on the retired API.
+	rawLegacy, err := sql.Open("sqlite", source.Path())
 	require.NoError(t, err)
-	_, err = source.AddMetaprojectMembers(ctx, db.MetaprojectMembersIn{
-		Ref: group.UID, IssueUIDs: []string{issue.UID}, Actor: "tester",
-	})
+	_, err = rawLegacy.ExecContext(ctx, `
+		INSERT INTO metaprojects (id, uid, name, author) VALUES (1, '01ARZ3NDEKTSV4RRFFQ69G5FAV', 'agent-tooling', 'tester');
+		INSERT INTO metaproject_members (metaproject_id, issue_uid, author) VALUES (1, ?, 'tester')`, issue.UID)
+	require.NoError(t, rawLegacy.Close())
 	require.NoError(t, err)
 
 	var out bytes.Buffer
@@ -175,4 +176,18 @@ func TestExportSnapshotCarriesMetaprojectsAtCurrentSchema(t *testing.T) {
 	assert.Contains(t, out.String(), `"name":"agent-tooling"`)
 	assert.Contains(t, out.String(), `"kind":"metaproject_member"`)
 	assert.Contains(t, out.String(), `"issue_uid":"`+issue.UID+`"`)
+
+	// Restoring a legacy snapshot must preserve membership until the task is purged.
+	target, err := sqlitestore.Open(ctx, filepath.Join(t.TempDir(), "restored.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = target.Close() })
+	require.NoError(t, Import(ctx, &out, target))
+	var count int
+	const query = `SELECT count(*) FROM metaproject_members WHERE issue_uid = ?`
+	require.NoError(t, target.QueryRowContext(ctx, query, issue.UID).Scan(&count))
+	require.Equal(t, 1, count)
+	_, err = target.PurgeIssue(ctx, issue.ID, "tester", nil)
+	require.NoError(t, err)
+	require.NoError(t, target.QueryRowContext(ctx, query, issue.UID).Scan(&count))
+	require.Zero(t, count)
 }

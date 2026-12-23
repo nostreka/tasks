@@ -144,7 +144,6 @@ func newRootCmd() *cobra.Command {
 		newHealthCmd(),
 		newOpenAPICmd(),
 		newProjectsCmd(),
-		newMetaprojectsCmd(),
 		newTokensCmd(),
 		newUICmd(),
 		newTUICmd(),

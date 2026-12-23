@@ -311,14 +311,6 @@ func (s *Store) ListIssues(ctx context.Context, params db.ListIssuesParams) ([]d
 			conditions = append(conditions, fmt.Sprintf(`i.metadata::jsonb ? $%d`, keyPosition))
 		}
 	}
-	if len(params.Metaprojects) > 0 {
-		clause, mpArgs, err := metaprojectFilterClause(ctx, s, params.Metaprojects, "i.uid", len(args)+1)
-		if err != nil {
-			return nil, err
-		}
-		conditions = append(conditions, clause)
-		args = append(args, mpArgs...)
-	}
 	query := issueSelect + ` WHERE ` + strings.Join(conditions, " AND ") + ` ORDER BY i.updated_at DESC, i.id DESC`
 	if params.Limit > 0 {
 		args = append(args, params.Limit)
@@ -387,14 +379,6 @@ func (s *Store) ListAllIssues(ctx context.Context, params db.ListAllIssuesParams
 		} else {
 			conditions = append(conditions, fmt.Sprintf(`i.metadata::jsonb ? $%d`, keyPosition))
 		}
-	}
-	if len(params.Metaprojects) > 0 {
-		clause, mpArgs, err := metaprojectFilterClause(ctx, s, params.Metaprojects, "i.uid", len(args)+1)
-		if err != nil {
-			return nil, err
-		}
-		conditions = append(conditions, clause)
-		args = append(args, mpArgs...)
 	}
 	query := issueSelect + ` WHERE ` + strings.Join(conditions, " AND ") + ` ORDER BY i.created_at DESC, i.id DESC`
 	if params.Limit > 0 {

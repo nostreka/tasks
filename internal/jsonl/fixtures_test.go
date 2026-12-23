@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -269,20 +268,13 @@ func buildRichJSONLFixture(t *testing.T) richJSONLFixture {
 	require.NoError(t, err)
 	_, _, _, err = d.SoftDeleteIssue(ctx, softDeleted.ID, "tester")
 	require.NoError(t, err)
-	// Metaprojects group tasks across both projects, so the roundtrip proves
-	// membership survives export/import keyed by task UID rather than row id.
-	grouped, _, err := d.CreateMetaproject(ctx, db.CreateMetaprojectIn{
-		Name: "agent-tooling", Body: "cross-project grouping",
-		Actor: "tester", Metadata: json.RawMessage(`{"docs":["example/tooling"]}`),
-	})
+	// Seed rows left by older versions without depending on the retired API.
+	rawLegacy, err := sql.Open("sqlite", d.Path())
 	require.NoError(t, err)
-	_, _, err = d.CreateMetaproject(ctx, db.CreateMetaprojectIn{
-		Name: "empty-group", Actor: "tester",
-	})
-	require.NoError(t, err)
-	_, err = d.AddMetaprojectMembers(ctx, db.MetaprojectMembersIn{
-		Ref: grouped.UID, IssueUIDs: []string{login.UID, blocker.UID}, Actor: "tester",
-	})
+	_, err = rawLegacy.ExecContext(ctx, `
+		INSERT INTO metaprojects (id, uid, name, author) VALUES (1, '01ARZ3NDEKTSV4RRFFQ69G5FAV', 'agent-tooling', 'tester');
+		INSERT INTO metaproject_members (metaproject_id, issue_uid, author) VALUES (1, ?, 'tester')`, login.UID)
+	require.NoError(t, rawLegacy.Close())
 	require.NoError(t, err)
 
 	reason := "roundtrip fixture"

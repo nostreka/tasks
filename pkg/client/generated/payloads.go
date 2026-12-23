@@ -14,14 +14,6 @@ type LeaveFederationReplicaBody = LeaveFederationReplicaRequestBody
 
 type RebindFederationReplicaBody = RebindFederationReplicaRequestBody
 
-type CreateMetaprojectBody = CreateMetaprojectRequestBody
-
-type PatchMetaprojectBody = PatchMetaprojectRequestBody
-
-type RemoveMetaprojectMembersBody = MetaprojectMembersRequestBody
-
-type AddMetaprojectMembersBody = MetaprojectMembersRequestBody
-
 type InitProjectBody = InitProjectRequestBody
 
 type ResolveProjectBody = ResolveProjectRequestBody

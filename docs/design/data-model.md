@@ -26,28 +26,6 @@ local-id view can never disagree. When an issue is purged, its `short_id` is
 retained in a tombstone so external references stay meaningful and a future issue
 whose ULID suffix would collide is steered to a different short ID.
 
-## Optional metaproject membership
-
-A metaproject is an instance-wide grouping identity, separate from the project
-that owns a task. `metaprojects` holds its UID, name, purpose and opaque
-metadata. `metaproject_members` relates that identity to zero or more task
-UIDs; a task can belong to several groups without moving or duplicating it.
-
-The membership table deliberately has no foreign key to an issue projection.
-Federation adoption and reset can replace local issue rows while preserving
-the authoritative task UID. An unresolved membership remains stored and
-reappears when the task's projection returns. Explicit unlink, group deletion
-and permanent task purge remove the corresponding references; routine
-projection rebuilding does not. Group deletion has no effect on task content
-or history. Both entities participate in full JSONL export/import and cutover.
-Project-scoped exports omit this instance-wide catalogue and its memberships;
-project merges leave the target catalogue unchanged.
-
-All five `metaproject.*` event types belong to the existing hidden system
-project. They are included through an exact allowlist in global event feeds
-and hooks, while token lifecycle events remain private. Metaproject events
-never enter a task project's federation push queue or change task revisions.
-
 ## The event log is the spine
 
 State changes are not just stored; they are recorded. Three rules follow:
