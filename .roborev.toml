@@ -60,7 +60,7 @@ The default browser listener deliberately follows the established
 keyless-loopback convention: same-host processes and users are inside its
 ordinary UI trust boundary, but it never grants token administration. Remote
 mutable access is opt-in and follows the private-network bearer model described
-in AGENTS.md.
+in docs/operations/remote-daemon.md.
 
 Not findings: missing multi-user authorization on owner-local or direct-loopback paths,
 `validateActor` "not authorizing" (it is audit metadata), DoS via large bodies
