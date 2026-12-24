@@ -59,6 +59,7 @@ nav = [
     {"Federation technical notes" = "design/federation.md"},
     {"Hosted mode technical notes" = "design/hosted-mode.md"},
     {"Semantic search technical notes" = "design/semantic-search.md"},
+    {"Web UI trust and threat model" = "design/web-ui-trust.md"},
   ]},
   {"Development" = [
     {"Contributing" = "development/contributing.md"},
