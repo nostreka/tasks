@@ -13,15 +13,17 @@ import (
 	"os"
 	"strings"
 
+	"github.com/nostreka/tasks/internal/textsafe"
 	"github.com/spf13/cobra"
 )
 
 // newDeleteCmd returns the cobra.Command for `ntsk delete`.
 //
-// Spec §3.5 / §4.4: deletion is gated by --force and an X-Kata-Confirm header
-// whose value is the exact string "DELETE <qualified>". The CLI accepts the
-// header value via --confirm (noninteractive) or builds it from a TTY prompt
-// where the user types the short_id.
+// Moving an issue to the trash is reversible, so one confirmation is enough:
+// --force, a matching --confirm, or a yes at the interactive prompt. The
+// daemon still requires the X-Kata-Confirm header "DELETE <qualified>", which
+// the CLI fills in from the resolved issue. An explicit --confirm is sent
+// as-is, so a value naming another issue is rejected even with --force.
 func newDeleteCmd() *cobra.Command {
 	var force bool
 	var confirm string
@@ -30,13 +32,6 @@ func newDeleteCmd() *cobra.Command {
 		Short: "soft-delete an issue (reversible via ntsk restore)",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if !force {
-				return &cliError{
-					Message: "deletion requires --force; use `ntsk restore` to undo if you change your mind",
-					Code:    "validation",
-					Kind:    kindValidation, ExitCode: ExitValidation,
-				}
-			}
 			ctx, baseURL, pid, issue, err := resolveIssueRefForCommand(cmd, args[0])
 			if err != nil {
 				return err
@@ -48,17 +43,22 @@ func newDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			expected := fmt.Sprintf("DELETE %s", issue.QualifiedID)
-			confirm, err = resolveConfirm(cmd, confirm, expected,
-				fmt.Sprintf("Type %q to confirm: ", expected))
-			if err != nil {
-				return err
+			if !cmd.Flags().Changed("confirm") {
+				if !force {
+					prompt := fmt.Sprintf("Delete %s %q? You can undo this with ntsk restore. [y/N]: ",
+						textsafe.Line(issue.QualifiedID), textsafe.Line(issue.Title))
+					if err := resolveYesNo(cmd, prompt, "--force", "delete cancelled"); err != nil {
+						return err
+					}
+				}
+				confirm = "DELETE " + issue.QualifiedID
 			}
 			return runDestructive(cmd, baseURL, pid, issue.RefForAPI, issue.QualifiedID, "delete", confirm, nil)
 		},
 	}
-	cmd.Flags().BoolVar(&force, "force", false, "required to perform the soft delete")
-	cmd.Flags().StringVar(&confirm, "confirm", "", `exact confirmation string ("DELETE <short_id>")`)
+	cmd.Flags().BoolVar(&force, "force", false, "delete without asking")
+	cmd.Flags().StringVar(&confirm, "confirm", "",
+		`delete without asking, only if this matches the issue ("DELETE <project>#<short_id>")`)
 	return cmd
 }
 
@@ -210,7 +210,7 @@ func printDestructive(cmd *cobra.Command, ref, verb string, bs []byte) error {
 	switch verb {
 	case "delete":
 		_, err := fmt.Fprintf(cmd.OutOrStdout(),
-			"%s deleted (use `ntsk restore %s` to undo)\n", ref, ref)
+			"%s deleted (use `ntsk restore %s` to undo)\n", ref, shellQuoteArg(ref))
 		return err
 	case "purge":
 		_, err := fmt.Fprintf(cmd.OutOrStdout(), "%s purged (irreversible)\n", ref)

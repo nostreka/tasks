@@ -919,16 +919,17 @@ func confirmFederationLeave(cmd *cobra.Command, target spokeLeaveTarget, disposi
 	}
 	prompt := fmt.Sprintf("This will %sleave federation for %q (%s). Continue? [y/N]: ",
 		revokeNote, textsafe.Line(target.projectName), action)
-	return resolveYesNo(cmd, prompt)
+	return resolveYesNo(cmd, prompt, "--yes", "leave cancelled")
 }
 
 // resolveYesNo prompts for a yes/no confirmation on a TTY and accepts y/yes
-// (case-insensitive). Without a TTY it returns confirm_required, mirroring
-// resolveConfirm so noninteractive callers must pass --yes.
-func resolveYesNo(cmd *cobra.Command, prompt string) error {
+// (case-insensitive); any other answer fails with the cancelled message.
+// Without a TTY it returns confirm_required, mirroring resolveConfirm, and
+// names skipFlag as the flag noninteractive callers must pass.
+func resolveYesNo(cmd *cobra.Command, prompt, skipFlag, cancelled string) error {
 	if !isTTY(os.Stdin) {
 		return &cliError{
-			Message:  "no TTY: pass --yes to proceed noninteractively",
+			Message:  "no TTY: pass " + skipFlag + " to proceed noninteractively",
 			Code:     "confirm_required",
 			Kind:     kindConfirm,
 			ExitCode: ExitConfirm,
@@ -945,7 +946,7 @@ func resolveYesNo(cmd *cobra.Command, prompt string) error {
 		return nil
 	default:
 		return &cliError{
-			Message:  "leave cancelled",
+			Message:  cancelled,
 			Code:     "confirm_mismatch",
 			Kind:     kindConfirm,
 			ExitCode: ExitConfirm,

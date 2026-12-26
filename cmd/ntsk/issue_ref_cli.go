@@ -107,7 +107,7 @@ func resolveProjectIDAndNameForRef(
 }
 
 // hydrateRefWithQualified does a daemon GET to resolve the issue's short_id
-// and project name, then populates QualifiedID and ShortID on ref. Used by
+// and project name, then populates QualifiedID, ShortID and Title on ref. Used by
 // destructive verbs whose X-Kata-Confirm header requires "<project>#<short_id>".
 //
 // includeDeleted matches the destructive flows that operate on soft-deleted
@@ -131,12 +131,14 @@ func hydrateRefWithQualified(ctx context.Context, baseURL string, pid int64, ref
 	var out struct {
 		Issue struct {
 			ShortID string `json:"short_id"`
+			Title   string `json:"title"`
 		} `json:"issue"`
 	}
 	if err := json.Unmarshal(bs, &out); err != nil {
 		return ref, err
 	}
 	ref.ShortID = out.Issue.ShortID
+	ref.Title = out.Issue.Title
 	if ref.ProjectName != "" && ref.ShortID != "" {
 		ref.QualifiedID = ref.ProjectName + "#" + ref.ShortID
 	}
