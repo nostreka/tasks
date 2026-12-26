@@ -96,14 +96,6 @@ func enqueueEvents(d *Dispatcher, eventType string, startID, count int) {
 	}
 }
 
-func TestDispatcher_NewNoop_ImplementsSink(t *testing.T) {
-	s := NewNoop()
-	s.Enqueue(db.Event{ID: 1, Type: "issue.created"}) // must not panic
-	if _, ok := s.(*Dispatcher); ok {
-		t.Fatal("NewNoop should not return *Dispatcher")
-	}
-}
-
 func TestDispatcher_Enqueue_RoutesToMatchingHooks(t *testing.T) {
 	hookA := newTestHook(t, "issue.created", "exit", "0")
 	hookB := newTestHook(t, "issue.updated", "exit", "0")

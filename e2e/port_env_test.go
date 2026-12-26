@@ -68,15 +68,25 @@ func TestPortEnvBind_ServesAndShutsDownCleanly(t *testing.T) {
 
 	client := &http.Client{Timeout: 2 * time.Second}
 
+	// Fully consume each response before the next request. Otherwise the transport
+	// may open a spare connection that delays Shutdown while it waits for a request.
+	finish := func(resp *http.Response) {
+		t.Helper()
+		_, err := io.Copy(io.Discard, resp.Body)
+		closeErr := resp.Body.Close()
+		require.NoError(t, err)
+		require.NoError(t, closeErr)
+	}
+
 	healthResp, err := client.Get("http://" + addr + "/api/v1/health") //nolint:noctx
 	require.NoError(t, err)
-	_ = healthResp.Body.Close()
+	finish(healthResp)
 	assert.Equal(t, http.StatusOK, healthResp.StatusCode,
 		"unauthenticated /api/v1/health should 200")
 
 	noTokenResp, err := client.Get("http://" + addr + "/api/v1/projects") //nolint:noctx
 	require.NoError(t, err)
-	_ = noTokenResp.Body.Close()
+	finish(noTokenResp)
 	assert.Equal(t, http.StatusUnauthorized, noTokenResp.StatusCode,
 		"protected GET without token should 401")
 
@@ -85,9 +95,9 @@ func TestPortEnvBind_ServesAndShutsDownCleanly(t *testing.T) {
 	req.Header.Set("Authorization", "Bearer "+token)
 	authResp, err := client.Do(req) //nolint:gosec // G107: URL is "http://127.0.0.1:<free-port>" composed from freeTCPPort.
 	require.NoError(t, err)
-	_ = authResp.Body.Close()
-	assert.NotEqual(t, http.StatusUnauthorized, authResp.StatusCode,
-		"protected GET with valid bearer should not 401")
+	finish(authResp)
+	assert.Equal(t, http.StatusOK, authResp.StatusCode,
+		"protected GET with valid bearer should return 200")
 
 	// Graceful SIGTERM: the daemon's signal.NotifyContext wiring cancels
 	// the root context, which triggers httpSrv.Shutdown. A clean exit is

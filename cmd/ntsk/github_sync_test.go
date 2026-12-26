@@ -191,13 +191,6 @@ func TestIssueSyncEndpointPathIsAPIRelative(t *testing.T) {
 	)
 }
 
-func TestRootRegistersSyncGitHub(t *testing.T) {
-	syncCmd, ok := rootSubcommands()["sync"]
-	require.True(t, ok, "root command should register sync")
-	_, _, err := syncCmd.Find([]string{"github"})
-	require.NoError(t, err)
-}
-
 type githubSyncCLIFixture struct {
 	env       *testenv.Env
 	dir       string

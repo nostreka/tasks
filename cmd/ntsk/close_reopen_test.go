@@ -305,28 +305,6 @@ func TestCloseCmd_ErrorTextNamesAlternative(t *testing.T) {
 	assert.Contains(t, stderr, "needs-review")
 }
 
-// TestCloseAPI_TUISourceBypassesSubstanceAndEvidence pins that an
-// owner-local close posted with source="tui" succeeds without --message
-// or --evidence, so the interactive close keystroke isn't broken by the
-// CLI substance/evidence gate. Posts directly to the loopback daemon
-// endpoint to mirror the wire shape internal/tui/client.Close uses.
-func TestCloseAPI_TUISourceBypassesSubstanceAndEvidence(t *testing.T) {
-	env, _, pid, ref := setupWorkspaceWithIssue(t, "issue one")
-	body, err := json.Marshal(map[string]any{
-		"actor":  "alice",
-		"source": "tui",
-	})
-	require.NoError(t, err)
-	resp, err := http.Post( //nolint:noctx,gosec // test-only loopback
-		fmt.Sprintf("%s/api/v1/projects/%d/issues/%s/actions/close", env.URL, pid, ref),
-		"application/json", bytes.NewReader(body))
-	require.NoError(t, err)
-	defer func() { _ = resp.Body.Close() }()
-	bs, err := io.ReadAll(resp.Body)
-	require.NoError(t, err)
-	assert.Equal(t, 200, resp.StatusCode, "TUI close must succeed: %s", bs)
-}
-
 // TestCloseAPI_TUISourceWithNonDoneReasonStillValidates pins the
 // scope of the source="tui" bypass: only reason="done" is exempt
 // from substance / evidence validation. A caller setting

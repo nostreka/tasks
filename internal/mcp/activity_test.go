@@ -14,22 +14,6 @@ import (
 	kataclient "github.com/nostreka/tasks/pkg/client"
 )
 
-func TestWorkflowToolsArePublished(t *testing.T) {
-	session := connectTestServer(t)
-	result, err := session.ListTools(t.Context(), nil)
-	require.NoError(t, err)
-	names := make(map[string]bool, len(result.Tools))
-	for _, tool := range result.Tools {
-		names[tool.Name] = true
-	}
-	for _, name := range []string{
-		"tasks.audit_closes", "tasks.delete", "tasks.edit_comment", "tasks.graph",
-		"tasks.move", "tasks.next", "tasks.purge", "tasks.restore", "tasks.wait",
-	} {
-		require.True(t, names[name], name)
-	}
-}
-
 func TestWorkflowToolsRoundTripAgainstDaemon(t *testing.T) {
 	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)

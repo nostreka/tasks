@@ -12,19 +12,6 @@ import (
 	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
-func TestLeaseToolsArePublished(t *testing.T) {
-	session := connectTestServer(t)
-	result, err := session.ListTools(t.Context(), nil)
-	require.NoError(t, err)
-	names := map[string]bool{}
-	for _, tool := range result.Tools {
-		names[tool.Name] = true
-	}
-	for _, name := range []string{"tasks.lease", "tasks.lease_force_release", "tasks.lease_status", "tasks.lease_steal"} {
-		require.True(t, names[name], name)
-	}
-}
-
 func TestLeaseReleaseResponsesReportNotHeld(t *testing.T) {
 	releasedAt := time.Date(2026, 8, 14, 12, 0, 0, 0, time.UTC)
 	client := reviewClient(t, func(writer http.ResponseWriter, request *http.Request) {

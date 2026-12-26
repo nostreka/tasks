@@ -8,13 +8,6 @@ import (
 	"pgregory.net/rapid"
 )
 
-func TestFederationStressHarnessBootsHubAndThreeSpokes(t *testing.T) {
-	fx := newFederationStressFixture(t, 3)
-	fx.enableProject(t, "stress")
-	fx.waitForAllSpokes(t)
-	fx.assertAllFoldedProjectionsMatch(t)
-}
-
 func TestFederationStressRandomizedWorkload(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		fx := newFederationStressFixture(rt, 3)

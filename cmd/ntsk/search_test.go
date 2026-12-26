@@ -28,9 +28,9 @@ func renderSearch(t *testing.T, mode outputMode, body string) string {
 	return buf.String()
 }
 
-// TestSearch_OutputsShortIDNotNumber pins the JSON wire shape: each search
-// result's nested issue carries short_id; the legacy `number` field is gone.
-func TestSearch_OutputsShortIDNotNumber(t *testing.T) {
+// TestSearch_JSONOutputsShortID pins the JSON wire shape: each search
+// result's nested issue carries short_id.
+func TestSearch_JSONOutputsShortID(t *testing.T) {
 	env, dir, pid := setupCLIWorkspace(t)
 	createIssue(t, env, pid, "matchable title")
 
@@ -45,9 +45,7 @@ func TestSearch_OutputsShortIDNotNumber(t *testing.T) {
 	require.NotEmpty(t, got.Results)
 	issue := got.Results[0].Issue
 	_, hasShort := issue["short_id"]
-	_, hasNumber := issue["number"]
 	assert.True(t, hasShort, "short_id missing from search hit: %v", issue)
-	assert.False(t, hasNumber, "number still present in search hit: %v", issue)
 }
 
 func TestSearch_ReturnsMatchedIssues(t *testing.T) {

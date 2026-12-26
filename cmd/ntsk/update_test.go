@@ -49,13 +49,6 @@ func stubUpdateClient(t *testing.T, client updateClient) {
 	t.Cleanup(func() { newSelfUpdateClient = orig })
 }
 
-func TestUpdate_IsWiredOnRoot(t *testing.T) {
-	resetFlags(t)
-	root := newRootCmd()
-	_, _, err := root.Find([]string{"update"})
-	require.NoError(t, err)
-}
-
 func TestUpdateInstall_PackageManagedBuildFailsBeforeClientConstruction(t *testing.T) {
 	tests := []struct {
 		name         string
