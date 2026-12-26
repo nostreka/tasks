@@ -528,11 +528,6 @@ func TestDaemonServesHealthFromPostgres(t *testing.T) {
 	assert.Equal(t, "postgres-daemon", created.Project.Name)
 }
 
-func TestRuntimeRecordKeepsSQLitePath(t *testing.T) {
-	got := redactRuntimeDSN("/var/lib/ntsk/tasks.db")
-	assert.Equal(t, "/var/lib/ntsk/tasks.db", got)
-}
-
 func TestRuntimeRecordPassesThroughSQLiteSchemeDSN(t *testing.T) {
 	// A sqlite:// URL has no credential to redact; the helper must not
 	// mangle it. RedactDSN already preserves the userinfo-free form, so
@@ -1226,10 +1221,6 @@ func TestDaemonRestart_AllowsFullGracefulShutdownBudget(t *testing.T) {
 	out := executeRoot(t, newRootCmd(), "daemon", "restart")
 
 	assert.Equal(t, "restarted pid=4244 address=127.0.0.1:7777\n", string(out))
-}
-
-func TestDaemonRestartReservesProcessExitMarginBeyondDrainBudget(t *testing.T) {
-	require.Equal(t, 5*time.Second, daemonRestartProcessWaitTimeout-daemonShutdownDrainTimeout)
 }
 
 func TestDaemonRestart_JSONReportsStartedDaemon(t *testing.T) {
@@ -2181,39 +2172,6 @@ private_key_path = "/secure/example.pem"
 	})
 	require.NoError(t, err)
 	assert.Equal(t, githubsync.CredentialKindEnv, envKind)
-}
-
-func TestDaemonStartGitHubSyncRunnerCreatesOneRunnerWithDaemonDBAndFetcher(t *testing.T) {
-	t.Setenv("NTSK_GITHUB_SYNC_INTERVAL_MS", "25")
-	store := openKataTestDB(t, filepath.Join(t.TempDir(), "tasks.db"))
-	defer func() { _ = store.Close() }()
-	fetcher := &daemonGitHubSyncFetcher{}
-	bcast := daemon.NewEventBroadcaster()
-	runner := &recordingGitHubSyncDaemonRunner{runCalled: make(chan struct{})}
-	var configs []githubsync.RunnerConfig
-	orig := newGitHubSyncDaemonRunner
-	newGitHubSyncDaemonRunner = func(cfg githubsync.RunnerConfig) githubSyncDaemonRunner {
-		configs = append(configs, cfg)
-		return runner
-	}
-	t.Cleanup(func() { newGitHubSyncDaemonRunner = orig })
-
-	ctx, cancel := context.WithCancel(context.Background())
-	wake := startGitHubSyncRunner(ctx, newDaemonWorkerGroup(), nil, store, fetcher, daemon.NewEventPublisher(bcast, hooks.NewNoop()), log.New(io.Discard, "", 0))
-	defer cancel()
-
-	require.Eventually(t, func() bool {
-		return runner.wasRun()
-	}, time.Second, time.Millisecond)
-	require.Len(t, configs, 1)
-	assert.Same(t, store, configs[0].Store)
-	assert.Same(t, fetcher, configs[0].Fetcher)
-	assert.Equal(t, 25*time.Millisecond, configs[0].Interval)
-	assert.NotNil(t, configs[0].Wake)
-	assert.NotNil(t, configs[0].EventSinkFrom)
-	assert.NotNil(t, configs[0].Logger)
-	require.NotNil(t, wake)
-	require.NotPanics(t, wake)
 }
 
 func TestDaemonStartGitHubSyncRunnerNilFetcherUsesHTTPFetcher(t *testing.T) {

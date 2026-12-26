@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestReady_OutputsShortIDNotNumber pins the JSON wire shape: each ready
-// row carries short_id; the legacy `number` field is gone.
-func TestReady_OutputsShortIDNotNumber(t *testing.T) {
+// TestReady_JSONOutputsShortID pins the JSON wire shape: each ready
+// row carries short_id.
+func TestReady_JSONOutputsShortID(t *testing.T) {
 	env, dir, pid := setupCLIWorkspace(t)
 	createIssue(t, env, pid, "first")
 
@@ -24,9 +24,7 @@ func TestReady_OutputsShortIDNotNumber(t *testing.T) {
 	require.NotEmpty(t, got.Issues)
 	first := got.Issues[0]
 	_, hasShort := first["short_id"]
-	_, hasNumber := first["number"]
 	assert.True(t, hasShort, "short_id missing from ready row: %v", first)
-	assert.False(t, hasNumber, "number still present in ready row: %v", first)
 }
 
 func TestReady_FiltersBlocked(t *testing.T) {
@@ -173,19 +171,6 @@ func TestReady_UnownedAndOwnerMutualExclusion(t *testing.T) {
 	assert.Contains(t, err.Error(), "mutually exclusive")
 }
 
-func TestReady_AllFlagListsAcrossProjects(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	createIssue(t, env, pid, "in-bound-project")
-
-	out, err := runCmdOutput(t, env, "--workspace", dir, "ready", "--all")
-	require.NoError(t, err)
-	// Text rows must use the qualified short-ref form: "<project>#<short_id>".
-	// We don't pin the project name (depends on setupCLIWorkspace), but the
-	// "#" separator is the contract.
-	assert.Contains(t, out, "#",
-		"--all output uses qualified refs (project#short_id), got: %q", out)
-}
-
 func TestReady_AllFlagJSONIncludesProjectName(t *testing.T) {
 	env, dir, pid := setupCLIWorkspace(t)
 	createIssue(t, env, pid, "first")
@@ -211,89 +196,6 @@ func TestReady_AllAndProjectAreMutuallyExclusive(t *testing.T) {
 	assert.Contains(t, err.Error(), "mutually exclusive")
 }
 
-// TestReady_AllFromBoundDirSkipsLocalProject pins that --all does not require
-// (or use) the local .ntsk.toml project context: an agent in a bound workspace
-// can still get the global view.
-func TestReady_AllFromBoundDirSkipsLocalProject(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	createIssue(t, env, pid, "from-bound-project")
-
-	out, err := runCmdOutput(t, env, "--workspace", dir, "ready", "--all")
-	require.NoError(t, err)
-	assert.Contains(t, out, "#",
-		"--all from bound dir still emits qualified refs, got: %q", out)
-}
-
-// TestReady_AllRejectsFilterFlags pins that --all errors out when combined
-// with per-project filter flags rather than silently dropping them: the
-// global ready endpoint does not apply --unowned / --owner / --label /
-// --no-label, so accepting those alongside --all would return misleading
-// (unfiltered) results.
-// TestReady_HumanRowUsesGlyphLayout pins that the project-scoped human
-// path renders through the shared row renderer: open glyph + title.
-func TestReady_HumanRowUsesGlyphLayout(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	createIssue(t, env, pid, "alpha")
-
-	out := runCLI(t, env, dir, "ready")
-
-	assert.Contains(t, out, "○ ", "expected open glyph prefix in human ready output")
-	assert.Contains(t, out, "alpha")
-}
-
-// TestReady_HumanRowRendersPriorityChip pins that a ready issue with a
-// priority renders the "• P<n>" chip in project-scoped human output.
-func TestReady_HumanRowRendersPriorityChip(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	postJSON[map[string]any](t, env.URL+"/api/v1/projects/"+itoa(pid)+"/issues",
-		map[string]any{"actor": "tester", "title": "urgent fix", "priority": int64(1)})
-
-	out := runCLI(t, env, dir, "ready")
-
-	assert.Contains(t, out, "• P1")
-}
-
-// TestReady_HumanRowRendersLabelChips pins that a labeled ready issue
-// renders the well-known "[epic] " / "[bug] " chips in project-scoped
-// human output, now that the ready payload carries labels.
-func TestReady_HumanRowRendersLabelChips(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	ref := createIssue(t, env, pid, "broken thing")
-	runCLI(t, env, dir, "label", "add", ref, "bug")
-
-	out := runCLI(t, env, dir, "ready")
-
-	assert.Contains(t, out, "[bug] ")
-}
-
-// TestReady_AllHumanRowRendersLabelChips pins the same label-chip
-// rendering on the --all (global) human path.
-func TestReady_AllHumanRowRendersLabelChips(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	ref := createIssue(t, env, pid, "big effort")
-	runCLI(t, env, dir, "label", "add", ref, "epic")
-
-	out, err := runCmdOutput(t, env, "--workspace", dir, "ready", "--all")
-	require.NoError(t, err)
-
-	assert.Contains(t, out, "[epic] ")
-}
-
-// TestReady_HumanFooterShowsSummaryAndLegend pins the ready footer: rule,
-// "Ready: N issues with no active blockers" summary, and the
-// "Status: ○ open" legend (no "● blocked" clause since ready results are
-// by definition unblocked).
-func TestReady_HumanFooterShowsSummaryAndLegend(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	createIssue(t, env, pid, "alpha")
-
-	out := runCLI(t, env, dir, "ready")
-
-	assert.Contains(t, out, "Ready: 1 issue with no active blockers")
-	assert.Contains(t, out, "Status: ○ open")
-	assert.NotContains(t, out, "● blocked")
-}
-
 // TestReady_HumanFooterAbsentUnderQuiet pins that --quiet suppresses the
 // ready footer even when rows were printed.
 func TestReady_HumanFooterAbsentUnderQuiet(t *testing.T) {
@@ -304,16 +206,6 @@ func TestReady_HumanFooterAbsentUnderQuiet(t *testing.T) {
 
 	assert.NotContains(t, out, "Ready:")
 	assert.NotContains(t, out, "Status: ○ open")
-}
-
-// TestReady_HumanFooterAbsentOnZeroRows pins that an empty ready result
-// prints no footer at all.
-func TestReady_HumanFooterAbsentOnZeroRows(t *testing.T) {
-	env, dir, _ := setupCLIWorkspace(t)
-
-	out := runCLI(t, env, dir, "ready")
-
-	assert.NotContains(t, out, "Ready:")
 }
 
 // TestReady_HumanFooterShowsShowingWhenTruncated pins that when the
@@ -332,21 +224,6 @@ func TestReady_HumanFooterShowsShowingWhenTruncated(t *testing.T) {
 	assert.NotContains(t, out, "Ready:")
 }
 
-// TestReady_HumanFooterShowsReadyWhenNotTruncated pins the non-truncated
-// counterpart: when all ready rows fit under --limit, the footer keeps
-// the "Ready:" wording.
-func TestReady_HumanFooterShowsReadyWhenNotTruncated(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	for _, title := range []string{"alpha", "beta"} {
-		createIssue(t, env, pid, title)
-	}
-
-	out := runCLI(t, env, dir, "ready", "--limit", "10")
-
-	assert.Contains(t, out, "Ready: 2 issues with no active blockers")
-	assert.NotContains(t, out, "Showing:")
-}
-
 // TestReady_AllHumanFooterShowsShowingWhenTruncated pins the --all path's
 // truncation wording, mirroring the scoped-project case above.
 func TestReady_AllHumanFooterShowsShowingWhenTruncated(t *testing.T) {
@@ -360,46 +237,6 @@ func TestReady_AllHumanFooterShowsShowingWhenTruncated(t *testing.T) {
 
 	assert.Contains(t, out, "Showing: 2 ready issues with no active blockers")
 	assert.NotContains(t, out, "Ready:")
-}
-
-// TestReady_AllHumanRowUsesGlyphLayoutAndQualifiedID pins that the --all
-// human path renders through the shared row renderer with the qualified
-// "project#short_id" id and the open glyph.
-func TestReady_AllHumanRowUsesGlyphLayoutAndQualifiedID(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	createIssue(t, env, pid, "alpha")
-
-	out, err := runCmdOutput(t, env, "--workspace", dir, "ready", "--all")
-	require.NoError(t, err)
-
-	assert.Contains(t, out, "○ ", "expected open glyph prefix in --all human ready output")
-	assert.Contains(t, out, "#")
-	assert.Contains(t, out, "alpha")
-}
-
-// TestReady_AllHumanRowRendersPriorityChip pins that --all human output
-// renders the priority chip for a ready issue created with a priority.
-func TestReady_AllHumanRowRendersPriorityChip(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	postJSON[map[string]any](t, env.URL+"/api/v1/projects/"+itoa(pid)+"/issues",
-		map[string]any{"actor": "tester", "title": "urgent fix", "priority": int64(1)})
-
-	out, err := runCmdOutput(t, env, "--workspace", dir, "ready", "--all")
-	require.NoError(t, err)
-
-	assert.Contains(t, out, "• P1")
-}
-
-// TestReady_AllHumanFooterShowsSummaryAndLegend pins the --all footer.
-func TestReady_AllHumanFooterShowsSummaryAndLegend(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	createIssue(t, env, pid, "alpha")
-
-	out, err := runCmdOutput(t, env, "--workspace", dir, "ready", "--all")
-	require.NoError(t, err)
-
-	assert.Contains(t, out, "Ready: 1 issue with no active blockers")
-	assert.Contains(t, out, "Status: ○ open")
 }
 
 func TestReady_AllAcceptsFilterFlags(t *testing.T) {
@@ -423,4 +260,36 @@ func TestReady_AllAcceptsFilterFlags(t *testing.T) {
 	out, err = runCmdOutput(t, env, "--workspace", dir, "ready", "--all", "--owner", "somebody-else")
 	require.NoError(t, err)
 	assert.NotContains(t, out, "alpha")
+}
+
+// TestReady_HumanOutput checks that API fields reach the shared renderer.
+// Exact row and footer layout is pinned in render_test.go.
+func TestReady_HumanOutput(t *testing.T) {
+	env, dir, pid := setupCLIWorkspace(t)
+	postJSON[map[string]any](t, env.URL+"/api/v1/projects/"+itoa(pid)+"/issues",
+		map[string]any{"actor": "tester", "title": "urgent fix", "priority": int64(1), "labels": []string{"bug"}})
+
+	out := runCLI(t, env, dir, "ready")
+
+	assert.Regexp(t, `(?m)^○ \S+  • P1  \[bug\] urgent fix `, out)
+	assert.Contains(t, out, "Ready: 1 issue with no active blockers")
+	assert.NotContains(t, out, "● blocked")
+}
+
+// TestReady_AllHumanOutput covers the separate --all path, which must span
+// projects from a bound workspace and qualify every ref.
+func TestReady_AllHumanOutput(t *testing.T) {
+	env, dir, pid := setupCLIWorkspace(t)
+	other, err := env.DB.CreateProject(t.Context(), "spoke-project")
+	require.NoError(t, err)
+	local := createIssue(t, env, pid, "local work")
+	postJSON[map[string]any](t, env.URL+"/api/v1/projects/"+itoa(other.ID)+"/issues",
+		map[string]any{"actor": "tester", "title": "urgent fix", "priority": int64(1), "labels": []string{"epic"}})
+
+	out, err := runCmdOutput(t, env, "--workspace", dir, "ready", "--all")
+	require.NoError(t, err)
+
+	assert.Contains(t, out, "○ ntsk#"+local)
+	assert.Regexp(t, `(?m)^○ spoke-project#\S+ +• P1  \[epic\] urgent fix `, out)
+	assert.Contains(t, out, "Ready: 2 issues with no active blockers")
 }

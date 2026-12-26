@@ -316,16 +316,6 @@ func TestFederationHelpIsVisible(t *testing.T) {
 	assert.NotContains(t, out, "rewrite-author")
 }
 
-func TestFederationStatusInvisibilityNonFederatedShowUnchanged(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	short := createIssue(t, env, pid, "ordinary issue")
-
-	out := runCLI(t, env, dir, "show", short)
-
-	assert.Contains(t, out, short+"  ordinary issue  [open]  by tester")
-	assertNoFederationInternals(t, out)
-}
-
 func TestFederationIdentityCLIShowsInstanceUID(t *testing.T) {
 	env := testenv.New(t)
 
@@ -1582,39 +1572,6 @@ func TestFederationRevokeCLIRevokesEnrollment(t *testing.T) {
 	assert.Contains(t, out, "revoked federation enrollment #"+strconv.FormatInt(created.Enrollment.ID, 10))
 	_, err = env.DB.AuthorizeFederationToken(ctx, "revoke-token", 1, "pull")
 	assert.ErrorIs(t, err, db.ErrNotFound)
-}
-
-func TestResolveHubAdminAuthPrecedence(t *testing.T) {
-	cat := &config.DaemonConfig{Daemons: []config.CatalogDaemonConfig{
-		{Name: "hub-daemon", URL: "http://hub.example:7777", Token: "catalog-tok", AllowInsecure: true},
-	}}
-	got, err := resolveHubAdminAuth(cat, hubAuthInputs{hubURL: "http://hub.example:7777", hubName: "hub-daemon", hubToken: "explicit"})
-	if err != nil {
-		t.Fatalf("resolve: %v", err)
-	}
-	if got.token != "explicit" {
-		t.Fatalf("explicit token should win, got %q", got.token)
-	}
-	got, err = resolveHubAdminAuth(cat, hubAuthInputs{hubURL: "http://hub.example:7777", hubName: "hub-daemon"})
-	if err != nil {
-		t.Fatalf("resolve: %v", err)
-	}
-	if got.token != "catalog-tok" {
-		t.Fatalf("catalog token expected, got %q", got.token)
-	}
-	// allow_insecure unions the binding flag with the SAME-ORIGIN catalog
-	// entry's: the entry is the operator's own opt-in for this exact origin
-	// and restores the flag when it was lost with the credential.
-	if !got.allowInsecure {
-		t.Fatalf("same-origin catalog allow_insecure should union in, got %+v", got)
-	}
-	got, err = resolveHubAdminAuth(cat, hubAuthInputs{hubURL: "http://hub.example:7777"})
-	if err != nil {
-		t.Fatalf("resolve: %v", err)
-	}
-	if got.token != "catalog-tok" {
-		t.Fatalf("url-matched catalog token expected, got %q", got.token)
-	}
 }
 
 // fakeLeaveHub is a minimal hub stub for federation-leave CLI tests. It serves

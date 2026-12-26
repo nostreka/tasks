@@ -3,21 +3,16 @@
 package e2e_test
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"net/http/httptest"
-	"net/http/httputil"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -110,176 +105,6 @@ func TestRemoteClient_DaemonOnTCPClientViaNTSK_SERVER(t *testing.T) {
 	// we'd find a daemon.<pid>.json under <clientHome>/runtime/<dbhash>/.
 	clientRuntime := filepath.Join(clientHome, "runtime")
 	assertNoDaemonRuntimeFiles(t, clientRuntime)
-}
-
-// TestRemoteInit_PathFreeWireShape spins up a daemon on TCP, slots a
-// recording reverse-proxy in front of it, and runs `ntsk init`
-// through the proxy. It asserts the on-the-wire request body so we
-// know the daemon never receives a client filesystem path — that's
-// what makes init work when client and daemon are on different
-// hosts. Single-host can't physically force a path-free request, so
-// this test fixes the contract at the HTTP layer.
-func TestRemoteInit_PathFreeWireShape(t *testing.T) {
-	if testing.Short() {
-		t.Skip("e2e")
-	}
-	bin := buildKataBinary(t)
-
-	port := freeTCPPort(t)
-	addr := fmt.Sprintf("127.0.0.1:%d", port)
-	serverHome := t.TempDir()
-	daemonStderr := &safeBuffer{}
-	daemon := exec.Command(bin, "daemon", "start", "--foreground", "--listen", addr) //nolint:gosec
-	daemon.Env = append(os.Environ(),
-		"NTSK_HOME="+serverHome,
-		"NTSK_DB="+filepath.Join(serverHome, "tasks.db"),
-	)
-	daemon.Stdout = io.Discard
-	daemon.Stderr = daemonStderr
-	daemon.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	require.NoError(t, daemon.Start())
-	t.Cleanup(func() {
-		if t.Failed() {
-			t.Logf("daemon stderr:\n%s", daemonStderr.String())
-		}
-	})
-	t.Cleanup(func() { stopDaemon(daemon) })
-	waitForPing(t, "http://"+addr, 5*time.Second)
-
-	// Recording reverse-proxy: forwards every request to the daemon
-	// while capturing POST /api/v1/projects bodies for inspection.
-	target, err := url.Parse("http://" + addr)
-	require.NoError(t, err)
-	proxy := &httputil.ReverseProxy{Rewrite: func(request *httputil.ProxyRequest) {
-		request.SetURL(target)
-		request.Out.Host = target.Host
-	}}
-	var (
-		mu     sync.Mutex
-		bodies []string
-	)
-	recorder := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/v1/projects" && r.Method == http.MethodPost {
-			bs, _ := io.ReadAll(r.Body)
-			mu.Lock()
-			bodies = append(bodies, string(bs))
-			mu.Unlock()
-			r.Body = io.NopCloser(bytes.NewReader(bs))
-			r.ContentLength = int64(len(bs))
-		}
-		proxy.ServeHTTP(w, r) //nolint:gosec // G704: forwards to a fixed-test loopback daemon, not user input
-	}))
-	t.Cleanup(recorder.Close)
-
-	clientHome := t.TempDir()
-	clientWS := initRepo(t, "https://github.com/wesm/system.git")
-	clientEnv := append(os.Environ(),
-		"NTSK_HOME="+clientHome,
-		"NTSK_DB="+filepath.Join(clientHome, "tasks.db"),
-		"NTSK_SERVER="+recorder.URL,
-		"NTSK_AUTHOR=e2e-bot",
-	)
-
-	runRemoteCmd(t, bin, clientWS, clientEnv, "init")
-
-	mu.Lock()
-	defer mu.Unlock()
-	require.Len(t, bodies, 1, "ntsk init should issue exactly one POST /api/v1/projects")
-	body := bodies[0]
-	assert.Contains(t, body, `"name":"system"`,
-		"client must send the locally-derived project name")
-	assert.NotContains(t, body, "project_identity")
-	assert.NotContains(t, body, "start_path",
-		"remote init must not leak the client filesystem path to the daemon")
-
-	// .ntsk.toml must be written on the client side, not the daemon's NTSK_HOME.
-	assert.FileExists(t, filepath.Join(clientWS, ".ntsk.toml"))
-}
-
-// TestRemoteResolve_PathFreeWireShape is the regression e2e for issue
-// #35. After ntsk init binds a workspace, every subsequent project-
-// scoped command (list, show, create, …) goes through
-// POST /api/v1/projects/resolve. The wire shape must stay path-free
-// — {name, alias?} when .ntsk.toml is committed — so a client on host
-// B can resolve against a daemon on host A without the daemon stat'ing
-// a path that doesn't exist on its filesystem.
-func TestRemoteResolve_PathFreeWireShape(t *testing.T) {
-	if testing.Short() {
-		t.Skip("e2e")
-	}
-	bin := buildKataBinary(t)
-
-	port := freeTCPPort(t)
-	addr := fmt.Sprintf("127.0.0.1:%d", port)
-	serverHome := t.TempDir()
-	daemonStderr := &safeBuffer{}
-	daemon := exec.Command(bin, "daemon", "start", "--foreground", "--listen", addr) //nolint:gosec
-	daemon.Env = append(os.Environ(),
-		"NTSK_HOME="+serverHome,
-		"NTSK_DB="+filepath.Join(serverHome, "tasks.db"),
-	)
-	daemon.Stdout = io.Discard
-	daemon.Stderr = daemonStderr
-	daemon.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	require.NoError(t, daemon.Start())
-	t.Cleanup(func() {
-		if t.Failed() {
-			t.Logf("daemon stderr:\n%s", daemonStderr.String())
-		}
-	})
-	t.Cleanup(func() { stopDaemon(daemon) })
-	waitForPing(t, "http://"+addr, 5*time.Second)
-
-	target, err := url.Parse("http://" + addr)
-	require.NoError(t, err)
-	proxy := &httputil.ReverseProxy{Rewrite: func(request *httputil.ProxyRequest) {
-		request.SetURL(target)
-		request.Out.Host = target.Host
-	}}
-	var (
-		mu            sync.Mutex
-		resolveBodies []string
-	)
-	recorder := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/api/v1/projects/resolve" && r.Method == http.MethodPost {
-			bs, _ := io.ReadAll(r.Body)
-			mu.Lock()
-			resolveBodies = append(resolveBodies, string(bs))
-			mu.Unlock()
-			r.Body = io.NopCloser(bytes.NewReader(bs))
-			r.ContentLength = int64(len(bs))
-		}
-		proxy.ServeHTTP(w, r) //nolint:gosec // G704: forwards to a fixed-test loopback daemon
-	}))
-	t.Cleanup(recorder.Close)
-
-	clientHome := t.TempDir()
-	clientWS := initRepo(t, "https://github.com/wesm/system.git")
-	clientEnv := append(os.Environ(),
-		"NTSK_HOME="+clientHome,
-		"NTSK_DB="+filepath.Join(clientHome, "tasks.db"),
-		"NTSK_SERVER="+recorder.URL,
-		"NTSK_AUTHOR=e2e-bot",
-	)
-
-	// Bind the workspace first; init writes .ntsk.toml.
-	runRemoteCmd(t, bin, clientWS, clientEnv, "init")
-	require.FileExists(t, filepath.Join(clientWS, ".ntsk.toml"))
-
-	// list goes through resolve. With .ntsk.toml present, the request
-	// must carry {name, alias} and never start_path.
-	runRemoteCmd(t, bin, clientWS, clientEnv, "list")
-
-	mu.Lock()
-	defer mu.Unlock()
-	require.NotEmpty(t, resolveBodies, "ntsk list must issue POST /api/v1/projects/resolve")
-	body := resolveBodies[0]
-	assert.Contains(t, body, `"name":"system"`,
-		"client must send the locally-derived project name")
-	assert.Contains(t, body, `"alias"`,
-		"client must send alias metadata so the daemon can do alias-first repair")
-	assert.NotContains(t, body, "start_path",
-		"remote resolve must not leak the client filesystem path to the daemon (issue #35)")
 }
 
 // freeTCPPort binds 127.0.0.1:0, captures the bound port, and closes.

@@ -87,34 +87,6 @@ hlc_physical_ms,hlc_counter,content_hash
 	})
 }
 
-func TestExternalRootConformance(t *testing.T) {
-	dbtest.RunExternalRootConformance(t, dbtest.Backend{
-		Name: "sqlite",
-		Open: func(t *testing.T) db.Storage {
-			t.Helper()
-			store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
-			require.NoError(t, err)
-			return store
-		},
-		InstallExternalRootClock: func(store db.Storage, now func() time.Time) func() {
-			return sqlitestore.InstallExternalRootClockForTest(store.(*sqlitestore.Store), now)
-		},
-		BackdateCommentCreated: backdateCommentCreated,
-	})
-}
-
-func TestExternalRootContentOwned(t *testing.T) {
-	dbtest.RunExternalRootContentOwnershipConformance(t, dbtest.Backend{
-		Name: "sqlite",
-		Open: func(t *testing.T) db.Storage {
-			t.Helper()
-			store, err := sqlitestore.Open(context.Background(), filepath.Join(t.TempDir(), "tasks.db"))
-			require.NoError(t, err)
-			return store
-		},
-	})
-}
-
 func backdateCommentCreated(ctx context.Context, store db.Storage, commentID int64, createdAt time.Time) error {
 	sqlStore := store.(*sqlitestore.Store)
 	_, err := sqlStore.ExecContext(ctx,

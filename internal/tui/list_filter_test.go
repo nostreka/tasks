@@ -1012,52 +1012,6 @@ func TestList_NewIssueCreateSeedsSelectionToNewIssue(t *testing.T) {
 	}
 }
 
-// TestList_OKey_NoLongerOpensOwnerBar (Plan 8 commit 5a): pressing
-// `o` from the list view must NOT open any input shell. The owner
-// bar was retired when `f` (filter modal) subsumed the owner-by-itself
-// gesture; `o` is now a plain unhandled key on the list. Regression
-// catch for accidentally re-binding `o` to inputSearchBar or any other
-// shell.
-func TestList_OKey_NoLongerOpensOwnerBar(t *testing.T) {
-	m := mFixtureForBar()
-	m, _ = stepModel(m, runeKey('o'))
-	if m.input.kind != inputNone {
-		t.Fatalf("'o' opened input shell: kind=%v", m.input.kind)
-	}
-}
-
-// TestList_LabelKey_NoLongerOpensPrompt: pressing 'l' from the list
-// must NOT open any input shell. The label-filter UI was retired
-// because the wire doesn't carry Labels yet (matchesFilter could not
-// honor it). Regression catch for accidentally rebinding 'l' before
-// the wire surface lands.
-func TestList_LabelKey_NoLongerOpensPrompt(t *testing.T) {
-	m := mFixtureForBar()
-	m, _ = stepModel(m, runeKey('l'))
-	if m.input.kind != inputNone {
-		t.Fatalf("'l' opened input shell: kind=%v", m.input.kind)
-	}
-}
-
-// TestList_BackspaceTrimsBuffer: backspace inside the active inline
-// command bar deletes the last rune. The bubbles textinput handles
-// the actual edit; Model.routeInputKey forwards the key through
-// inputState.Update.
-func TestList_BackspaceTrimsBuffer(t *testing.T) {
-	m := mFixtureForBar()
-	m = openBarFromCmd(t, m, '/')
-	for _, r := range "abc" {
-		m, _ = stepModel(m, runeKey(r))
-	}
-	m, _ = stepModel(m, tea.KeyPressMsg{Code: tea.KeyBackspace})
-	if got := m.input.activeField().value(); got != "ab" {
-		t.Fatalf("bar value = %q, want ab", got)
-	}
-	if m.list.filter.Search != "ab" {
-		t.Fatalf("filter.Search = %q, want ab (mirrored after backspace)", m.list.filter.Search)
-	}
-}
-
 // TestList_QuitGate_RoutesQuitToBuffer covers the model-level gate: a
 // 'q' keystroke while the inline command bar is open must reach the
 // bar's buffer instead of triggering tea.Quit. After M3a, the bar

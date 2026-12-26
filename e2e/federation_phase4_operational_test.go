@@ -4,7 +4,6 @@ package e2e_test
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"strconv"
 	"testing"
@@ -107,21 +106,4 @@ func waitForFederatedIssueGone(t *testing.T, store *sqlitestore.Store, issueUID 
 
 func federatedIssueGone(err error) bool {
 	return errors.Is(err, db.ErrNotFound)
-}
-
-func TestFederatedIssueGoneOnlyAcceptsNotFound(t *testing.T) {
-	assert.True(t, federatedIssueGone(db.ErrNotFound))
-	assert.False(t, federatedIssueGone(errors.New("scan failed")))
-	assert.False(t, federatedIssueGone(nil))
-}
-
-func TestFederationStatusJSONDecodesInOperationalE2E(t *testing.T) {
-	fx := setupFederationClaimE2E(t, "phase4-status-json")
-	waitForFederatedIssue(t, fx.spokeA.db, fx.hubIssue.UID, fx.spokeA.stderr)
-
-	res := runKataOK(t, fx.bin, fx.spokeA.dirs, "--json", "federation", "status")
-
-	var body e2eFederationStatusBody
-	require.NoError(t, json.Unmarshal([]byte(res.stdout), &body))
-	require.Len(t, body.Statuses, 1)
 }

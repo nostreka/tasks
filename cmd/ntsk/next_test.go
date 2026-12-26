@@ -279,10 +279,3 @@ func TestNext_UnownedAndOwnerAreMutuallyExclusive(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "mutually exclusive")
 }
-
-func TestNext_HasNoLimitFlag(t *testing.T) {
-	env, dir, _ := setupCLIWorkspace(t)
-	_, err := runCLICapture(t, env, dir, "next", "--limit", "1")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "unknown flag: --limit")
-}

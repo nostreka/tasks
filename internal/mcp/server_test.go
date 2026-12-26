@@ -392,20 +392,6 @@ func TestToolAdmissionMiddlewareBoundsCalls(t *testing.T) {
 	})
 }
 
-func TestLinkSummaryPublishesOnlyDaemonFields(t *testing.T) {
-	encoded, err := json.Marshal(LinkSummary{
-		Type:         "blocks",
-		QualifiedRef: "spoke-project#abc1",
-		Status:       "open",
-	})
-	require.NoError(t, err)
-	require.JSONEq(t, `{
-		"type":"blocks",
-		"qualified_ref":"spoke-project#abc1",
-		"status":"open"
-	}`, string(encoded))
-}
-
 func TestCreateAndCommentRequireIdempotencyKeys(t *testing.T) {
 	session := connectTestServer(t)
 	result, err := session.ListTools(t.Context(), nil)

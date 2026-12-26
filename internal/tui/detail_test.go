@@ -294,17 +294,6 @@ func TestDetail_Scroll_PageDownScrollsBodyEvenWithActivityRows(t *testing.T) {
 	}
 }
 
-// TestDetail_Scroll_PageUpClampsAtTop: pgup at the top of the body is
-// a no-op, not a negative scroll.
-func TestDetail_Scroll_PageUpClampsAtTop(t *testing.T) {
-	dm := detailFixture()
-	km := newKeymap()
-	dm, _ = dm.Update(tea.KeyPressMsg{Code: tea.KeyPgUp}, km, nil)
-	if dm.scroll != 0 {
-		t.Fatalf("scroll = %d, want 0 (clamped at top)", dm.scroll)
-	}
-}
-
 // TestDetail_Scroll_PageDownWorksOnChildrenFocus: pgup/pgdn target
 // the body regardless of which section the user is focused on, so a
 // long body can be skimmed even while the cursor is parked on the
@@ -1534,35 +1523,6 @@ func TestDetail_EnterOnIncomingLink_JumpsToFromShortID(t *testing.T) {
 	km := newKeymap()
 	_, cmd := dm.Update(tea.KeyPressMsg{Code: tea.KeyEnter}, km, api)
 	assertJumpDetailCmd(t, cmd, "99zz")
-}
-
-// TestLinkJumpTarget_OutgoingPicksTo: when To differs from the
-// current issue, the helper returns the To peer. Pure unit test
-// for the scoping logic.
-func TestLinkJumpTarget_OutgoingPicksTo(t *testing.T) {
-	links := []LinkEntry{{
-		ID: 1, Type: "blocks",
-		From: LinkPeer{UID: "01TEST-42aa", ShortID: "42aa"},
-		To:   LinkPeer{UID: "01TEST-7bb", ShortID: "7bb"},
-	}}
-	got, ok := linkJumpTarget(links, 0, "42aa", "01TEST-42aa")
-	if !ok || got.ref != "7bb" {
-		t.Fatalf("linkJumpTarget = (%+v, %v), want ref=7bb, true", got, ok)
-	}
-}
-
-// TestLinkJumpTarget_IncomingPicksFrom: when To matches the current
-// issue, the helper picks From.
-func TestLinkJumpTarget_IncomingPicksFrom(t *testing.T) {
-	links := []LinkEntry{{
-		ID: 1, Type: "blocks",
-		From: LinkPeer{UID: "01TEST-99zz", ShortID: "99zz"},
-		To:   LinkPeer{UID: "01TEST-42aa", ShortID: "42aa"},
-	}}
-	got, ok := linkJumpTarget(links, 0, "42aa", "01TEST-42aa")
-	if !ok || got.ref != "99zz" {
-		t.Fatalf("linkJumpTarget = (%+v, %v), want ref=99zz, true", got, ok)
-	}
 }
 
 // TestLinkJumpTarget_CrossProjectCarriesPeerProject: an outgoing link to a

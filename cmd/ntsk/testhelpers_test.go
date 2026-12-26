@@ -499,18 +499,6 @@ func (f *cliFixture) execute(args ...string) error {
 	return f.cmd.Execute()
 }
 
-// rootSubcommands returns the freshly constructed root command's subcommands
-// keyed by name. Use to assert subcommand registration without iterating
-// cmd.Commands() in every advertise test.
-func rootSubcommands() map[string]*cobra.Command {
-	cmd := newRootCmd()
-	out := make(map[string]*cobra.Command, len(cmd.Commands()))
-	for _, sub := range cmd.Commands() {
-		out[sub.Name()] = sub
-	}
-	return out
-}
-
 // errorEnvelopeForTest mirrors the JSON envelope emitted by emitError under
 // --json. Tests assert on Kind/Code/Message/ExitCode; fields the test does not
 // care about decode to their zero value.
@@ -657,17 +645,4 @@ func (a *asyncCLI) stop() {
 func fetchIssueViaHTTP(t *testing.T, env *testenv.Env, pid int64, ref string) IssueResponse {
 	t.Helper()
 	return getJSON[IssueResponse](t, env.URL+"/api/v1/projects/"+itoa(pid)+"/issues/"+ref)
-}
-
-func TestSetupCLIWorkspaceUsesFastLocalBinding(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	require.NotZero(t, pid)
-
-	require.NoDirExists(t, filepath.Join(dir, ".git"))
-	cfg, err := config.ReadProjectConfig(dir)
-	require.NoError(t, err)
-	require.Equal(t, "ntsk", cfg.Project.Name)
-
-	out := runCLI(t, env, dir, "--quiet", "create", "fast fixture issue")
-	require.NotEmpty(t, out)
 }

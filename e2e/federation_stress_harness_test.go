@@ -18,7 +18,6 @@ import (
 	"strings"
 	"sync"
 	"syscall"
-	"testing"
 	"time"
 
 	"github.com/nostreka/tasks/internal/api"
@@ -149,15 +148,6 @@ func (fx *federationStressFixture) enableProject(t federationStressTB, name stri
 
 	for _, spoke := range fx.spokes {
 		fx.enrollSpoke(t, spoke)
-	}
-}
-
-func (fx *federationStressFixture) waitForAllSpokes(t *testing.T) {
-	t.Helper()
-	require.NotEmpty(t, fx.hubIssue.UID, "enableProject must create the baseline issue before waiting")
-	fx.waitForConvergence(t)
-	for _, spoke := range fx.spokes {
-		waitForFederatedIssue(t, spoke.db, fx.hubIssue.UID, spoke.stderr)
 	}
 }
 
