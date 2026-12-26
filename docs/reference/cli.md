@@ -331,14 +331,16 @@ ntsk reopen <ref> [--comment TEXT]
 Delete, restore, and purge:
 
 ```sh
-ntsk delete <ref> --force --confirm "DELETE <qualified-id>"
+ntsk delete <ref> [--force | --confirm "DELETE <qualified-id>"]
 ntsk restore <ref>
 ntsk purge <ref> --force --confirm "PURGE <qualified-id>"
 ```
 
-`delete` is reversible with `restore`; `purge` is irreversible. The
-confirmation string is the issue's qualified short ID, for example
-`DELETE ntsk#abc4`. Agents must not run `delete` or `purge` unless the user
+`delete` is reversible with `restore`, so it asks once, naming the issue.
+`--force` skips the question. `--confirm` also skips it, but only deletes the
+issue it names, for example `DELETE ntsk#abc4`. Without a terminal, pass one of
+them. `purge` is irreversible and needs both `--force` and the
+exact confirmation string. Agents must not run `delete` or `purge` unless the user
 explicitly asks for that exact operation and ref.
 
 ## Labels, ownership, and claiming

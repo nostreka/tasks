@@ -10,13 +10,31 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDelete_NoForceIsValidationError(t *testing.T) {
+func TestDelete_PromptNamesIssueAndNeedsOneYes(t *testing.T) {
+	stubIsTTY(t, true)
 	f := newCLIFixture(t)
 	short := createIssueViaHTTP(t, f.env, f.dir, "to be deleted")
 
-	err := f.execute("delete", short)
-	ce := requireCLIError(t, err, ExitValidation)
-	assert.Contains(t, ce.Message, "--force")
+	f.cmd.SetIn(strings.NewReader("\n"))
+	ce := requireCLIError(t, f.execute("delete", short), ExitConfirm)
+	assert.Equal(t, "delete cancelled", ce.Message)
+	assert.Contains(t, f.buf.String(), "Delete ntsk#"+short+` "to be deleted"?`)
+
+	f.cmd.SetIn(strings.NewReader("y\n"))
+	require.NoError(t, f.execute("delete", short))
+	assert.Contains(t, f.buf.String(), "ntsk#"+short+" deleted (use `ntsk restore ntsk#"+short+"` to undo)")
+}
+
+func TestDelete_ForceOrConfirmAloneIsEnoughWithoutTTY(t *testing.T) {
+	stubIsTTY(t, false)
+	f := newCLIFixture(t)
+	forced := createIssueViaHTTP(t, f.env, f.dir, "forced")
+	confirmed := createIssueViaHTTP(t, f.env, f.dir, "confirmed")
+
+	require.NoError(t, f.execute("delete", forced, "--force"))
+	resetFlags(t)
+	out := runCLI(t, f.env, f.dir, "delete", confirmed, "--confirm", "DELETE ntsk#"+confirmed)
+	assert.Contains(t, out, "deleted")
 }
 
 func TestDelete_ForceWithConfirmSoftDeletes(t *testing.T) {
@@ -78,14 +96,12 @@ func TestDelete_ConfirmMismatchIsExit6(t *testing.T) {
 	assert.True(t, strings.Contains(ce.Code, "confirm_mismatch"))
 }
 
-// TestDelete_NoTTYNoConfirmIsConfirmRequired pins the resolveConfirm branch
-// where stdin isn't a TTY and --confirm wasn't passed.
-func TestDelete_NoTTYNoConfirmIsConfirmRequired(t *testing.T) {
+func TestDelete_NoTTYWithoutFlagsIsConfirmRequired(t *testing.T) {
 	stubIsTTY(t, false)
 	f := newCLIFixture(t)
 	short := createIssueViaHTTP(t, f.env, f.dir, "to be deleted")
 
-	err := f.execute("delete", short, "--force")
-	ce := requireCLIError(t, err, ExitConfirm)
+	ce := requireCLIError(t, f.execute("delete", short), ExitConfirm)
 	assert.Equal(t, "confirm_required", ce.Code)
+	assert.Contains(t, ce.Message, "--force")
 }

@@ -389,4 +389,6 @@ type resolvedIssueRef struct {
 	// ShortID is the issue's display short_id after a daemon-side resolve.
 	// Populated by the same variants as QualifiedID; empty otherwise.
 	ShortID string
+	// Title is populated by hydrateRefWithQualified; empty otherwise.
+	Title string
 }

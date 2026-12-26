@@ -158,6 +158,7 @@ what was attempted and what remains.
 
 `ntsk delete` is reversible. `ntsk purge` is not.
 
-Both require exact confirmation strings. Agents should never run either command
+`delete` asks once, or takes `--force`. `purge` requires `--force` and an exact
+confirmation string. Agents should never run either command
 unless the user explicitly asks for that exact destructive operation and issue
 ref.
