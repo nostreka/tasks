@@ -96,6 +96,15 @@ func TestDelete_ConfirmMismatchIsExit6(t *testing.T) {
 	assert.True(t, strings.Contains(ce.Code, "confirm_mismatch"))
 }
 
+// An unset variable in a script must not turn --confirm into a no-op.
+func TestDelete_EmptyConfirmIsRejected(t *testing.T) {
+	f := newCLIFixture(t)
+	short := createIssueViaHTTP(t, f.env, f.dir, "kept")
+
+	ce := requireCLIError(t, f.execute("delete", short, "--force", "--confirm", ""), ExitConfirm)
+	assert.Equal(t, "confirm_required", ce.Code)
+}
+
 func TestDelete_NoTTYWithoutFlagsIsConfirmRequired(t *testing.T) {
 	stubIsTTY(t, false)
 	f := newCLIFixture(t)

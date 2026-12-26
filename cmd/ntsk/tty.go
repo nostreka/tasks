@@ -31,7 +31,7 @@ func terminalWidth(f *os.File) int {
 // prompts in delete/purge. Defaults to term.IsTerminal so non-terminal
 // character devices (e.g. /dev/null, named pipes) are correctly classified
 // as noninteractive — a plain os.ModeCharDevice check would treat /dev/null
-// as a TTY and silently prompt under `ntsk delete --force < /dev/null`.
+// as a TTY and silently prompt under `ntsk delete < /dev/null`.
 //
 // Exposed as a package-level var so tests can swap a deterministic stub;
 // running `go test` from a developer terminal otherwise sees the real

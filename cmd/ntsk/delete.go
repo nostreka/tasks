@@ -43,7 +43,7 @@ func newDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if confirm == "" {
+			if !cmd.Flags().Changed("confirm") {
 				if !force {
 					prompt := fmt.Sprintf("Delete %s %q? You can undo this with ntsk restore. [y/N]: ",
 						textsafe.Line(issue.QualifiedID), textsafe.Line(issue.Title))

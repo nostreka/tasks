@@ -48,7 +48,7 @@ Removal is staged so that the reversible and irreversible steps are clearly
 separated:
 
 1. **Close** — the issue is closed but fully visible.
-2. **Delete** (`--force`) — sets `deleted_at`; the issue is hidden but
+2. **Delete** — sets `deleted_at`; the issue is hidden but
    recoverable. Emits `issue.soft_deleted`.
 3. **Restore** — clears `deleted_at`. Emits `issue.restored`.
 4. **Purge** (`--force --confirm`) — irreversible. In one transaction it
@@ -56,8 +56,10 @@ separated:
    `purge_log` row that is intentionally **outside** the cascade so the audit of
    the deletion survives the data it describes.
 
-Both destructive verbs require an exact confirmation string (or an interactive
-prompt with a TTY), so neither can fire by accident or from a careless script.
+The CLI asks once before a delete, or takes `--force`, because a restore undoes
+it. A purge needs `--force` and an exact confirmation string, passed as a flag
+or typed at a prompt. The daemon requires the matching confirmation header for
+both.
 
 ## The purge cursor reservation invariant
 
