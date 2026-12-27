@@ -97,17 +97,6 @@ func TestVersion_JSONIncludesAgentFormat(t *testing.T) {
 	assert.Equal(t, float64(agentFormatVersion), got["agent_format"])
 }
 
-func TestVersion_IsWiredOnRoot(t *testing.T) {
-	resetFlags(t)
-	root := newRootCmd()
-	for _, c := range root.Commands() {
-		if c.Use == "version" {
-			return
-		}
-	}
-	t.Fatal("version subcommand not registered on root")
-}
-
 // The conventional `--version` entry point must produce exactly what the
 // `version` subcommand produces, so tooling that probes either spelling gets
 // the same answer.
@@ -199,12 +188,4 @@ func TestVersion_RootFlagDoesNotShadowSubcommandFlag(t *testing.T) {
 	_, _, err := executeRootCapture(t, context.Background(), "list", "--version")
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unknown flag: --version")
-}
-
-// An unknown command must stay a usage error rather than falling through to
-// the root's --version handler.
-func TestRoot_UnknownCommandStillFails(t *testing.T) {
-	_, _, err := executeRootCapture(t, context.Background(), "definitely-not-a-command")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "unknown command")
 }

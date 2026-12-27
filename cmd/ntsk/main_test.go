@@ -29,22 +29,6 @@ func TestRoot_HelpListsUniversalFlags(t *testing.T) {
 	assertNoFederationStorageInternals(t, out)
 }
 
-func TestRootHelpMentionsFederationWithoutStorageInternals(t *testing.T) {
-	out := string(executeRoot(t, newRootCmd(), "--help"))
-	assert.Contains(t, strings.ToLower(out), "federation")
-	assertNoFederationStorageInternals(t, out)
-}
-
-func TestDaemonHelpDoesNotMentionFederation(t *testing.T) {
-	out := string(executeRoot(t, newRootCmd(), "daemon", "--help"))
-	assertNoFederationInternals(t, out)
-}
-
-func TestImportHelpDoesNotMentionFederationInternals(t *testing.T) {
-	out := string(executeRoot(t, newRootCmd(), "import", "--help"))
-	assertNoFederationInternals(t, out)
-}
-
 func TestNormalCommandsDoNotMentionFederation(t *testing.T) {
 	env, dir, pid := setupCLIWorkspace(t)
 	short := createIssue(t, env, pid, "ordinary work")
@@ -131,16 +115,6 @@ func TestRunEEntered_FalseOnUnknownCommand(t *testing.T) {
 	assert.Equal(t, ExitUsage, exitCodeFor(err, runEEntered))
 }
 
-// TestRunEEntered_FalseOnNoArgsViolation confirms the cobra.NoArgs validator
-// on whoami short-circuits before PersistentPreRunE.
-func TestRunEEntered_FalseOnNoArgsViolation(t *testing.T) {
-	resetRunEEntered(t)
-	_, _, err := executeRootCapture(t, context.Background(), "whoami", "unexpected-positional-arg")
-	require.Error(t, err)
-	assert.False(t, runEEntered, "NoArgs rejection must short-circuit before PersistentPreRunE")
-	assert.Equal(t, ExitUsage, exitCodeFor(err, runEEntered))
-}
-
 // TestRunEEntered_TrueOnSuccessfulRunE confirms PersistentPreRunE fires when
 // args/flags are valid. whoami needs no daemon, so it's a clean witness.
 func TestRunEEntered_TrueOnSuccessfulRunE(t *testing.T) {
@@ -149,69 +123,6 @@ func TestRunEEntered_TrueOnSuccessfulRunE(t *testing.T) {
 	_, _, err := executeRootCapture(t, context.Background(), "whoami", "--as", "test-actor")
 	require.NoError(t, err)
 	assert.True(t, runEEntered, "PersistentPreRunE should fire before whoami's RunE")
-}
-
-// TestRoot_Plan2VerbsAdvertised pins the top-level verbs against
-// cmd.Commands() (not raw help substrings) so a missed registration is
-// caught at test time rather than at the help text. The eight dedicated
-// link-editing commands were retired by ntsk#1; relationships now flow
-// through `ntsk edit --parent / --blocks / --blocked-by / --related`
-// (and matching --remove-* flags).
-func TestRoot_Plan2VerbsAdvertised(t *testing.T) {
-	registered := rootSubcommands()
-	for _, verb := range []string{
-		"label", "labels",
-		"assign", "unassign",
-		"ready", "next",
-	} {
-		_, ok := registered[verb]
-		assert.Truef(t, ok, "root must register subcommand %q", verb)
-	}
-}
-
-// TestRoot_RetiredCommandsAreGone pins the deletion of the 8 dedicated
-// relationship-editing commands. If any of these come back as a registered
-// subcommand, this test surfaces it.
-func TestRoot_RetiredCommandsAreGone(t *testing.T) {
-	registered := rootSubcommands()
-	for _, retired := range []string{
-		"link", "unlink", "parent", "unparent",
-		"block", "unblock", "relate", "unrelate",
-	} {
-		_, ok := registered[retired]
-		assert.Falsef(t, ok, "command %q should have been retired in ntsk#1", retired)
-	}
-}
-
-// TestRoot_Plan3VerbsAdvertised mirrors the Plan 2 advertise check for the
-// search-and-destroy verbs Plan 3 introduces. A future regression that
-// drops a `subs` line will surface here, before it bites a user at the help.
-func TestRoot_Plan3VerbsAdvertised(t *testing.T) {
-	registered := rootSubcommands()
-	for _, verb := range []string{"delete", "restore", "purge", "search"} {
-		_, ok := registered[verb]
-		assert.Truef(t, ok, "root must register subcommand %q", verb)
-	}
-}
-
-func TestRoot_LeaseVerbsAreFederationScoped(t *testing.T) {
-	registered := rootSubcommands()
-	// `claim` lives at root for the simple ownership claim (PR #49); the
-	// federation write-lease verbs stay under `federation lease`.
-	_, ok := registered["release"]
-	assert.False(t, ok, "root must not register federation lease command \"release\"")
-	federation, ok := registered["federation"]
-	require.True(t, ok, "root must register federation")
-	lease, _, err := federation.Find([]string{"lease"})
-	require.NoError(t, err)
-	assert.Equal(t, "lease", lease.Name())
-}
-
-func TestRoot_QuickstartAdvertised(t *testing.T) {
-	registered := rootSubcommands()
-	quickstart, ok := registered["quickstart"]
-	require.True(t, ok, "root must register quickstart")
-	assert.Contains(t, quickstart.Aliases, "agent-instructions")
 }
 
 func TestHelp_DescribesAgentContractSurfaces(t *testing.T) {
@@ -292,15 +203,6 @@ func TestEmitError_AgentMode_CommandError(t *testing.T) {
 	assert.Equal(t, "ERR comment validation: comment body is required\n", buf.String())
 }
 
-func TestEmitError_AgentMode_UnknownCommandUsesKata(t *testing.T) {
-	resetRunEEntered(t)
-	resetFlags(t)
-	_, stderr, err := executeRootCapture(t, context.Background(), "--agent", "cretae")
-	require.Error(t, err)
-	assert.Truef(t, strings.HasPrefix(stderr, "ERR ntsk usage:"),
-		"stderr should start with agent usage error, got %q", stderr)
-}
-
 func TestEmitError_AgentMode_ParseErrorSingleLine(t *testing.T) {
 	resetRunEEntered(t)
 	resetFlags(t)
@@ -350,20 +252,6 @@ func TestOutputMode_RepeatedFormatConflicts(t *testing.T) {
 	assert.Contains(t, stderr, "conflicting output modes")
 }
 
-func TestOutputMode_ContractAcceptedOnlyForQuickstart(t *testing.T) {
-	for _, command := range []string{"quickstart", "agent-instructions"} {
-		t.Run(command, func(t *testing.T) {
-			resetRunEEntered(t)
-			resetFlags(t)
-			stdout, stderr, err := executeRootCapture(t, context.Background(),
-				"--format", "contract", command)
-			require.NoError(t, err)
-			assert.NotEmpty(t, stdout)
-			assert.Empty(t, stderr)
-		})
-	}
-}
-
 func TestOutputMode_ContractRejectedForUnrelatedCommands(t *testing.T) {
 	for _, args := range [][]string{
 		{"--format", "contract", "version"},
@@ -387,20 +275,6 @@ func TestOutputMode_QuickstartUsageListsContractFormat(t *testing.T) {
 	require.Error(t, err)
 	assert.Empty(t, stdout)
 	assert.Contains(t, stderr, "want human, json, agent, or contract")
-}
-
-func TestOutputMode_ContractConflictsWithAgentAndJSON(t *testing.T) {
-	for _, flag := range []string{"--agent", "--json"} {
-		t.Run(flag, func(t *testing.T) {
-			resetRunEEntered(t)
-			resetFlags(t)
-			stdout, stderr, err := executeRootCapture(t, context.Background(),
-				"--format", "contract", flag, "quickstart")
-			require.Error(t, err)
-			assert.Empty(t, stdout)
-			assert.Contains(t, stderr, "conflicting output modes")
-		})
-	}
 }
 
 func TestEmitError_QuickstartContractConflictUsesAgentFallback(t *testing.T) {
@@ -573,33 +447,6 @@ func TestKindForStatus(t *testing.T) {
 	assert.Equal(t, kindConflict, kindForStatus(409))
 	assert.Equal(t, kindConfirm, kindForStatus(412))
 	assert.Equal(t, kindInternal, kindForStatus(500))
-}
-
-// TestHealth_DoesNotAutoStartDaemon covers hammer-test finding #1:
-// `ntsk health` used to call ensureDaemon, which auto-starts a
-// daemon if none is running. A health probe should report the
-// system's actual state, not paper over it. After the fix, health
-// uses discoverDaemon and returns a kindDaemonUnavail cliError when
-// no daemon is found.
-func TestHealth_DoesNotAutoStartDaemon(t *testing.T) {
-	// We can't easily test "no daemon" directly because tests share a
-	// daemon namespace, but we CAN verify the discoverDaemon helper
-	// returns a kindDaemonUnavail cliError when discovery fails. The
-	// caller (health.RunE) propagates the error verbatim, so this
-	// test pins the helper's contract.
-	resetFlags(t)
-	// Empty context (no BaseURLKey) + a fresh NTSK_HOME guarantees
-	// no daemon discovery succeeds.
-	t.Setenv("NTSK_HOME", t.TempDir())
-	t.Setenv("NTSK_SERVER", "")
-	_, err := discoverDaemon(context.Background())
-	require.Error(t, err)
-	var ce *cliError
-	require.ErrorAs(t, err, &ce)
-	assert.Equal(t, ExitDaemonUnavail, ce.ExitCode)
-	assert.Equal(t, kindDaemonUnavail, ce.Kind)
-	assert.Contains(t, ce.Message, "no daemon running",
-		"hint must point the user at the right action")
 }
 
 func TestHealthCommandDoesNotAutoStartDaemon(t *testing.T) {

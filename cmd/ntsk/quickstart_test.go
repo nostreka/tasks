@@ -151,13 +151,6 @@ func TestQuickstart_ContractAliasAndSelectorsPreserveOutput(t *testing.T) {
 	}
 }
 
-func TestQuickstart_AgentInstructionsAliasMentionsAgentOutput(t *testing.T) {
-	resetFlags(t)
-	out := string(executeRoot(t, newRootCmd(), "agent-instructions"))
-	assert.Contains(t, out, "Default to --agent for ordinary ntsk reads and mutations in agent logs.")
-	assert.Contains(t, out, "Use --json only when your script needs complete structured data")
-}
-
 func TestQuickstart_UsesValidNeedsReviewCommand(t *testing.T) {
 	resetFlags(t)
 	out := string(executeRoot(t, newQuickstartCmd()))

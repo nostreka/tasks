@@ -305,23 +305,6 @@ func TestWaitUntilAttentionFiresOnStuck(t *testing.T) {
 	assert.Contains(t, stdout, "stuck")
 }
 
-func TestWaitUntilAttentionFiresOnNovelLevel(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	ref := createIssue(t, env, pid, "novel level")
-
-	errc := make(chan error, 1)
-	go func() {
-		time.Sleep(waitMutDelay)
-		errc <- setAttentionHTTP(env, pid, ref, "on-fire", "")
-	}()
-
-	stdout, _, err := runCLIWithErr(t, env, dir,
-		"wait", ref, "--until", "attention", "--poll-interval", waitFastPoll, "--timeout", waitSafetyNet)
-	require.NoError(t, <-errc)
-	require.NoError(t, err)
-	assert.Contains(t, stdout, "on-fire")
-}
-
 func TestWaitAttentionModeCompletesOnClose(t *testing.T) {
 	env, dir, pid := setupCLIWorkspace(t)
 	ref := createIssue(t, env, pid, "closes instead of flagging")

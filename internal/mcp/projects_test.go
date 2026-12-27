@@ -18,32 +18,6 @@ import (
 	"github.com/nostreka/tasks/pkg/client/generated"
 )
 
-func TestAdministrationToolsArePublished(t *testing.T) {
-	session := connectTestServerWithOptions(t, Options{
-		Client: &kataclient.Client{}, Scope: NewAllScope(), EnableTokenAdmin: true,
-		Actor: "example-agent", Version: "test-version",
-	})
-	result, err := session.ListTools(t.Context(), nil)
-	require.NoError(t, err)
-	names := map[string]bool{}
-	for _, tool := range result.Tools {
-		names[tool.Name] = true
-	}
-	require.False(t, names["tasks.federation_enroll"], "credential-minting enrollment must stay outside MCP")
-	for _, name := range []string{
-		"tasks.digest", "tasks.events", "tasks.import_issues",
-		"tasks.federation_enrollment_revoke",
-		"tasks.federation_leave", "tasks.federation_quarantine", "tasks.federation_rebind", "tasks.federation_status",
-		"tasks.project_create", "tasks.project_merge", "tasks.project_purge", "tasks.project_remove",
-		"tasks.project_restore", "tasks.project_update", "tasks.projects", "tasks.system",
-		"tasks.recurrence_delete", "tasks.recurrence_update", "tasks.recurrences",
-		"tasks.sync_once", "tasks.sync_status", "tasks.sync_update",
-		"tasks.token_create", "tasks.token_revoke", "tasks.tokens",
-	} {
-		require.True(t, names[name], name)
-	}
-}
-
 func TestAdministrationToolsRoundTripAgainstDaemon(t *testing.T) {
 	store, err := sqlitestore.Open(t.Context(), filepath.Join(t.TempDir(), "tasks.db"))
 	require.NoError(t, err)

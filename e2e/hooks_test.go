@@ -155,16 +155,32 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// buildKataBinary compiles `cmd/ntsk` into a fresh temp dir and returns
-// the absolute path. A separate temp dir keeps build artifacts out of
-// $NTSK_HOME so the marker file and runs.jsonl can't collide.
+// Only the executable is shared. Each daemon gets its own home and database.
+var binaryDir string
+
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "ntsk-e2e-")
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	binaryDir = dir
+	m.Run()
+}
+
+var buildOnce = sync.OnceValues(func() (string, error) {
+	bin := filepath.Join(binaryDir, "ntsk")
+	build := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-o", bin, "github.com/nostreka/tasks/cmd/ntsk") //nolint:gosec // fixed args, test-only
+	if out, err := build.CombinedOutput(); err != nil {
+		return "", fmt.Errorf("go build ntsk: %w: %s", err, out)
+	}
+	return bin, nil
+})
+
 func buildKataBinary(t *testing.T) string {
 	t.Helper()
-	bin := filepath.Join(t.TempDir(), "ntsk")
-	build := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-o", bin, "github.com/nostreka/tasks/cmd/ntsk") //nolint:gosec // G204: fixed args, test-only
-	var stderr bytes.Buffer
-	build.Stderr = &stderr
-	require.NoErrorf(t, build.Run(), "go build ntsk: %s", stderr.String())
+	bin, err := buildOnce()
+	require.NoError(t, err)
 	return bin
 }
 

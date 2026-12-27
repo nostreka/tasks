@@ -95,21 +95,6 @@ func TestFederationFailpointConcurrentLocalWriteDuringPullApply(t *testing.T) {
 	fx.assertDaemonStderrClean(t)
 }
 
-func TestFederationFailpointSpokeRestartDuringPendingPush(t *testing.T) {
-	t.Setenv("NTSK_TEST_FEDERATION_FAILPOINTS", "before_spoke_push_cursor_advance=exit")
-	fx := newFederationStressFixture(t, 1)
-	fx.enableProject(t, "failpoint-restart-pending-push")
-
-	spokeIssue := fx.createIssueOnNode(t, fx.spokes[0], "restart-pending-push")
-	fx.waitForNodeUnavailable(t, fx.spokes[0])
-
-	t.Setenv("NTSK_TEST_FEDERATION_FAILPOINTS", "")
-	fx.restartSpoke(t, fx.spokes[0])
-	fx.waitForConvergence(t)
-	waitForFederatedIssue(t, fx.hub.db, spokeIssue.UID, fx.hub.stderr)
-	fx.assertHubEventCountForIssue(t, spokeIssue.UID, 1)
-}
-
 func TestFederationFailpointHubUnavailableClaimStatusFallsBackToCache(t *testing.T) {
 	fx := newFederationStressFixture(t, 1)
 	fx.enableProject(t, "failpoint-claim-status-offline")

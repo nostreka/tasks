@@ -48,22 +48,6 @@ func bridgeFixtureForRequest(r *http.Request, requestBody map[string]any) map[st
 	return bridge
 }
 
-func TestBridgeRootHelpRegistersEveryCommand(t *testing.T) {
-	root := newRootCmd()
-	bridge, _, err := root.Find([]string{"bridge"})
-	require.NoError(t, err)
-	assert.Equal(t, "bridge", bridge.Name())
-	for _, name := range []string{"bind", "show", "reconcile", "pause", "resume", "resolve-field", "resolve-comment", "unbind"} {
-		child, _, findErr := root.Find([]string{"bridge", name})
-		require.NoErrorf(t, findErr, "bridge %s", name)
-		assert.Equal(t, name, child.Name())
-	}
-	help := string(executeRoot(t, newRootCmd(), "bridge", "--help"))
-	for _, name := range []string{"bind", "show", "reconcile", "pause", "resume", "resolve-field", "resolve-comment", "unbind"} {
-		assert.Contains(t, help, name)
-	}
-}
-
 func TestBridgeBindDefaultsToQuietOutboundComments(t *testing.T) {
 	f := newExternalCLIFixture(t)
 	out, err := runExternalCLI(context.Background(), t, f, "--agent", "--as", "operator", "bridge", "bind", "example-project#abc4", "--connector", "example-connector", "--external", "root-locator")

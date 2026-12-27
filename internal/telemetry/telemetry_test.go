@@ -13,12 +13,6 @@ import (
 )
 
 func TestKitPostHogDisabledBuildTagDisablesStandaloneBinary(t *testing.T) {
-	goEnv := exec.Command("go", "env", "GOMODCACHE") //nolint:gosec // Fixed Go command resolves the caller's provisioned module cache.
-	moduleCacheOutput, err := goEnv.CombinedOutput()
-	require.NoErrorf(t, err, "resolve caller module cache: %s", moduleCacheOutput)
-	moduleCache := strings.TrimSpace(string(moduleCacheOutput))
-	require.NotEmpty(t, moduleCache)
-
 	scratch := t.TempDir()
 	binaryName := "telemetry-testprogram"
 	if runtime.GOOS == "windows" {
@@ -27,14 +21,8 @@ func TestKitPostHogDisabledBuildTagDisablesStandaloneBinary(t *testing.T) {
 	binary := filepath.Join(scratch, binaryName)
 	home := filepath.Join(scratch, "home")
 	command := exec.Command("go", "build", "-tags", "kit_posthog_disabled", "-o", binary, "./testprogram") //nolint:gosec // Fixed Go tool and arguments build the test fixture.
-	command.Env = append(os.Environ(),
-		"HOME="+home,
-		"XDG_CACHE_HOME="+filepath.Join(scratch, "xdg-cache"),
-		"XDG_CONFIG_HOME="+filepath.Join(scratch, "xdg-config"),
-		"GOCACHE="+filepath.Join(scratch, "gocache"),
-		"GOMODCACHE="+moduleCache,
-		"GOPROXY=off",
-	)
+	// Reuse the Go build cache. Only the running fixture needs an isolated home.
+	command.Env = append(os.Environ(), "GOPROXY=off")
 	output, err := command.CombinedOutput()
 	require.NoErrorf(t, err, "build standalone test program: %s", output)
 

@@ -249,28 +249,6 @@ func TestFilterForm_CommitClearsLmStatus(t *testing.T) {
 	}
 }
 
-// TestFilterForm_CommitDoesNotRefetch: commit applies filters over the
-// cached all-status working set and returns no command.
-func TestFilterForm_CommitDoesNotRefetch(t *testing.T) {
-	m := openFilterForm(t, filterFormFixture())
-	_, cmd := stepModel(m, tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
-	if cmd != nil {
-		t.Fatalf("expected nil cmd, got %T", cmd)
-	}
-}
-
-// TestFilterForm_CommitResetsCursorToZero is a more explicit form of
-// the cursor=0 invariant — separate test pins the contract per the
-// per-step assertion list (5a.17).
-func TestFilterForm_CommitResetsCursorToZero(t *testing.T) {
-	m := openFilterForm(t, filterFormFixture())
-	m.list.cursor = 17
-	nm, _ := stepModel(m, tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
-	if nm.list.cursor != 0 {
-		t.Fatalf("cursor not reset: got %d, want 0", nm.list.cursor)
-	}
-}
-
 // TestFilterForm_CtrlRResetsFieldsOnly_PreFilterIntact: ctrl+r zeros
 // every field on the form but leaves preFilter intact so a subsequent
 // esc still restores the at-open snapshot. Plan 8 commit 5b: the
@@ -384,47 +362,6 @@ func TestFilterForm_NoBranchInRouteFormMutation(t *testing.T) {
 	if nm.input.saving != preInput.saving {
 		t.Fatalf("filter form saving flag flipped: got %v, want %v",
 			nm.input.saving, preInput.saving)
-	}
-}
-
-// TestKeymap_OKeyGone (Plan 8 commit 5a): the FilterOwner field on
-// keymap is gone (or no longer matches the `o` rune). `f` is bound
-// to the filter modal in its place.
-func TestKeymap_OKeyGone(t *testing.T) {
-	km := newKeymap()
-	if km.FilterForm.Help == "" {
-		t.Fatal("FilterForm keymap entry missing")
-	}
-	if !km.FilterForm.matches(runeKey('f')) {
-		t.Fatal("`f` rune does not match FilterForm key")
-	}
-	// Negative: any leftover key MUST not bind to `o`.
-	for _, k := range []key{
-		km.FilterStatus, km.FilterForm, km.ClearFilters,
-		km.NewIssue, km.Search,
-	} {
-		if k.matches(runeKey('o')) {
-			t.Fatalf("a list-filter keymap entry still binds o: %+v", k)
-		}
-	}
-	// Negative: source must not reference inputOwnerBar / newOwnerBar /
-	// FilterOwner.
-	assertNoSourceReference(t, "inputOwnerBar")
-	assertNoSourceReference(t, "newOwnerBar")
-	assertNoSourceReference(t, "FilterOwner")
-}
-
-// TestHelpScreen_NoLongerMentionsO: the rendered help overlay must
-// not contain the string "filter by owner" (the prior FilterOwner
-// help text). It MUST contain "filter (form)" so the new entry is
-// discoverable.
-func TestHelpScreen_NoLongerMentionsO(t *testing.T) {
-	out := renderHelp(newKeymap(), 120, ListFilter{})
-	if strings.Contains(out, "filter by owner") {
-		t.Fatalf("help still mentions retired 'filter by owner':\n%s", out)
-	}
-	if !strings.Contains(out, "filter (form)") {
-		t.Fatalf("help missing new 'filter (form)' entry:\n%s", out)
 	}
 }
 

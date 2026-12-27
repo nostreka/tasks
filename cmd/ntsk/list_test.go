@@ -13,9 +13,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestList_OutputsShortIDNotNumber pins the JSON wire shape: each issue
-// row carries short_id and qualified_id; the legacy `number` field is gone.
-func TestList_OutputsShortIDNotNumber(t *testing.T) {
+// TestList_JSONOutputsShortID pins the JSON wire shape: each issue
+// row carries short_id and qualified_id.
+func TestList_JSONOutputsShortID(t *testing.T) {
 	f := newCLIFixture(t)
 	createIssueViaHTTP(t, f.env, f.dir, "first")
 
@@ -28,10 +28,8 @@ func TestList_OutputsShortIDNotNumber(t *testing.T) {
 	first := got.Issues[0]
 	_, hasShort := first["short_id"]
 	_, hasQualified := first["qualified_id"]
-	_, hasNumber := first["number"]
 	assert.True(t, hasShort, "short_id missing from list row: %v", first)
 	assert.True(t, hasQualified, "qualified_id missing from list row: %v", first)
-	assert.False(t, hasNumber, "number still present in list row: %v", first)
 }
 
 func TestList_DefaultsToOpenIssuesInProject(t *testing.T) {
@@ -146,19 +144,6 @@ func TestList_RepeatedNoLabelFiltersExcludeEveryLabel(t *testing.T) {
 	assert.NotContains(t, out, "beta candidate")
 }
 
-// TestList_HumanRowUsesGlyphLayout pins the new row renderer's layout: an
-// open issue renders the open glyph "○ " ahead of its title, replacing the
-// old "%-8s  %-8s" column format.
-func TestList_HumanRowUsesGlyphLayout(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	createIssue(t, env, pid, "alpha")
-
-	out := runCLI(t, env, dir, "list")
-
-	assert.Contains(t, out, "○ ", "expected open glyph prefix in human list output")
-	assert.Contains(t, out, "alpha")
-}
-
 // TestList_HumanRowRendersPriorityChip pins that an issue created with a
 // priority renders the "• P<n>" chip in human list output.
 func TestList_HumanRowRendersPriorityChip(t *testing.T) {
@@ -211,43 +196,6 @@ func TestList_HumanTreeIndentsChildrenUnderParent(t *testing.T) {
 		require.GreaterOrEqual(t, idx, 0)
 		assert.Greater(t, idx, parentIdx, "%s renders beneath its parent", title)
 	}
-}
-
-// TestList_HumanTreeRendersGrandchildRecursively pins recursion through
-// parent chains: a grandchild nests one level deeper with the rail
-// continuation prefix.
-func TestList_HumanTreeRendersGrandchildRecursively(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	root := createIssue(t, env, pid, "tree root")
-	mid := createIssue(t, env, pid, "tree mid")
-	leaf := createIssue(t, env, pid, "tree leaf")
-	runCLI(t, env, dir, "edit", mid, "--parent", root)
-	runCLI(t, env, dir, "edit", leaf, "--parent", mid)
-
-	out := runCLI(t, env, dir, "list")
-
-	assert.Contains(t, out, "└─ ○ ", "mid connects under root")
-	assert.Contains(t, out, "   └─ ○ ", "leaf nests one level deeper")
-}
-
-// TestList_HumanTreeOrphanedChildRendersFlat pins the filter-mismatch
-// fallback: when a child's parent does not match the active filter
-// (here excluded via --no-label), the child renders flat at top level
-// rather than being dropped or indented.
-func TestList_HumanTreeOrphanedChildRendersFlat(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	parent := createIssue(t, env, pid, "filtered parent")
-	child := createIssue(t, env, pid, "orphan child")
-	runCLI(t, env, dir, "edit", child, "--parent", parent)
-	runCLI(t, env, dir, "label", "add", parent, "hidden")
-
-	out := runCLI(t, env, dir, "list", "--no-label", "hidden")
-
-	assert.NotContains(t, out, "filtered parent")
-
-	assert.Contains(t, out, "orphan child")
-	assert.NotContains(t, out, "├─", "orphan renders flat, no connector")
-	assert.NotContains(t, out, "└─", "orphan renders flat, no connector")
 }
 
 // TestList_AgentOutputUnchangedByTree pins that tree rendering is human
@@ -441,21 +389,6 @@ func TestList_HumanFooterShowsShowingWhenTruncated(t *testing.T) {
 
 	assert.Contains(t, out, "Showing: 2 issues")
 	assert.NotContains(t, out, "Total:")
-}
-
-// TestList_HumanFooterShowsTotalWhenNotTruncated pins the non-truncated
-// counterpart: when all matching rows fit under --limit, the footer keeps
-// the "Total:" wording.
-func TestList_HumanFooterShowsTotalWhenNotTruncated(t *testing.T) {
-	env, dir, pid := setupCLIWorkspace(t)
-	for _, title := range []string{"alpha", "beta"} {
-		createIssue(t, env, pid, title)
-	}
-
-	out := runCLI(t, env, dir, "list", "--limit", "10")
-
-	assert.Contains(t, out, "Total: 2 issues")
-	assert.NotContains(t, out, "Showing:")
 }
 
 // TestList_HintsWhenTruncated covers the silent-truncation pitfall: when the

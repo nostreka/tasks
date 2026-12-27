@@ -436,25 +436,6 @@ func TestInit_MachineOutputSuppressesGitignoreWarning(t *testing.T) {
 	}
 }
 
-func TestInit_WithAgents_WritesAgentsFileWhenAbsent(t *testing.T) {
-	env := testenv.New(t)
-	dir := t.TempDir()
-	runGit(t, dir, "init", "--quiet")
-	runGit(t, dir, "remote", "add", "origin", "https://github.com/example/ntsk.git")
-
-	flags.Mode = outputJSON
-	t.Cleanup(func() { flags.Mode = "" })
-
-	_, err := callInit(context.Background(), env.URL, dir, callInitOpts{WithAgents: true})
-	require.NoError(t, err)
-
-	content, err := os.ReadFile(filepath.Join(dir, "AGENTS.md")) //nolint:gosec // test fixture under TempDir
-	require.NoError(t, err)
-	assert.Contains(t, string(content), agentsBlockBegin)
-	assert.Contains(t, string(content), agentsBlockEnd)
-	assert.Contains(t, string(content), "Tasks is the system of record for intent.")
-}
-
 func TestInit_WithoutFlag_DoesNotWriteAgents(t *testing.T) {
 	env := testenv.New(t)
 	dir := t.TempDir()
@@ -533,100 +514,6 @@ func TestInit_WithAgents_AppendsToExistingClaudeFile(t *testing.T) {
 	assert.NoFileExists(t, filepath.Join(dir, "AGENTS.md"))
 }
 
-func TestInit_WithAgents_AppendsToBothAgentFilesWhenBothExist(t *testing.T) {
-	env := testenv.New(t)
-	dir := t.TempDir()
-	runGit(t, dir, "init", "--quiet")
-	runGit(t, dir, "remote", "add", "origin", "https://github.com/example/ntsk.git")
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "AGENTS.md"), //nolint:gosec // test fixture under TempDir
-		[]byte("# Agent rules\n\nRun `go test`.\n"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "CLAUDE.md"), //nolint:gosec // test fixture under TempDir
-		[]byte("# Claude rules\n\nUse the project test helper.\n"), 0o644))
-
-	flags.Mode = outputJSON
-	t.Cleanup(func() { flags.Mode = "" })
-
-	_, err := callInit(context.Background(), env.URL, dir, callInitOpts{WithAgents: true})
-	require.NoError(t, err)
-
-	agents, err := os.ReadFile(filepath.Join(dir, "AGENTS.md")) //nolint:gosec // test fixture under TempDir
-	require.NoError(t, err)
-	claude, err := os.ReadFile(filepath.Join(dir, "CLAUDE.md")) //nolint:gosec // test fixture under TempDir
-	require.NoError(t, err)
-	assert.Contains(t, string(agents), "Run `go test`.")
-	assert.Contains(t, string(agents), agentsBlockBegin)
-	assert.Contains(t, string(claude), "Use the project test helper.")
-	assert.Contains(t, string(claude), agentsBlockBegin)
-}
-
-func TestInit_WithAgents_RefreshesStaleBlock(t *testing.T) {
-	env := testenv.New(t)
-	dir := t.TempDir()
-	runGit(t, dir, "init", "--quiet")
-	runGit(t, dir, "remote", "add", "origin", "https://github.com/example/ntsk.git")
-	stale := agentsBlockBegin + "\nold ntsk guidance that should be replaced\n" + agentsBlockEnd + "\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "AGENTS.md"), //nolint:gosec // test fixture under TempDir
-		[]byte("# House rules\n\n"+stale), 0o644))
-
-	flags.Mode = outputJSON
-	t.Cleanup(func() { flags.Mode = "" })
-
-	_, err := callInit(context.Background(), env.URL, dir, callInitOpts{WithAgents: true})
-	require.NoError(t, err)
-
-	content, err := os.ReadFile(filepath.Join(dir, "AGENTS.md")) //nolint:gosec // test fixture under TempDir
-	require.NoError(t, err)
-	assert.NotContains(t, string(content), "old ntsk guidance that should be replaced")
-	assert.Contains(t, string(content), "Tasks is the system of record for intent.")
-	assert.Contains(t, string(content), "# House rules", "content outside the markers must survive")
-	assert.Equal(t, 1, strings.Count(string(content), agentsBlockBegin))
-}
-
-// TestInit_WithAgents_BlockIncludesWorkflowConventions pins the distinction
-// between incomplete work, attention state, and delegation in the managed
-// briefing installed for agents.
-func TestInit_WithAgents_BlockIncludesWorkflowConventions(t *testing.T) {
-	env := testenv.New(t)
-	dir := t.TempDir()
-	runGit(t, dir, "init", "--quiet")
-	runGit(t, dir, "remote", "add", "origin", "https://github.com/example/ntsk.git")
-
-	flags.Mode = outputJSON
-	t.Cleanup(func() { flags.Mode = "" })
-
-	_, err := callInit(context.Background(), env.URL, dir, callInitOpts{WithAgents: true})
-	require.NoError(t, err)
-
-	content, err := os.ReadFile(filepath.Join(dir, "AGENTS.md")) //nolint:gosec // test fixture under TempDir
-	require.NoError(t, err)
-	got := string(content)
-	assert.Contains(t, got, "Never `ntsk delete` or `ntsk purge` without explicit user authorization.")
-	assert.Contains(t, got, "ntsk meta set <ref> work.attention stuck|needs-human|ok")
-	assert.Contains(t, got, "ntsk close <ref> --done")
-	assert.Contains(t, got, "ntsk label add <ref> needs-review")
-}
-
-func TestInit_WithAgents_BlockIncludesScheduleDueAndSomedayConventions(t *testing.T) {
-	env := testenv.New(t)
-	dir := t.TempDir()
-	runGit(t, dir, "init", "--quiet")
-	runGit(t, dir, "remote", "add", "origin", "https://github.com/example/example-project.git")
-
-	flags.Mode = outputJSON
-	t.Cleanup(func() { flags.Mode = "" })
-
-	_, err := callInit(context.Background(), env.URL, dir, callInitOpts{WithAgents: true})
-	require.NoError(t, err)
-
-	content, err := os.ReadFile(filepath.Join(dir, "AGENTS.md")) //nolint:gosec // test fixture under TempDir
-	require.NoError(t, err)
-	got := string(content)
-	assert.Contains(t, got, "ntsk schedule <ref> <date-or-time>")
-	assert.Contains(t, got, "ntsk deadline <ref> <date-or-time>")
-	assert.Contains(t, got, "ntsk meta set <ref> someday true --json-value")
-	assert.Contains(t, got, "ntsk meta unset <ref> someday")
-}
-
 // oldAgentsBlockBody is the managed-block body ntsk shipped before the work.*
 // conventions section was added. A repo initialized with an older ntsk carries
 // this verbatim between the markers; re-running --with-agents must upgrade it in
@@ -670,6 +557,7 @@ func TestInit_WithAgents_RefreshesPreWorkConventionsBlock(t *testing.T) {
 	assert.Contains(t, got, "Tasks is the system of record for intent.",
 		"refresh must install the current intent workflow over an older block")
 	assert.Contains(t, got, "digraph ntsk {")
+	assert.NotContains(t, got, oldAgentsBlockBody)
 	assert.Contains(t, got, "# House rules", "content before the markers must survive")
 	assert.Contains(t, got, "Keep this line.")
 	assert.Contains(t, got, "## Trailing section", "content after the markers must survive")

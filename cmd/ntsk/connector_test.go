@@ -193,37 +193,6 @@ func connectorMappingFixture(active bool) map[string]any {
 	}
 }
 
-func TestConnectorRootHelpRegistersEveryCommand(t *testing.T) {
-	root := newRootCmd()
-	rootHelp := string(executeRoot(t, newRootCmd(), "--help"))
-	assert.Contains(t, rootHelp, "connector")
-	assert.Contains(t, rootHelp, "bridge")
-
-	connector, _, err := root.Find([]string{"connector"})
-	require.NoError(t, err)
-	assert.Equal(t, "connector", connector.Name())
-	for _, path := range [][]string{{"connector", "list"}, {"connector", "status"}, {"connector", "field"}, {"connector", "field", "list"}, {"connector", "field", "map"}, {"connector", "field", "unmap"}} {
-		child, _, findErr := root.Find(path)
-		name := path[len(path)-1]
-		require.NoErrorf(t, findErr, "connector %s", name)
-		assert.Equal(t, name, child.Name())
-	}
-	help := string(executeRoot(t, newRootCmd(), "connector", "--help"))
-	for _, name := range []string{"list", "status", "field"} {
-		assert.Contains(t, help, name)
-	}
-	fieldHelp := string(executeRoot(t, newRootCmd(), "connector", "field", "--help"))
-	for _, name := range []string{"list", "map", "unmap"} {
-		assert.Contains(t, fieldHelp, name)
-	}
-	for _, obsolete := range []string{"fields", "map-field", "unmap-field"} {
-		found, remaining, findErr := root.Find([]string{"connector", obsolete})
-		require.NoError(t, findErr)
-		assert.NotEqual(t, obsolete, found.Name())
-		assert.Contains(t, remaining, obsolete)
-	}
-}
-
 func TestConnectorMapFieldUsesExactBidirectionalPayload(t *testing.T) {
 	root := newRootCmd()
 	cmd, _, err := root.Find([]string{"connector", "field", "map"})

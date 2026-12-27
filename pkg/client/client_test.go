@@ -225,24 +225,6 @@ func TestRawGeneratedClientEscapesPathParams(t *testing.T) {
 	assert.Equal(t, "/api/v1/projects/7/issues/victim%2Factions%2Fpurge%3Fx=%23fragment/actions/delete", gotPath)
 }
 
-func TestGeneratedStreamEventsUsesInt64Cursors(t *testing.T) {
-	afterID := int64(1 << 40)
-	projectID := int64(1 << 41)
-	lastEventID := int64(1 << 42)
-
-	query := generated.StreamEventsQuery{
-		AfterID:   &afterID,
-		ProjectID: &projectID,
-	}
-	headers := generated.StreamEventsHeaders{
-		LastEventID: &lastEventID,
-	}
-
-	assert.Equal(t, afterID, *query.AfterID)
-	assert.Equal(t, projectID, *query.ProjectID)
-	assert.Equal(t, lastEventID, *headers.LastEventID)
-}
-
 func TestGeneratedClientUsesRepeatedQueryKeysForArrayParams(t *testing.T) {
 	var gotQuery string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

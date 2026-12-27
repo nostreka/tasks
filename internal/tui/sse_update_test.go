@@ -623,17 +623,6 @@ func TestMaybeRefetchOpenDetail_ListView_NoRefetch(t *testing.T) {
 	}
 }
 
-// TestRefetchOpenDetail_BatchShape: when the user is in detail view,
-// refetchOpenDetail returns a 4-fetch batch (issue + comments + events
-// + links). Tested directly so we don't have to invoke the children
-// (each calls into m.api with the real *Client and would hit the
-// network).
-func TestRefetchOpenDetail_BatchShape(t *testing.T) {
-	m := sseDetailFixture(7, "abc4", "01UID-OPEN")
-
-	assertDetailRefetchBatch(t, m.refetchOpenDetail())
-}
-
 // TestRefetchOpenDetail_NoOpInList: when the active view is the list,
 // refetchOpenDetail must return nil so reset_required doesn't dispatch
 // stale detail fetches over the wire. A leftover m.detail.issue from

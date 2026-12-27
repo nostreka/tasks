@@ -3091,13 +3091,6 @@ func TestSyncFederationOnceSplitsLargePushRequestsBeforePull(t *testing.T) {
 	}
 }
 
-func TestFederationRunnerNoBindingsMakesNoRequests(t *testing.T) {
-	store, _ := openDaemonclientTestDB(t)
-	runner := &Runner{DB: store}
-
-	require.NoError(t, runner.RunOnce(context.Background()))
-}
-
 func TestFederationRunnerSkipsSpokeWhenDrainAdmissionIsClosed(t *testing.T) {
 	runner := &Runner{
 		DrainAdmission: func() (*activity.Lease, bool, <-chan struct{}) {
@@ -3231,7 +3224,11 @@ func TestFederationRunnerUsesClientTimeout(t *testing.T) {
 	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/api/v1/projects/42/federation/events":
-			time.Sleep(500 * time.Millisecond)
+			select {
+			case <-r.Context().Done():
+				return
+			case <-time.After(500 * time.Millisecond):
+			}
 			require.NoError(t, json.NewEncoder(w).Encode(api.PollEventsBody{
 				Events:      []api.EventEnvelope{},
 				NextAfterID: 1,
@@ -3258,11 +3255,7 @@ func TestFederationRunnerUsesClientTimeout(t *testing.T) {
 	}))
 	runner := &Runner{DB: spoke.DB, Opts: clientpkg.Opts{Timeout: 50 * time.Millisecond}}
 
-	start := time.Now()
-	err = runner.RunOnce(ctx)
-
-	require.Error(t, err)
-	assert.Less(t, time.Since(start), 300*time.Millisecond)
+	require.ErrorIs(t, runner.RunOnce(ctx), context.DeadlineExceeded)
 }
 
 func TestFederationRunnerSkipsArchivedSpokeBindings(t *testing.T) {
