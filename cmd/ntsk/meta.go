@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
@@ -533,7 +534,18 @@ func compactRaw(raw json.RawMessage) json.RawMessage {
 
 func postMetadata(ctx context.Context, client *http.Client, baseURL string, pid int64, ref string, body map[string]any, headers map[string]string) (int, []byte, error) {
 	return httpDoJSONHeaders(ctx, client, http.MethodPost,
-		fmt.Sprintf("%s/api/v1/projects/%d/issues/%s/metadata", baseURL, pid, url.PathEscape(ref)), body, headers)
+		fmt.Sprintf("%s/api/v1/projects/%d/issues/%s/metadata", baseURL, pid, url.PathEscape(ref)), body, threadHeaders(headers))
+}
+
+// threadHeaders names the calling Seszat thread, so that a proxy in front of
+// the ledger can check what the write refers to. The daemon ignores it.
+func threadHeaders(headers map[string]string) map[string]string {
+	out := map[string]string{}
+	maps.Copy(out, headers)
+	if id := strings.TrimSpace(os.Getenv("SESZAT_THREAD_ID")); id != "" {
+		out["X-Seszat-Thread-Id"] = id
+	}
+	return out
 }
 
 // The action already succeeded. Don't invite a retry that duplicates a comment.

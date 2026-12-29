@@ -163,7 +163,7 @@ func newCreateCmd() *cobra.Command {
 		if forceNew {
 			req["force_new"] = true
 		}
-		headers := map[string]string{}
+		headers := threadHeaders(nil)
 		if idempotencyKey != "" {
 			headers["Idempotency-Key"] = idempotencyKey
 		}
