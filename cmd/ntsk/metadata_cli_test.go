@@ -132,3 +132,12 @@ func TestSeszatThreadLinks(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(out), &result))
 	assert.JSONEq(t, `["first","second","third"]`, string(result.Value))
 }
+
+// A proxy checks a write against the conversation it comes from.
+func TestSeszatThreadHeader(t *testing.T) {
+	t.Setenv("SESZAT_THREAD_ID", "first")
+	assert.Equal(t, map[string]string{"X-Seszat-Thread-Id": "first", "If-Match": `"rev-1"`},
+		threadHeaders(map[string]string{"If-Match": `"rev-1"`}))
+	t.Setenv("SESZAT_THREAD_ID", "")
+	assert.Empty(t, threadHeaders(nil))
+}
