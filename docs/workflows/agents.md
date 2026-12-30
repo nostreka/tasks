@@ -26,7 +26,7 @@ ntsk whoami --agent
 When `SESZAT_THREAD_ID` is set, successful `claim`, `comment` and `close`
 commands append that thread ID once to the `seszat.threads` metadata array.
 If the link cannot be saved, the CLI warns on stderr. The action has already
-succeeded. `create` and metadata writes also send the thread ID in the
+succeeded. `claim`, `create` and metadata writes also send the thread ID in the
 `X-Seszat-Thread-Id` header, so that a proxy in front of the ledger can check
 them. The daemon ignores it.
 

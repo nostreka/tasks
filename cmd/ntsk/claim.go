@@ -42,7 +42,7 @@ func runClaim(cmd *cobra.Command, raw string, force bool) error {
 	}
 	body := map[string]any{"actor": actor, "force": force}
 	postURL := fmt.Sprintf("%s/api/v1/projects/%d/issues/%s/actions/claim", baseURL, pid, url.PathEscape(issue.RefForAPI))
-	status, bs, err := httpDoJSON(ctx, client, http.MethodPost, postURL, body)
+	status, bs, err := httpDoJSONWithHeader(ctx, client, http.MethodPost, postURL, threadHeaders(nil), body)
 	if err != nil {
 		return err
 	}
