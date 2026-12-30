@@ -2,6 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -131,6 +136,26 @@ func TestSeszatThreadLinks(t *testing.T) {
 	var result metaGetKeyJSON
 	require.NoError(t, json.Unmarshal([]byte(out), &result))
 	assert.JSONEq(t, `["first","second","third"]`, string(result.Value))
+}
+
+func TestClaimNamesThreadOnAction(t *testing.T) {
+	env, dir, _, ref := setupWorkspaceWithIssue(t, "Claimed work")
+	target, err := url.Parse(env.URL)
+	require.NoError(t, err)
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	var thread string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/actions/claim") {
+			thread = r.Header.Get("X-Seszat-Thread-Id")
+		}
+		proxy.ServeHTTP(w, r)
+	}))
+	env.URL = server.URL
+	t.Setenv("SESZAT_THREAD_ID", "worker")
+	t.Cleanup(server.Close)
+	runCLI(t, env, dir, "claim", ref)
+	server.Close()
+	assert.Equal(t, "worker", thread)
 }
 
 // A proxy checks a write against the conversation it comes from.
